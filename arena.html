@@ -121,20 +121,20 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
     </div>
   </div>
 </div>
-<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html?v=17'">Sảnh</button></div></div>
+<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html?v=18'">Sảnh</button></div></div>
 <div class="modal" id="inspModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="m-box" id="inspBody"></div></div>
 
-<script src="config.js?v=17"></script>
-<script src="cards.js?v=17"></script>
-<script src="pack-assault.js?v=17"></script>
-<script src="pack-tactical.js?v=17"></script>
-<script src="pack-special.js?v=17"></script>
-<script src="pack-control.js?v=17"></script>
-<script src="pack-chaos.js?v=17"></script>
-<script src="events.js?v=17"></script>
-<script src="engine.js?v=17"></script>
-<script src="bot.js?v=17"></script>
-<script src="card-ui.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="cards.js?v=18"></script>
+<script src="pack-assault.js?v=18"></script>
+<script src="pack-tactical.js?v=18"></script>
+<script src="pack-special.js?v=18"></script>
+<script src="pack-control.js?v=18"></script>
+<script src="pack-chaos.js?v=18"></script>
+<script src="events.js?v=18"></script>
+<script src="engine.js?v=18"></script>
+<script src="bot.js?v=18"></script>
+<script src="card-ui.js?v=18"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const pCount = parseInt(qs.get('players')) || 2;
@@ -199,7 +199,7 @@ function drawBoard() {
   if (selCard) {
     spSel = isSpecialCard(selCard);
     const sc = getCardScope(selCard);
-    isAnyCell = (sc.type === 'SELF_BUFF' || sc.type === 'GLOBAL') && eng.cardsPlayedThisTurn < eng.maxCardsPerTurn;
+    isAnyCell = (sc.type === 'SELF_BUFF' || sc.type === 'GLOBAL' || sc.type === 'RANDOM') && eng.cardsPlayedThisTurn < eng.maxCardsPerTurn;
     if (!isAnyCell && anchor) {
       const pv = getPreviewInfo(selCard, anchor.x, anchor.y, eng.board, eng.players, eng.currentPlayer.id);
       pre = pv.zones; tCards = pv.targetCards;
@@ -255,7 +255,7 @@ function pick(i) {
   const c = eng.currentPlayer.hand[i];
   const sc = getCardScope(c);
   inspectedCard = c;
-  if (sc.type === 'SELF_BUFF' || sc.type === 'GLOBAL') {
+  if (sc.type === 'SELF_BUFF' || sc.type === 'GLOBAL' || sc.type === 'RANDOM') {
     setStatus(`[${sc.badge} • ${c.name}] ${sc.hint}`, false);
   } else {
     setStatus(`[${c.name}] ${c.desc}`, false);
@@ -292,7 +292,7 @@ function openInspector() {
   const trigMap = { ON_PLACE: '⚡ Kích hoạt ngay khi đặt', ON_ADJACENT: '🧲 Bẫy khi có thẻ đặt cạnh', ON_TURN_END: '⏳ Kích hoạt ở cuối vòng' };
   const tierMap = { 1: 'Tầng 1 (Hỗ trợ / Biến đổi)', 2: 'Tầng 2 (Kích hoạt dây chuyền)', 3: 'Tầng 3 (Tấn công / Gây sát thương)' };
   let visualBlock = '';
-  if (sc.type === 'SELF_BUFF' || sc.type === 'GLOBAL') {
+  if (sc.type === 'SELF_BUFF' || sc.type === 'GLOBAL' || sc.type === 'RANDOM') {
     visualBlock = `<div style="margin:10px auto;padding:8px 14px;border-radius:8px;background:#0f111a;border:1px solid ${zoneColor};display:inline-block;font-weight:800;color:${sp ? '#f5d0fe' : '#7dd3fc'}">${sc.badge} — Đặt ô trống nào cũng được</div>`;
   } else {
     const cells = getTargetCells(2, 2, c.pattern);

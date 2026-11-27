@@ -58,7 +58,7 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;min-heigh
 <div class="header">
   <div class="top-row">
     <h1>📖 Sổ Thẻ Vexgrid</h1>
-    <a class="back-btn" href="index.html?v=17">← Sảnh chính</a>
+    <a class="back-btn" href="index.html?v=18">← Sảnh chính</a>
   </div>
   <input class="search-box" id="qInp" placeholder="Tìm tên thẻ, ID (vd: sw_01), hiệu ứng..." oninput="renderDex()">
   <div class="chips" id="groupChips">
@@ -75,14 +75,14 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;min-heigh
 <div class="stats"><span id="cntLbl">Đang tải...</span><span id="subLbl">Chạm thẻ để soi mã & vùng</span></div>
 <div class="grid" id="dexGrid"></div>
 <div class="modal" id="wikiModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="m-box" id="wikiBody"></div></div>
-<script src="cards.js?v=17"></script>
-<script src="pack-assault.js?v=17"></script>
-<script src="pack-tactical.js?v=17"></script>
-<script src="pack-special.js?v=17"></script>
-<script src="pack-control.js?v=17"></script>
-<script src="pack-chaos.js?v=17"></script>
-<script src="engine.js?v=17"></script>
-<script src="card-ui.js?v=17"></script>
+<script src="cards.js?v=18"></script>
+<script src="pack-assault.js?v=18"></script>
+<script src="pack-tactical.js?v=18"></script>
+<script src="pack-special.js?v=18"></script>
+<script src="pack-control.js?v=18"></script>
+<script src="pack-chaos.js?v=18"></script>
+<script src="engine.js?v=18"></script>
+<script src="card-ui.js?v=18"></script>
 <script>
 const state = { group: 'ALL', trig: 'ALL', scope: 'ALL' };
 let filtered = [];
@@ -139,7 +139,7 @@ function pick(idx) {
   const trigMap = { ON_PLACE: '⚡ Kích hoạt ngay khi đặt', ON_ADJACENT: '🧲 Bẫy khi có thẻ đặt cạnh', ON_TURN_END: '⏳ Kích hoạt ở cuối vòng' };
 
   let visualBlock = '';
-  if (sc.type === 'SELF_BUFF' || sc.type === 'GLOBAL') {
+  if (sc.type === 'SELF_BUFF' || sc.type === 'GLOBAL' || sc.type === 'RANDOM') {
     visualBlock = `<div style="margin:8px auto;padding:7px 12px;border-radius:8px;background:#0f111a;border:1px solid ${zoneColor};display:inline-block;font-size:12px;font-weight:800;color:${sp ? '#f5d0fe' : '#7dd3fc'}">${sc.badge} — Không phụ thuộc tọa độ</div>`;
   } else {
     const cells = getTargetCells(2, 2, c.pattern);
