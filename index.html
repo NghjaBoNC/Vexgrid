@@ -5,16 +5,22 @@
 <title>Vexgrid — Grid Card Arena</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;padding:20px;text-align:center}
-.card{background:#181a24;border:1px solid #2a2d3d;border-radius:14px;padding:24px;width:100%;max-width:350px}
+body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;padding:16px;text-align:center}
+.card{background:#181a24;border:1px solid #2a2d3d;border-radius:14px;padding:22px;width:100%;max-width:370px}
 h1{font-size:24px;margin-bottom:6px;letter-spacing:1px}
-p{font-size:13px;color:#94a3b8;margin-bottom:18px;line-height:1.4}
-.sec{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#64748b;margin:14px 0 8px;text-align:left}
-.btn{display:block;width:100%;padding:12px;margin-bottom:8px;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
+p{font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.4}
+.sec{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#64748b;margin:12px 0 8px;text-align:left}
+.btn{display:block;width:100%;padding:11px;margin-bottom:8px;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
 .b1{background:#10b981;color:#052e16}
 .b3{background:#a855f7;color:#fff}
 .p2{background:#3b82f6;color:#fff}
 .p4{background:#eab308;color:#0f172a}
+.cfg-toggle{width:100%;padding:9px;margin-top:6px;background:#1e2230;color:#cbd5e1;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+.cfg-box{display:none;margin-top:10px;padding:12px;background:#12141d;border:1px solid #2a2d3d;border-radius:10px;text-align:left}
+.cfg-box.open{display:block}
+.cfg-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:#cbd5e1}
+.cfg-row input,.cfg-row select{width:84px;padding:5px 6px;background:#1e2230;border:1px solid #334155;border-radius:6px;color:#fff;font-weight:700;text-align:right;font-size:12px}
+.cfg-reset{width:100%;padding:7px;margin-top:4px;background:#262a3b;color:#94a3b8;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -27,6 +33,56 @@ p{font-size:13px;color:#94a3b8;margin-bottom:18px;line-height:1.4}
   <div class="sec">Chơi chung máy (Pass & Play)</div>
   <a class="btn p2" href="arena.html?players=2">⚔️ 2 Người (5×5)</a>
   <a class="btn p4" href="arena.html?players=4">🔥 4 Người (5×5)</a>
+
+  <button class="cfg-toggle" id="togBtn" onclick="cfgBox.classList.toggle('open')">⚙️ Luật đấu: 500 HP • 10 Bài • Rút 2</button>
+  <div class="cfg-box" id="cfgBox">
+    <div class="cfg-row"><label>Máu cơ bản (HP)</label><input type="number" id="inHp" min="50" max="9999" step="50"></div>
+    <div class="cfg-row"><label>Số bài đầu trận</label><input type="number" id="inStart" min="1" max="20"></div>
+    <div class="cfg-row"><label>Bài rút mỗi vòng</label><input type="number" id="inDraw" min="0" max="10"></div>
+    <div class="cfg-row"><label>Giới hạn bài trên tay</label><input type="number" id="inMaxHand" min="5" max="30"></div>
+    <div class="cfg-row"><label>Số thẻ đặt / lượt</label><input type="number" id="inPlay" min="1" max="10"></div>
+    <div class="cfg-row"><label>Nhịp nổ hiệu ứng</label>
+      <select id="inSpeed">
+        <option value="350">Nhanh (0.35s)</option>
+        <option value="650">Chuẩn (0.65s)</option>
+        <option value="950">Chậm (0.95s)</option>
+      </select>
+    </div>
+    <button class="cfg-reset" onclick="resetCfg()">↺ Khôi phục mặc định (500 HP)</button>
+  </div>
 </div>
+<script src="config.js"></script>
+<script>
+let cfg = loadVexConfig();
+function syncUI() {
+  inHp.value = cfg.maxHp;
+  inStart.value = cfg.startHand;
+  inDraw.value = cfg.drawPerRound;
+  inMaxHand.value = cfg.maxHand;
+  inPlay.value = cfg.maxCardsPerTurn;
+  inSpeed.value = cfg.animDelay;
+  togBtn.textContent = `⚙️ Luật đấu: ${cfg.maxHp} HP • ${cfg.startHand} Bài • Rút ${cfg.drawPerRound}`;
+}
+function updateCfg() {
+  cfg = {
+    maxHp: Math.max(50, parseInt(inHp.value) || 500),
+    startHand: Math.max(1, Math.min(20, parseInt(inStart.value) || 10)),
+    drawPerRound: Math.max(0, Math.min(10, parseInt(inDraw.value) || 2)),
+    maxHand: Math.max(5, Math.min(30, parseInt(inMaxHand.value) || 15)),
+    maxCardsPerTurn: Math.max(1, Math.min(10, parseInt(inPlay.value) || 2)),
+    animDelay: parseInt(inSpeed.value) || 650
+  };
+  if (cfg.maxHand < cfg.startHand) cfg.maxHand = cfg.startHand;
+  saveVexConfig(cfg);
+  syncUI();
+}
+function resetCfg() {
+  cfg = { ...DEFAULT_CFG };
+  saveVexConfig(cfg);
+  syncUI();
+}
+[inHp, inStart, inDraw, inMaxHand, inPlay, inSpeed].forEach(el => el.onchange = updateCfg);
+syncUI();
+</script>
 </body>
 </html>

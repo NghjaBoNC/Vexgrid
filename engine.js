@@ -28,11 +28,17 @@ function getTargetCells(ox, oy, pattern, board = null) {
 }
 
 class VexgridEngine {
-  constructor(pCount = 2, ui = {}, botCount = 0) {
+  constructor(pCount = 2, ui = {}, botCount = 0, cfg = {}) {
     this.playerCount = Math.min(Math.max(pCount, 2), 4);
     const bots = Math.min(Math.max(botCount, 0), this.playerCount - 1);
+    const baseHp = Math.max(50, parseInt(cfg.maxHp) || 500);
+    const startHand = Math.max(1, parseInt(cfg.startHand) || 10);
+    this.drawPerRound = Math.max(0, parseInt(cfg.drawPerRound) ?? 2);
+    this.maxHand = Math.max(startHand, parseInt(cfg.maxHand) || 15);
+    this.maxCardsPerTurn = Math.max(1, parseInt(cfg.maxCardsPerTurn) || 2);
+
     this.ui = ui; this.round = 1; this.turnIndex = 0;
-    this.cardsPlayedThisTurn = 0; this.maxCardsPerTurn = 2;
+    this.cardsPlayedThisTurn = 0;
     this.isResolving = false; this.isBotActing = false; this.gameOver = false;
     this.board = Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => ({ x, y, card: null, dmgBuff: 0 })));
     this.players = [];
@@ -45,9 +51,9 @@ class VexgridEngine {
       const p = {
         ...preset, isBot,
         name: isBot ? `Bot ${i + 1}` : (bots > 0 ? 'Bạn' : preset.name),
-        hp: 100, maxHp: 100, shield: 0, alive: true, x: coords[i].x, y: coords[i].y, hand: []
+        hp: baseHp, maxHp: baseHp, shield: 0, alive: true, x: coords[i].x, y: coords[i].y, hand: []
       };
-      this.drawCards(p, 6);
+      this.drawCards(p, startHand);
       this.players.push(p);
     }
   }
@@ -57,11 +63,11 @@ class VexgridEngine {
     for (const c of CARD_REGISTRY) { r -= RARITY_META[c.rarity].weight; if (r <= 0) return { ...c, uid: Math.random().toString(36).slice(2, 9) }; }
     return { ...CARD_REGISTRY[0], uid: Math.random().toString(36).slice(2, 9) };
   }
-  drawCards(p, n) { for (let i=0; i<n; i++) if (p.hand.length < 10) p.hand.push(this.rollCard()); }
+  drawCards(p, n) { for (let i=0; i<n; i++) if (p.hand.length < this.maxHand) p.hand.push(this.rollCard()); }
   get currentPlayer() { return this.players[this.turnIndex]; }
   get isBusy() { return this.isResolving || this.isBotActing || this.currentPlayer?.isBot; }
   canPlaceCard(x, y) {
-    return !this.isResolving && !this.gameOver && this.cardsPlayedThisTurn < 2 && !this.board[y][x].card;
+    return !this.isResolving && !this.gameOver && this.cardsPlayedThisTurn < this.maxCardsPerTurn && !this.board[y][x].card;
   }
   async placeCard(idx, x, y) {
     const p = this.currentPlayer;
@@ -105,7 +111,7 @@ class VexgridEngine {
       }
       if (!this.gameOver) {
         this.round++;
-        this.players.forEach(p => { if (p.alive) this.drawCards(p, 1); });
+        this.players.forEach(p => { if (p.alive) this.drawCards(p, this.drawPerRound); });
         let firstAlive = 0;
         while (firstAlive < this.playerCount && !this.players[firstAlive].alive) firstAlive++;
         this.turnIndex = firstAlive;

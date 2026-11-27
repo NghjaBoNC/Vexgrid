@@ -22,7 +22,7 @@ const VexgridBot = {
             if (hitSelf) score += (bot.maxHp - bot.hp) * 1.6;
             score -= enemies.length * 20;
           } else if (c.effect.type === 'SHIELD') {
-            if (hitSelf && bot.shield < 90) score += c.effect.value * 1.7;
+            if (hitSelf && bot.shield < bot.maxHp * 0.6) score += c.effect.value * 1.7;
             score -= enemies.length * 18;
           } else if (c.effect.type === 'BUFF_DMG') {
             targets.forEach(t => {
