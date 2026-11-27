@@ -53,8 +53,7 @@ class VexgridEngine {
   drawCards(p, n) { for (let i=0; i<n; i++) if (p.hand.length < 10) p.hand.push(this.rollCard()); }
   get currentPlayer() { return this.players[this.turnIndex]; }
   canPlaceCard(x, y) {
-    return !this.isResolving && !this.gameOver && this.cardsPlayedThisTurn < 2 &&
-           !this.board[y][x].card && !this.players.some(p => p.alive && p.x === x && p.y === y);
+    return !this.isResolving && !this.gameOver && this.cardsPlayedThisTurn < 2 && !this.board[y][x].card;
   }
   async placeCard(idx, x, y) {
     const p = this.currentPlayer;
@@ -107,11 +106,11 @@ class VexgridEngine {
     const aliveBefore = this.players.filter(p => p.alive).map(p => p.id);
     for (let y=0; y<5; y++) for (let x=0; x<5; x++) this.board[y][x].dmgBuff = 0;
 
-    // Tầng 1 (Support) & Tầng 2 (Activator)
     for (const tier of [1, 2]) {
       const group = cards.filter(c => c.priority === tier && c.durability > 0);
       if (!group.length) continue;
       const zone = [], chainNext = [], mShield = new Map(), mHeal = new Map(), mBuff = new Map();
+      const sources = group.map(c => ({ x: c.x, y: c.y }));
       for (const c of group) {
         getTargetCells(c.x, c.y, c.pattern, this.board).forEach(t => {
           if (!zone.some(z => z.x === t.x && z.y === t.y)) zone.push(t);
@@ -124,9 +123,11 @@ class VexgridEngine {
             if (tc && tc.category !== 'activator' && tc.durability > 0 && !chainNext.some(x => x.uid === tc.uid)) chainNext.push(tc);
           }
         });
+      }
+      await this.ui.highlightActiveZone?.(zone, sources);
+      for (const c of group) {
         if (c.durability !== Infinity && --c.durability <= 0) this.board[c.y][c.x].card = null;
       }
-      await this.ui.highlightActiveZone?.(zone);
       mBuff.forEach((v, k) => { const [x,y] = k.split(',').map(Number); this.board[y][x].dmgBuff = Math.max(this.board[y][x].dmgBuff, v); });
       this.players.forEach(p => {
         if (!p.alive) return;
@@ -138,15 +139,14 @@ class VexgridEngine {
       if (chainNext.length) await this.resolveBatch(chainNext, depth + 1);
     }
 
-    // Tầng 3 (Attack): Kích hoạt TUẦN TỰ từng lá & cộng dồn sát thương
     const attacks = cards.filter(c => c.priority === 3 && c.durability > 0);
     for (const c of attacks) {
       if (this.gameOver || c.durability <= 0) continue;
       const targets = getTargetCells(c.x, c.y, c.pattern, this.board);
       const totalDmg = c.effect.value + (this.board[c.y][c.x].dmgBuff || 0);
+      await this.ui.highlightActiveZone?.(targets, [{ x: c.x, y: c.y }]);
       if (c.durability !== Infinity && --c.durability <= 0) this.board[c.y][c.x].card = null;
 
-      await this.ui.highlightActiveZone?.(targets);
       const hitIds = [];
       this.players.forEach(p => {
         if (!p.alive) return;
@@ -161,6 +161,7 @@ class VexgridEngine {
       });
       this.ui.render?.();
       if (hitIds.length) await this.ui.shakePlayers?.(hitIds);
+      else await new Promise(r => setTimeout(r, 150));
       this.checkEnd(aliveBefore);
     }
   }
