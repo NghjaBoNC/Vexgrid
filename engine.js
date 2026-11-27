@@ -6,6 +6,72 @@ const PLAYER_PRESETS = [
   { id: 3, name: 'P4', color: '#f59e0b', symbol: '★' }
 ];
 
+function getTargetCells(ox, oy, pattern, board = null) {
+  const cells = [];
+  const p = String(pattern || '').toUpperCase().trim();
+  const add = (x, y) => {
+    if (x >= 0 && x < 5 && y >= 0 && y < 5 && !cells.some(c => c.x === x && c.y === y)) cells.push({ x, y });
+  };
+  if (['SELF', 'SINGLE', 'CENTER_SELF', 'TARGET'].includes(p)) add(ox, oy);
+  else if (['CROSS_1', 'PLUS_1', 'ADJACENT_4', 'ORTHOGONAL', 'CROSS', 'ADJACENT'].includes(p)) {
+    [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy]) => add(ox+dx, oy+dy));
+  } else if (['CROSS_2', 'BIG_CROSS', 'PLUS_2', 'PLUS_5'].includes(p)) {
+    for (let d = -2; d <= 2; d++) { add(ox+d, oy); add(ox, oy+d); }
+  } else if (['RING_1', 'SURROUND', 'AROUND', 'ADJACENT_8', 'RING', 'OUTER_3X3'].includes(p)) {
+    for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) if (dx!==0||dy!==0) add(ox+dx, oy+dy);
+  } else if (['BOX_3X3', 'SQUARE_3X3', 'AREA_3X3', 'GRID_3X3', '3X3'].includes(p)) {
+    for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) add(ox+dx, oy+dy);
+  } else if (['KNIGHT', 'KNIGHT_L', 'KNIGHT_JUMP', 'L_JUMP', 'L_SHAPE', 'HORSE'].includes(p)) {
+    [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dx,dy]) => add(ox+dx, oy+dy));
+  } else if (['LINE_H3', 'H3', 'HORIZ_3', 'LINE_H', 'ARC_3'].includes(p)) {
+    [-1,0,1].forEach(dx => add(ox+dx, oy));
+  } else if (['LINE_V3', 'V3', 'VERT_3', 'LINE_V'].includes(p)) {
+    [-1,0,1].forEach(dy => add(ox, oy+dy));
+  } else if (['ROW', 'FULL_ROW', 'HORIZ_5', 'ROW_5', 'LINE_H5', 'HORIZONTAL'].includes(p)) {
+    for (let i=0; i<5; i++) add(i, oy);
+  } else if (['COL', 'FULL_COL', 'VERT_5', 'COL_5', 'LINE_V5', 'VERTICAL'].includes(p)) {
+    for (let i=0; i<5; i++) add(ox, i);
+  } else if (['ROW_COL', 'CROSS_FULL', 'PLUS_FULL', 'LASER_CROSS', 'FULL_CROSS'].includes(p)) {
+    for (let i=0; i<5; i++) { add(i, oy); add(ox, i); }
+  } else if (['DIAGONALS', 'DIAG', 'X_CROSS', 'X_SHAPE', 'CROSS_X', 'DIAGONAL', 'DIAG_5'].includes(p)) {
+    for (let i=0; i<5; i++) { add(i, i); add(i, 4-i); }
+  } else if (['LOCAL_X', 'DIAG_1', 'X_1', 'CORNERS_3X3'].includes(p)) {
+    [[0,0],[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([dx,dy]) => add(ox+dx, oy+dy));
+  } else if (['DIAMOND', 'RHOMBUS', 'MANHATTAN_2'].includes(p)) {
+    for (let dy=-2; dy<=2; dy++) for (let dx=-2; dx<=2; dx++) if (Math.abs(dx)+Math.abs(dy)<=2) add(ox+dx, oy+dy);
+  } else if (['CORNERS', 'CORNER', '4_CORNERS', 'CORNER_4'].includes(p)) {
+    [[0,0],[4,0],[0,4],[4,4]].forEach(([x,y]) => add(x, y));
+  } else if (['CENTER', 'MID'].includes(p)) {
+    add(2, 2);
+  } else if (['EDGES_ALL', 'EDGES', 'BORDER', 'PERIMETER', 'EDGE'].includes(p)) {
+    for (let y=0; y<5; y++) for (let x=0; x<5; x++) if (x===0||x===4||y===0||y===4) add(x, y);
+  } else if (['ODD_CELLS', 'ODD', 'CHECKER_ODD', 'CHECKER_1'].includes(p)) {
+    for (let y=0; y<5; y++) for (let x=0; x<5; x++) if ((x+y)%2===1) add(x, y);
+  } else if (['EVEN_CELLS', 'EVEN', 'CHECKER_EVEN', 'CHECKERBOARD', 'CHECKER_2'].includes(p)) {
+    for (let y=0; y<5; y++) for (let x=0; x<5; x++) if ((x+y)%2===0) add(x, y);
+  } else if (p.startsWith('RANDOM')) {
+    const cnt = parseInt(p.replace(/\D/g, '')) || 3;
+    let guard = 0;
+    while (cells.length < Math.min(cnt, 25) && guard++ < 80) add(Math.floor(Math.random()*5), Math.floor(Math.random()*5));
+  } else if (['FULL_5X5', 'ALL', 'GLOBAL', 'BOARD'].includes(p)) {
+    for (let y=0; y<5; y++) for (let x=0; x<5; x++) add(x, y);
+  } else if ((p === 'OCCUPIED_CELLS' || p === 'EMPTY_CELLS') && board) {
+    for (let y=0; y<5; y++) for (let x=0; x<5; x++) if (Boolean(board[y][x].card) === (p==='OCCUPIED_CELLS')) add(x, y);
+  } else if (p) {
+    if (p.includes('ROW') || p.includes('HORIZ')) for (let i=0; i<5; i++) add(i, oy);
+    else if (p.includes('COL') || p.includes('VERT')) for (let i=0; i<5; i++) add(ox, i);
+    else if (p.includes('DIAG') || p.includes('X_')) for (let i=0; i<5; i++) { add(i, i); add(i, 4-i); }
+    else if (p.includes('3X3') || p.includes('BOX') || p.includes('SQUARE') || p.includes('AREA')) for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) add(ox+dx, oy+dy);
+    else if (p.includes('RING') || p.includes('AROUND') || p.includes('SURROUND')) for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) if (dx!==0||dy!==0) add(ox+dx, oy+dy);
+    else if (p.includes('KNIGHT') || p.includes('HORSE') || p.includes('L_')) [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dx,dy]) => add(ox+dx, oy+dy));
+    else if (p.includes('CORNER')) [[0,0],[4,0],[0,4],[4,4]].forEach(([x,y]) => add(x, y));
+    else if (p.includes('EDGE') || p.includes('BORDER')) for (let y=0; y<5; y++) for (let x=0; x<5; x++) if (x===0||x===4||y===0||y===4) add(x, y);
+    else if (p.includes('ODD')) for (let y=0; y<5; y++) for (let x=0; x<5; x++) if ((x+y)%2===1) add(x, y);
+    else if (p.includes('EVEN') || p.includes('CHECK')) for (let y=0; y<5; y++) for (let x=0; x<5; x++) if ((x+y)%2===0) add(x, y);
+    else add(ox, oy);
+  }
+  return cells;
+}
 function findMirrorSwapPair(cx, cy, board) {
   for (const [dx, dy] of [[0,-1],[1,0],[0,1],[-1,0]]) {
     const ax = cx + dx, ay = cy + dy;
