@@ -28,18 +28,25 @@ function getTargetCells(ox, oy, pattern, board = null) {
 }
 
 class VexgridEngine {
-  constructor(pCount = 2, ui = {}) {
+  constructor(pCount = 2, ui = {}, botCount = 0) {
     this.playerCount = Math.min(Math.max(pCount, 2), 4);
+    const bots = Math.min(Math.max(botCount, 0), this.playerCount - 1);
     this.ui = ui; this.round = 1; this.turnIndex = 0;
     this.cardsPlayedThisTurn = 0; this.maxCardsPerTurn = 2;
-    this.isResolving = false; this.gameOver = false;
+    this.isResolving = false; this.isBotActing = false; this.gameOver = false;
     this.board = Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => ({ x, y, card: null, dmgBuff: 0 })));
     this.players = [];
     const coords = [];
     for (let y=0; y<5; y++) for (let x=0; x<5; x++) coords.push({ x, y });
     coords.sort(() => Math.random() - 0.5);
     for (let i=0; i<this.playerCount; i++) {
-      const p = { ...PLAYER_PRESETS[i], hp: 100, maxHp: 100, shield: 0, alive: true, x: coords[i].x, y: coords[i].y, hand: [] };
+      const isBot = i >= 1 && i <= bots;
+      const preset = PLAYER_PRESETS[i];
+      const p = {
+        ...preset, isBot,
+        name: isBot ? `Bot ${i + 1}` : (bots > 0 ? 'Bạn' : preset.name),
+        hp: 100, maxHp: 100, shield: 0, alive: true, x: coords[i].x, y: coords[i].y, hand: []
+      };
       this.drawCards(p, 6);
       this.players.push(p);
     }
@@ -52,6 +59,7 @@ class VexgridEngine {
   }
   drawCards(p, n) { for (let i=0; i<n; i++) if (p.hand.length < 10) p.hand.push(this.rollCard()); }
   get currentPlayer() { return this.players[this.turnIndex]; }
+  get isBusy() { return this.isResolving || this.isBotActing || this.currentPlayer?.isBot; }
   canPlaceCard(x, y) {
     return !this.isResolving && !this.gameOver && this.cardsPlayedThisTurn < 2 && !this.board[y][x].card;
   }
@@ -100,6 +108,9 @@ class VexgridEngine {
     }
     this.isResolving = false;
     this.ui.render?.();
+    if (!this.gameOver && this.currentPlayer.isBot && typeof VexgridBot !== 'undefined') {
+      VexgridBot.runTurn(this);
+    }
   }
   async resolveBatch(cards, depth) {
     if (depth > MAX_CHAIN_DEPTH || !cards.length) return;
