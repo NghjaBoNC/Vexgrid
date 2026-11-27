@@ -1,69 +1,104 @@
 const CardUI = {
-  getTheme(c) {
-    const t = c.effect?.type, v = c.effect?.value || 0;
-    if (t === 'AEGIS' || t === 'AEGIS_SHIELD') return { icon: '💎', stat: `+${v} TuyệtĐối`, bg: 'rgba(14,165,233,.25)', accent: '#7dd3fc' };
-    if (t === 'MULTI_HIT') return { icon: '🔱', stat: `${c.effect.hits}×${v}`, bg: 'rgba(244,63,94,.22)', accent: '#fda4af' };
-    if (['ECHO_CAST','PRESERVE_ZONE','ETERNAL_CORE','DOUBLE_ECHO'].includes(t)) return { icon: '♾️', stat: 'BấtTửBền', bg: 'rgba(168,85,247,.24)', accent: '#d8b4fe' };
-    if (t === 'RECHARGE' || t === 'SIPHON_DUR') return { icon: '🔋', stat: `+${v} Bền`, bg: 'rgba(34,197,94,.2)', accent: '#86efac' };
-    if (['DRAW','DRAW_PLAY','FILL_HAND','MILL_DRAW','SALVAGE_DRAW'].includes(t)) return { icon: '🃏', stat: t==='FILL_HAND'?'ĐầyTay':`Rút ${v}`, bg: 'rgba(234,179,8,.22)', accent: '#fde047' };
-    if (['DESTROY_ONE','DESTROY_ALL','EAT_CARDS_HEAL','CLEANSE_SHIELD','DUEL_DESTROY'].includes(t)) return { icon: '💣', stat: 'PháThẻ', bg: 'rgba(239,68,68,.22)', accent: '#fca5a5' };
-    if (['SWAP_MIRROR','SHUFFLE_ZONE','DROP_ON_ENEMY','SWAP_RANDOM_BOARD','ROTATE_3x3','MIRROR_BOARD','WARP_TO_BUFF'].includes(t)) return { icon: '🌀', stat: 'ĐổiVịTrí', bg: 'rgba(99,102,241,.24)', accent: '#a5b4fc' };
-    if (t === 'PIERCE') return { icon: '🗡️', stat: `Xuyên ${v}`, bg: 'rgba(244,63,94,.2)', accent: '#fb7185' };
-    if (t === 'SHATTER') return { icon: '🔨', stat: `Phá ${v}`, bg: 'rgba(251,146,60,.2)', accent: '#fdba74' };
-    if (['PERCENT_DMG','APOCALYPSE','VOID_LIBRARY'].includes(t)) return { icon: '☣️', stat: t==='PERCENT_DMG'?`${v}%HP`:`${v} Chuẩn`, bg: 'rgba(220,38,38,.25)', accent: '#f87171' };
-    if (t === 'DRAIN') return { icon: '🧛', stat: `Hút ${v}`, bg: 'rgba(190,18,60,.22)', accent: '#fda4af' };
-    if (t === 'SHIELD_BURN') return { icon: '💢', stat: 'ĐốtGiáp', bg: 'rgba(234,88,12,.24)', accent: '#fb923c' };
-    if (t === 'KNOCKBACK') return { icon: '💨', stat: `Đẩy ${v}`, bg: 'rgba(239,68,68,.18)', accent: '#f87171' };
-    if (t === 'PULL') return { icon: '🧲', stat: `Kéo ${v}`, bg: 'rgba(139,92,246,.2)', accent: '#a78bfa' };
-    if (t === 'SELF_DMG_NUKE') return { icon: '☢️', stat: `${v} Nổ`, bg: 'rgba(239,68,68,.28)', accent: '#fca5a5' };
-    if (t === 'DAMAGE' || t === 'HIT_DRAW' || t === 'CRUSH_COL' || t === 'MIRROR_STRIKE' || t === 'CONSUME_BLAST') return { icon: '⚔️', stat: `${v}`, bg: 'rgba(239,68,68,.16)', accent: '#f87171' };
-    if (t === 'HAND_NUKE') return { icon: '🔮', stat: `${v}×Tay`, bg: 'rgba(168,85,247,.22)', accent: '#e879f9' };
-    if (t === 'SHIELD') return { icon: '🛡️', stat: `+${v}`, bg: 'rgba(56,189,248,.16)', accent: '#38bdf8' };
-    if (t === 'HEAL') return { icon: '💚', stat: `+${v}`, bg: 'rgba(16,185,129,.16)', accent: '#34d399' };
-    if (t === 'SHIELD_HEAL') return { icon: '🔰', stat: `+${v}`, bg: 'rgba(45,212,191,.2)', accent: '#2dd4bf' };
-    if (t === 'BUFF_DMG') return { icon: '🔥', stat: `+${v}`, bg: 'rgba(249,115,22,.16)', accent: '#fb923c' };
-    if (t === 'DASH' || t === 'TELEPORT_STEP') return { icon: '🏃', stat: `+${v} Đi`, bg: 'rgba(16,185,129,.2)', accent: '#6ee7b7' };
-    if (t === 'DURABILITY_DRAIN') return { icon: '⏳', stat: `-${v} Bền`, bg: 'rgba(148,163,184,.2)', accent: '#cbd5e1' };
-    return { icon: '💠', stat: 'Kích', bg: 'rgba(168,85,247,.18)', accent: '#c084fc' };
+  getIcon(c) {
+    const map = {
+      DAMAGE: '⚔️', PIERCE: '🗡️', SHATTER: '🔨', PERCENT_DMG: '🩸', DRAIN: '🧛',
+      SHIELD_BURN: '🔥', KNOCKBACK: '💨', PULL: '🧲', MULTI_HIT: '🏹', SELF_DMG_NUKE: '☢️',
+      HAND_NUKE: '🃏', VOID_LIBRARY: '🌌', CRUSH_COL: '🏛️', MIRROR_STRIKE: '🎯', APOCALYPSE: '☄️',
+      CONSUME_BLAST: '🌑', HIT_DRAW: '⚡',
+      SHIELD: '🛡️', HEAL: '💚', SHIELD_HEAL: '🔰', AEGIS: '💎', AEGIS_SHIELD: '💠',
+      BUFF_DMG: '🔆', PRESERVE_ZONE: '♾️', ETERNAL_CORE: '⚛️', RECHARGE: '🔋', SIPHON_DUR: '🧪',
+      DURABILITY_DRAIN: '🪫', DASH: '🏃', TELEPORT_STEP: '🌀',
+      DRAW: '📥', DRAW_PLAY: '🎴', FILL_HAND: '📚', MILL_DRAW: '🗑️', SALVAGE_DRAW: '♻️',
+      DESTROY_ONE: '💥', DESTROY_ALL: '💣', EAT_CARDS_HEAL: '🍽️', CLEANSE_SHIELD: '✨', DUEL_DESTROY: '⚖️',
+      SWAP_MIRROR: '🔁', SHUFFLE_ZONE: '🔀', DROP_ON_ENEMY: '🦅', SWAP_RANDOM_BOARD: '🎲',
+      ROTATE_3x3: '🔄', MIRROR_BOARD: '🪞', WARP_TO_BUFF: '🧭',
+      TRIGGER_CELLS: '⛓️', ECHO_CAST: '📡', DOUBLE_ECHO: '♾️'
+    };
+    return map[c.effect?.type] || '❖';
   },
-  getTriggerBadge(trig) {
-    if (trig === 'ON_PLACE') return { icon: '⚡', label: 'Đặt' };
-    if (trig === 'ON_ADJACENT') return { icon: '🧲', label: 'Bẫy' };
-    return { icon: '⏳', label: 'Lượt' };
+  getStatText(c) {
+    const e = c.effect || {};
+    const tp = e.type;
+    if (tp === 'MULTI_HIT') return `${e.value}×${e.hits || 3}`;
+    if (['DAMAGE','PIERCE','SHATTER','DRAIN','KNOCKBACK','PULL','CRUSH_COL','MIRROR_STRIKE','CONSUME_BLAST','SELF_DMG_NUKE','HIT_DRAW'].includes(tp)) return `${e.value} DMG`;
+    if (tp === 'PERCENT_DMG') return `${e.value}% HP`;
+    if (['HAND_NUKE','VOID_LIBRARY'].includes(tp)) return `${e.value}×Bài`;
+    if (tp === 'APOCALYPSE') return `${e.value}×Thẻ`;
+    if (tp === 'SHIELD_BURN') return `×${e.value} Giáp`;
+    if (['SHIELD','SHIELD_HEAL','CLEANSE_SHIELD'].includes(tp)) return `+${e.value}🛡`;
+    if (['HEAL','EAT_CARDS_HEAL'].includes(tp)) return `+${e.value}💚`;
+    if (['AEGIS','AEGIS_SHIELD'].includes(tp)) return `+${e.value || 1}💎`;
+    if (['BUFF_DMG','ETERNAL_CORE'].includes(tp)) return `+${e.value}🔥`;
+    if (tp === 'PRESERVE_ZONE') return 'BấtTửBền';
+    if (tp === 'RECHARGE') return `+${e.value || 1}⚡`;
+    if (tp === 'SIPHON_DUR') return 'Hút⚡';
+    if (tp === 'DURABILITY_DRAIN') return `-${e.value || 1}⚡`;
+    if (tp === 'DASH' || tp === 'TELEPORT_STEP') return `+${e.value || 1}🏃`;
+    if (tp === 'DRAW') return `+${e.value || 1}🃏`;
+    if (tp === 'DRAW_PLAY') return `+${e.value}🃏+1`;
+    if (tp === 'FILL_HAND') return 'Đầy🃏';
+    if (tp === 'MILL_DRAW' || tp === 'SALVAGE_DRAW') return `Hủy/Rút`;
+    if (['DESTROY_ONE','DESTROY_ALL','DUEL_DESTROY'].includes(tp)) return 'Phá thẻ';
+    if (['SWAP_MIRROR','SHUFFLE_ZONE','DROP_ON_ENEMY','SWAP_RANDOM_BOARD','ROTATE_3x3','MIRROR_BOARD','WARP_TO_BUFF'].includes(tp)) return 'Đổi chỗ';
+    if (['TRIGGER_CELLS','ECHO_CAST','DOUBLE_ECHO'].includes(tp)) return tp === 'DOUBLE_ECHO' ? 'Kích×2' : 'Kích nổ';
+    return e.value ? `${e.value}` : 'Hiệu ứng';
   },
-  renderMiniRadar(pattern, accent) {
-    const cells = typeof getTargetCells === 'function' ? getTargetCells(2, 2, pattern) : [];
-    const set = new Set(cells.map(p => `${p.x},${p.y}`));
-    let dots = '';
-    for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
-      const hit = set.has(`${x},${y}`);
-      const style = hit ? `background:${accent};box-shadow:0 0 3px ${accent}` : (x === 2 && y === 2 ? 'background:#64748b' : 'background:#262a3b');
-      dots += `<span style="${style}"></span>`;
+  getRadarHtml(c, rColor) {
+    const scope = typeof getCardScope === 'function' ? getCardScope(c) : { type: 'POSITIONAL' };
+    if (scope.type === 'SELF_BUFF') {
+      return `<div class="scope-tag self">👤<small>TỰ BUFF</small></div>`;
     }
-    return `<div class="mini-radar">${dots}</div>`;
+    if (scope.type === 'GLOBAL') {
+      return `<div class="scope-tag glob">🌐<small>TOÀN SÂN</small></div>`;
+    }
+    const cells = typeof getTargetCells === 'function' ? getTargetCells(2, 2, c.pattern) : [{ x: 2, y: 2 }];
+    const hitSet = new Set(cells.map(p => `${p.x},${p.y}`));
+    const tp = c.effect?.type;
+    let html = '';
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+      let bg = '#1e2233';
+      if (tp === 'MIRROR_STRIKE') {
+        if (x === 2 && y === 2) bg = '#94a3b8';
+        else if (x === 4 && y === 4) bg = rColor;
+      } else if (tp === 'SWAP_MIRROR') {
+        if (x === 2 && y === 2) bg = '#94a3b8';
+        else if ((x === 2 && y === 1) || (x === 2 && y === 3)) bg = rColor;
+      } else if (hitSet.has(`${x},${y}`)) {
+        bg = rColor;
+      } else if (x === 2 && y === 2) {
+        bg = '#475569';
+      }
+      html += `<span style="background:${bg}"></span>`;
+    }
+    return `<div class="mini-radar">${html}</div>`;
   },
   renderHandCard(c, idx, isSel) {
-    const rMeta = RARITY_META[c.rarity] || { color: '#94a3b8' };
-    const th = this.getTheme(c), tr = this.getTriggerBadge(c.trigger);
+    const rColor = (typeof RARITY_META !== 'undefined' && RARITY_META[c.rarity]?.color) || '#94a3b8';
+    const trigMap = { ON_PLACE: '⚡Đặt', ON_ADJACENT: '🧲Cạnh', ON_TURN_END: '⏳Vòng' };
+    const icon = this.getIcon(c);
+    const stat = this.getStatText(c);
+    const radar = this.getRadarHtml(c, rColor);
     const dur = c.durability === Infinity ? '∞' : c.durability;
-    const glow = ['epic', 'legendary', 'special'].includes(c.rarity) ? `box-shadow:0 0 12px ${rMeta.color}44, inset 0 0 14px ${rMeta.color}22;` : '';
-    return `<div class="h-card ${isSel ? 'sel' : ''}" style="border-color:${rMeta.color};${glow}" onclick="pick(${idx})">
-      <div class="hc-top"><span class="hc-trig">${tr.icon} ${tr.label}</span><span class="hc-dur">⚡${dur}</span></div>
-      <div class="hc-art" style="background:radial-gradient(circle at 35% 50%, ${th.bg}, #13151f 75%)">
-        <span class="hc-emblem">${th.icon}</span>${this.renderMiniRadar(c.pattern, th.accent)}
+    return `<div class="h-card ${isSel ? 'sel' : ''}" style="border-color:${rColor}" onclick="pick(${idx})">
+      <div class="hc-top"><span class="hc-trig">${trigMap[c.trigger] || ''}</span><span class="hc-dur">⚡${dur}</span></div>
+      <div class="hc-art" style="background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(0,0,0,.35))">
+        <span class="hc-emblem">${icon}</span>${radar}
       </div>
-      <div class="hc-name" style="color:${rMeta.color}">${c.name}</div>
-      <div class="hc-bot"><span class="hc-stat" style="color:${th.accent};border-color:${th.accent}55">${th.stat}</span><span class="hc-tier">T${c.priority}</span></div>
+      <div class="hc-name" style="color:${rColor}">${c.name}</div>
+      <div class="hc-bot"><span class="hc-stat" style="color:${rColor};border-color:${rColor}">${stat}</span><span class="hc-tier">T${c.priority}</span></div>
     </div>`;
   },
   renderBoardCard(c, isActivating) {
-    const rMeta = RARITY_META[c.rarity] || { color: '#94a3b8' };
-    const th = this.getTheme(c), tr = this.getTriggerBadge(c.trigger);
+    const rColor = (typeof RARITY_META !== 'undefined' && RARITY_META[c.rarity]?.color) || '#fff';
+    const trigMap = { ON_PLACE: '⚡', ON_ADJACENT: '🧲', ON_TURN_END: '⏳' };
+    const icon = this.getIcon(c);
+    const stat = this.getStatText(c);
     const dur = c.durability === Infinity ? '∞' : c.durability;
-    return `<div class="b-card ${c.trigger !== 'ON_TURN_END' ? 'dim' : ''} ${isActivating ? 'activating' : ''}" style="border-color:${rMeta.color};background:linear-gradient(160deg,#1e2233 35%,${th.bg})">
-      <span class="bc-trig">${tr.icon}</span><span class="bc-icon">${th.icon}</span>
-      <b>${c.name}</b>
-      <div class="bc-foot"><span style="color:${th.accent}">${th.stat}</span><span style="color:#94a3b8">⚡${dur}</span></div>
+    return `<div class="b-card ${isActivating ? 'activating' : ''}" style="border-color:${rColor}">
+      <span class="bc-trig">${trigMap[c.trigger] || ''}</span>
+      <div class="bc-icon">${icon}</div>
+      <b style="color:${rColor}">${c.name}</b>
+      <div class="bc-foot"><span>${stat}</span><span>⚡${dur}</span></div>
     </div>`;
   }
 };

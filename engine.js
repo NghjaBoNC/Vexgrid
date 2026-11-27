@@ -634,3 +634,31 @@ class VexgridEngine {
     else if (aliveNow.length === 0) { this.gameOver = true; this.ui.onGameOver?.({ type: 'DRAW', winners: this.players.filter(p => aliveBefore.includes(p.id)) }); }
   }
 }
+
+function getCardScope(c) {
+  if (!c) return { type: 'POSITIONAL', badge: '', hint: '' };
+  const tp = c.effect?.type;
+  if (c.trigger !== 'ON_ADJACENT') {
+    if (['DRAW', 'DRAW_PLAY', 'FILL_HAND', 'DASH', 'TELEPORT_STEP', 'WARP_TO_BUFF'].includes(tp) && c.pattern === 'SELF') {
+      return { type: 'SELF_BUFF', badge: '👤 TỰ BUFF', hint: 'Không phụ thuộc tọa độ — chạm ô trống bất kỳ để dùng ngay!' };
+    }
+    if (['DUEL_DESTROY', 'APOCALYPSE', 'SWAP_RANDOM_BOARD', 'MIRROR_BOARD'].includes(tp) || c.pattern === 'FULL_5x5') {
+      return { type: 'GLOBAL', badge: '🌐 TOÀN SÂN', hint: 'Tác động toàn bàn như nhau — chạm ô trống bất kỳ để dùng ngay!' };
+    }
+  }
+  return { type: 'POSITIONAL', badge: '🎯 CHỌN Ô', hint: 'Chạm 1 ô trên bàn để xem trước vùng tác động.' };
+}
+
+function getCardScope(c) {
+  if (!c) return { type: 'POSITIONAL', badge: '', hint: '' };
+  const tp = c.effect?.type;
+  if (c.trigger !== 'ON_ADJACENT') {
+    if (['DRAW', 'DRAW_PLAY', 'FILL_HAND', 'DASH', 'TELEPORT_STEP', 'WARP_TO_BUFF'].includes(tp) && c.pattern === 'SELF') {
+      return { type: 'SELF_BUFF', badge: '👤 TỰ BUFF', hint: 'Không phụ thuộc tọa độ — chạm ô trống bất kỳ để dùng ngay!' };
+    }
+    if (['DUEL_DESTROY', 'APOCALYPSE', 'SWAP_RANDOM_BOARD', 'MIRROR_BOARD'].includes(tp) || c.pattern === 'FULL_5x5') {
+      return { type: 'GLOBAL', badge: '🌐 TOÀN SÂN', hint: 'Tác động toàn bàn như nhau — chạm ô trống bất kỳ để dùng ngay!' };
+    }
+  }
+  return { type: 'POSITIONAL', badge: '🎯 CHỌN Ô', hint: 'Chạm 1 ô trên bàn để xem trước vùng tác động.' };
+}
