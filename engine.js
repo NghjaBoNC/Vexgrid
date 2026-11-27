@@ -13,6 +13,15 @@ function getTargetCells(ox, oy, pattern, board = null) {
   };
   if (pattern === 'SELF') add(ox, oy);
   else if (pattern === 'CROSS_1') [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy]) => add(ox+dx, oy+dy));
+  else if (pattern === 'RING_1') for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) if (dx!==0||dy!==0) add(ox+dx, oy+dy);
+  else if (pattern === 'KNIGHT') [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dx,dy]) => add(ox+dx, oy+dy));
+  else if (pattern === 'LINE_H3') [-1,0,1].forEach(dx => add(ox+dx, oy));
+  else if (pattern === 'LINE_V3') [-1,0,1].forEach(dy => add(ox, oy+dy));
+  else if (pattern === 'CORNERS') [[0,0],[4,0],[0,4],[4,4]].forEach(([x,y]) => add(x, y));
+  else if (pattern === 'RANDOM_3') {
+    let guard = 0;
+    while (cells.length < 3 && guard++ < 40) add(Math.floor(Math.random()*5), Math.floor(Math.random()*5));
+  }
   else if (pattern === 'ROW_COL') for (let i=0; i<5; i++) { add(i, oy); add(ox, i); }
   else if (pattern === 'BOX_3x3') for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) add(ox+dx, oy+dy);
   else if (pattern === 'FULL_5x5') for (let y=0; y<5; y++) for (let x=0; x<5; x++) add(x, y);
@@ -156,6 +165,13 @@ class VexgridEngine {
       VexgridBot.runTurn(this);
     }
   }
+  applyStandardHit(p, rawDmg) {
+    let dmg = rawDmg;
+    const abs = Math.min(p.shield, dmg);
+    p.shield -= abs; dmg -= abs;
+    if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
+    if (p.hp === 0) p.alive = false;
+  }
   async resolveBatch(cards, depth) {
     if (depth > MAX_CHAIN_DEPTH || !cards.length) return;
     const aliveBefore = this.players.filter(p => p.alive).map(p => p.id);
@@ -171,18 +187,31 @@ class VexgridEngine {
         const targets = getTargetCells(c.x, c.y, c.pattern, this.board);
         await this.ui.highlightActiveZone?.(targets, [{ x: c.x, y: c.y }]);
         if (c.durability !== Infinity && --c.durability <= 0) this.board[c.y][c.x].card = null;
+        const tp = c.effect.type;
         const val = Math.round((c.effect.value || 0) * mult);
+        const buff = this.board[c.y][c.x].dmgBuff || 0;
+        const owner = this.players.find(pl => pl.id === c.ownerId);
 
-        if (c.effect.type === 'SHIELD') {
+        if (tp === 'SHIELD') {
           this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.shield += val; });
-          this.ui.render?.();
-        } else if (c.effect.type === 'HEAL') {
+        } else if (tp === 'HEAL') {
           this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.hp = Math.min(p.maxHp, p.hp + val); });
-          this.ui.render?.();
-        } else if (c.effect.type === 'BUFF_DMG') {
+        } else if (tp === 'SHIELD_HEAL') {
+          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.shield += val; p.hp = Math.min(p.maxHp, p.hp + val); } });
+        } else if (tp === 'BUFF_DMG') {
           targets.forEach(t => { this.board[t.y][t.x].dmgBuff += val; });
-          this.ui.render?.();
-        } else if (c.effect.type === 'TRIGGER_CELLS') {
+        } else if (tp === 'DASH' || tp === 'TELEPORT_STEP') {
+          if (owner && owner.alive) { owner.movesLeft += (c.effect.value || 1); owner.moveType = tp === 'TELEPORT_STEP' ? 'TELEPORT' : 'STEP'; }
+        } else if (tp === 'DURABILITY_DRAIN') {
+          targets.forEach(t => {
+            if (t.x === c.x && t.y === c.y) return;
+            const tc = this.board[t.y][t.x].card;
+            if (tc && tc.durability !== Infinity && tc.durability > 0) {
+              tc.durability -= (c.effect.value || 1);
+              if (tc.durability <= 0) this.board[t.y][t.x].card = null;
+            }
+          });
+        } else if (tp === 'TRIGGER_CELLS') {
           const chainNext = [];
           targets.forEach(t => {
             const tc = this.board[t.y][t.x].card;
@@ -190,25 +219,65 @@ class VexgridEngine {
           });
           this.ui.render?.();
           if (chainNext.length) await this.resolveBatch(chainNext, depth + 1);
-        } else if (c.effect.type === 'DAMAGE') {
-          const totalDmg = val + (this.board[c.y][c.x].dmgBuff || 0);
+          continue;
+        } else if (tier === 3) {
           const hitIds = [];
           this.players.forEach(p => {
-            if (!p.alive) return;
-            if (targets.some(t => t.x === p.x && t.y === p.y)) {
-              let dmg = totalDmg;
-              const abs = Math.min(p.shield, dmg);
-              p.shield -= abs; dmg -= abs;
-              if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
-              hitIds.push(p.id);
+            if (!p.alive || !targets.some(t => t.x === p.x && t.y === p.y)) return;
+            if ((tp === 'DRAIN' || tp === 'SHIELD_BURN' || tp === 'SELF_DMG_NUKE') && p.id === c.ownerId) return;
+            hitIds.push(p.id);
+
+            if (tp === 'DAMAGE') this.applyStandardHit(p, val + buff);
+            else if (tp === 'PIERCE') { p.hp = Math.max(0, p.hp - (val + buff)); if (p.hp === 0) p.alive = false; }
+            else if (tp === 'SHATTER') {
+              const total = val + buff;
+              const sHit = Math.min(p.shield, total * 2);
+              p.shield -= sHit;
+              const rem = total - Math.floor(sHit / 2);
+              if (rem > 0) p.hp = Math.max(0, p.hp - rem);
               if (p.hp === 0) p.alive = false;
+            } else if (tp === 'PERCENT_DMG') {
+              const dmg = Math.max(1, Math.round(p.maxHp * (val / 100))) + buff;
+              p.hp = Math.max(0, p.hp - dmg);
+              if (p.hp === 0) p.alive = false;
+            } else if (tp === 'DRAIN') {
+              const before = p.hp + p.shield;
+              this.applyStandardHit(p, val + buff);
+              const dealt = Math.max(0, before - (p.hp + p.shield));
+              if (owner && owner.alive && dealt > 0) owner.hp = Math.min(owner.maxHp, owner.hp + dealt);
+            } else if (tp === 'SHIELD_BURN') {
+              const burned = p.shield;
+              p.shield = 0;
+              const dmg = Math.round(burned * (c.effect.value || 1.5)) + buff;
+              if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
+              if (p.hp === 0) p.alive = false;
+            } else if (tp === 'SELF_DMG_NUKE') {
+              this.applyStandardHit(p, val + buff);
+            } else if (tp === 'KNOCKBACK' || tp === 'PULL') {
+              this.applyStandardHit(p, val + buff);
+              if (p.alive) {
+                const dx = tp === 'KNOCKBACK' ? Math.sign(p.x - c.x) : Math.sign(c.x - p.x);
+                const dy = tp === 'KNOCKBACK' ? Math.sign(p.y - c.y) : Math.sign(c.y - p.y);
+                const nx = p.x + dx, ny = p.y + dy;
+                if ((dx !== 0 || dy !== 0) && nx >= 0 && nx < 5 && ny >= 0 && ny < 5 && !this.players.some(o => o.alive && o.x === nx && o.y === ny)) {
+                  p.x = nx; p.y = ny;
+                }
+              }
             }
           });
+          if (tp === 'SELF_DMG_NUKE' && owner && owner.alive) {
+            const sDmg = c.effect.selfDmg || 60;
+            owner.hp = Math.max(0, owner.hp - sDmg);
+            if (owner.hp === 0) owner.alive = false;
+            if (!hitIds.includes(owner.id)) hitIds.push(owner.id);
+          }
           this.ui.render?.();
           if (hitIds.length) await this.ui.shakePlayers?.(hitIds);
           else await new Promise(r => setTimeout(r, 150));
           this.checkEnd(aliveBefore);
+          continue;
         }
+        this.ui.render?.();
       }
     }
   }
