@@ -36,6 +36,99 @@ function getTargetCells(ox, oy, pattern, board = null) {
   return cells;
 }
 
+function findMirrorSwapPair(cx, cy, board) {
+  for (const [dx, dy] of [[0,-1],[1,0],[0,1],[-1,0]]) {
+    const ax = cx + dx, ay = cy + dy;
+    if (ax < 0 || ax >= 5 || ay < 0 || ay >= 5) continue;
+    const mx = 4 - ax, my = 4 - ay;
+    if ((ax === cx && ay === cy) || (mx === cx && my === cy) || (ax === mx && ay === my)) continue;
+    if (board[ay][ax].card || board[my][mx].card) return { a: { x: ax, y: ay }, b: { x: mx, y: my } };
+  }
+  return null;
+}
+
+function findNearestEnemy(cx, cy, ownerId, players) {
+  let best = null, bestD = 99;
+  players.forEach(p => {
+    if (!p.alive || p.id === ownerId) return;
+    const d = Math.abs(p.x - cx) + Math.abs(p.y - cy);
+    if (d < bestD) { bestD = d; best = p; }
+  });
+  return best;
+}
+
+function findNearestBuffCell(cx, cy, board, players) {
+  const buffTypes = ['SHIELD','HEAL','SHIELD_HEAL','AEGIS','AEGIS_SHIELD','BUFF_DMG','ETERNAL_CORE'];
+  let best = null, bestD = 99;
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+    const tc = board[y][x].card;
+    if (!tc || !buffTypes.includes(tc.effect?.type)) continue;
+    if (players.some(o => o.alive && o.x === x && o.y === y)) continue;
+    const d = Math.abs(x - cx) + Math.abs(y - cy);
+    if (d < bestD) { bestD = d; best = { x, y }; }
+  }
+  return best;
+}
+
+function getPreviewInfo(card, ox, oy, board, players = [], ownerId = 0) {
+  const tp = card.effect?.type;
+  let zones = getTargetCells(ox, oy, card.pattern, board);
+  let targetCards = [];
+  let warning = null;
+
+  if (tp === 'MIRROR_STRIKE') {
+    const mx = 4 - ox, my = 4 - oy;
+    zones = [{ x: ox, y: oy }, { x: mx, y: my }];
+    if (board[my][mx].card) targetCards.push({ x: mx, y: my });
+    else if (!players.some(p => p.alive && p.x === mx && p.y === my)) {
+      warning = `⚠️ Ô đối xứng (${mx+1},${my+1}) đang trống thẻ và người!`;
+    }
+  } else if (tp === 'SWAP_MIRROR') {
+    const pair = findMirrorSwapPair(ox, oy, board);
+    if (pair) {
+      zones = [{ x: ox, y: oy }, pair.a, pair.b];
+      if (board[pair.a.y][pair.a.x].card) targetCards.push(pair.a);
+      if (board[pair.b.y][pair.b.x].card) targetCards.push(pair.b);
+    } else {
+      warning = '⚠️ 4 ô kề cạnh và ô đối xứng đều trống thẻ!';
+    }
+  } else if (tp === 'DROP_ON_ENEMY') {
+    const cands = zones.filter(t => !(t.x === ox && t.y === oy) && board[t.y][t.x].card)
+      .sort((a, b) => (board[b.y][b.x].card.priority - board[a.y][a.x].card.priority));
+    const enemy = findNearestEnemy(ox, oy, ownerId, players);
+    if (cands.length) targetCards.push(cands[0]);
+    if (enemy) {
+      zones = [...zones, { x: enemy.x, y: enemy.y }];
+      if (board[enemy.y][enemy.x].card) targetCards.push({ x: enemy.x, y: enemy.y });
+    }
+    if (!cands.length) warning = '⚠️ Vùng 3×3 quanh đây chưa có thẻ để ném!';
+    else if (!enemy) warning = '⚠️ Không tìm thấy kẻ địch trên bàn!';
+  } else if (tp === 'WARP_TO_BUFF') {
+    const dest = findNearestBuffCell(ox, oy, board, players);
+    if (dest) {
+      zones = [{ x: ox, y: oy }, dest];
+      targetCards.push(dest);
+    } else {
+      warning = '⚠️ Trên sân chưa có ô thẻ hỗ trợ trống để bay tới!';
+    }
+  } else if (['DESTROY_ONE','DESTROY_ALL','EAT_CARDS_HEAL','CLEANSE_SHIELD','SALVAGE_DRAW','CONSUME_BLAST','RECHARGE','SIPHON_DUR','DURABILITY_DRAIN'].includes(tp)) {
+    targetCards = zones.filter(t => !(t.x === ox && t.y === oy) && board[t.y][t.x].card);
+    if (tp === 'SIPHON_DUR' && targetCards.length < 2) warning = '⚠️ Cần ít nhất 2 thẻ kề cạnh để hút độ bền!';
+    else if (targetCards.length === 0) warning = '⚠️ Chưa có thẻ nào trong tầm để tác động!';
+  } else if (['TRIGGER_CELLS','ECHO_CAST','DOUBLE_ECHO','BUFF_DMG','PRESERVE_ZONE','ETERNAL_CORE'].includes(tp)) {
+    targetCards = zones.filter(t => !(t.x === ox && t.y === oy) && board[t.y][t.x].card && (card.category !== 'activator' || board[t.y][t.x].card.category !== 'activator'));
+    if (card.trigger === 'ON_PLACE' && targetCards.length === 0) warning = '⚠️ Chưa có thẻ trong tầm để kích hoạt ngay!';
+  } else if (['SHUFFLE_ZONE','ROTATE_3x3'].includes(tp)) {
+    targetCards = zones.filter(t => !(t.x === ox && t.y === oy) && board[t.y][t.x].card);
+    if (targetCards.length === 0) warning = '⚠️ Vùng chọn đang trống thẻ!';
+  } else if (['SWAP_RANDOM_BOARD','DUEL_DESTROY'].includes(tp)) {
+    targetCards = zones.filter(t => !(t.x === ox && t.y === oy) && board[t.y][t.x].card);
+    if (targetCards.length < 2) warning = '⚠️ Cần ít nhất 2 thẻ trên sân để thực hiện!';
+  }
+
+  return { zones, targetCards, warning };
+}
+
 class VexgridEngine {
   constructor(pCount = 2, ui = {}, botCount = 0, cfg = {}) {
     this.playerCount = Math.min(Math.max(pCount, 2), 4);
@@ -94,6 +187,7 @@ class VexgridEngine {
     const p = this.currentPlayer;
     if (!this.getValidMoves(p).some(m => m.x === x && m.y === y)) return false;
     p.x = x; p.y = y; p.movesLeft--;
+    this.ui.showFloatFx?.(x, y, '🏃 Di chuyển', '#6ee7b7');
     this.ui.render?.();
     this.checkAutoEndTurn();
     return true;
@@ -101,18 +195,18 @@ class VexgridEngine {
   canPlaceCard(x, y) {
     return !this.isResolving && !this.gameOver && this.cardsPlayedThisTurn < this.maxCardsPerTurn && !this.board[y][x].card;
   }
-  checkAutoEndTurn() {
+  checkAutoEndTurn(delay = 500) {
     const p = this.currentPlayer;
     if (this.gameOver || this.isResolving || this.isBotActing || !p || p.isBot) return;
     const outOfCards = this.cardsPlayedThisTurn >= this.maxCardsPerTurn;
     const outOfMoves = (p.movesLeft || 0) <= 0 || this.getValidMoves(p).length === 0;
     if (outOfCards && outOfMoves) {
-      this.ui.onBotStatus?.('⏭ Hết lượt đặt thẻ — Tự động qua lượt...');
       setTimeout(() => {
         if (!this.gameOver && !this.isResolving && !this.isBotActing && this.currentPlayer?.id === p.id) {
+          this.ui.onActionLog?.('⏭ Hết lượt đặt thẻ — Tự động qua lượt...');
           this.endTurn();
         }
-      }, 450);
+      }, delay);
     }
   }
   async placeCard(idx, x, y) {
@@ -132,10 +226,15 @@ class VexgridEngine {
         if (adj && adj.trigger === 'ON_ADJACENT' && adj.durability > 0) trig.push(adj);
       }
     });
-    if (trig.length) await this.resolveBatch(trig, 1);
+    if (trig.length) {
+      await this.resolveBatch(trig, 1);
+    } else {
+      const when = card.trigger === 'ON_ADJACENT' ? 'chờ thẻ đặt cạnh để bẫy' : 'chờ cuối vòng để kích hoạt';
+      this.ui.onActionLog?.(`📌 Đã đặt [${card.name}] (${when}).`);
+    }
     this.isResolving = false;
     this.ui.render?.();
-    this.checkAutoEndTurn();
+    this.checkAutoEndTurn(trig.length ? 900 : 500);
     return true;
   }
   async endTurn() {
@@ -154,14 +253,13 @@ class VexgridEngine {
         if (c && c.trigger === 'ON_TURN_END' && c.durability > 0) list.push(c);
       }
       if (list.length) {
-        this.ui.onBotStatus?.('⚡ Hết vòng — Kích hoạt toàn bộ thẻ trên sân!');
+        this.ui.onActionLog?.('⚡ Hết vòng — Kích hoạt toàn bộ thẻ trên sân!');
         await this.resolveBatch(list, 1);
       }
       if (!this.gameOver && typeof VexgridEvents !== 'undefined') {
         await VexgridEvents.triggerRoundEnd(this);
         this.checkEnd(aliveBefore);
       }
-      // Sự kiện chỉ kéo dài 1 vòng (khi tất cả người chơi đều đã qua lượt thì biến mất)
       this.bonusPlayThisRound = 0;
       this.overclockMult = 1;
       this.activeEvent = null;
@@ -194,7 +292,12 @@ class VexgridEngine {
   }
   applyDamageHit(p, rawDmg, mode = 'STANDARD') {
     if (!p.alive || rawDmg <= 0) return false;
-    if (p.aegis > 0) { p.aegis--; return true; }
+    if (p.aegis > 0) {
+      p.aegis--;
+      this.ui.showFloatFx?.(p.x, p.y, '💎 Chặn 100%!', '#7dd3fc');
+      return true;
+    }
+    this.ui.showFloatFx?.(p.x, p.y, `-${rawDmg} 💥`, '#f87171');
     if (mode === 'TRUE') {
       p.hp = Math.max(0, p.hp - rawDmg);
     } else if (mode === 'SHATTER') {
@@ -229,77 +332,92 @@ class VexgridEngine {
         const cx = c.x, cy = c.y;
         if (!this.board[cy][cx].card || this.board[cy][cx].card.uid !== c.uid) continue;
 
-        const targets = getTargetCells(cx, cy, c.pattern, this.board);
+        let targets = getTargetCells(cx, cy, c.pattern, this.board);
+        const tp = c.effect.type;
+        if (tp === 'MIRROR_STRIKE') targets = [{ x: 4 - cx, y: 4 - cy }];
         await this.ui.highlightActiveZone?.(targets, [{ x: cx, y: cy }]);
 
         const keepDur = opts.freeDur || this.board[cy][cx].noDurLoss;
         if (!keepDur && c.durability !== Infinity && --c.durability <= 0) this.board[cy][cx].card = null;
 
-        const tp = c.effect.type;
         const val = Math.round((c.effect.value || 0) * mult);
         const buff = this.board[cy][cx].dmgBuff || 0;
         const owner = this.players.find(pl => pl.id === c.ownerId);
+        let acted = false;
 
         if (tp === 'SHIELD') {
-          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.shield += val; });
+          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.shield += val; acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${val} 🛡`, '#38bdf8'); } });
         } else if (tp === 'HEAL') {
-          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.hp = Math.min(p.maxHp, p.hp + val); });
+          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.hp = Math.min(p.maxHp, p.hp + val); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${val} 💚`, '#34d399'); } });
         } else if (tp === 'SHIELD_HEAL') {
-          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.shield += val; p.hp = Math.min(p.maxHp, p.hp + val); } });
+          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.shield += val; p.hp = Math.min(p.maxHp, p.hp + val); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${val} 🔰`, '#2dd4bf'); } });
         } else if (tp === 'AEGIS') {
-          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.aegis += (c.effect.value || 1); });
+          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.aegis += (c.effect.value || 1); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${c.effect.value||1} 💎`, '#7dd3fc'); } });
         } else if (tp === 'AEGIS_SHIELD') {
-          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.aegis += (c.effect.value || 1); p.shield += (c.effect.shield || 50); } });
+          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.aegis += (c.effect.value || 1); p.shield += (c.effect.shield || 50); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${c.effect.value||1}💎 +${c.effect.shield||50}🛡`, '#7dd3fc'); } });
         } else if (tp === 'BUFF_DMG') {
-          targets.forEach(t => { this.board[t.y][t.x].dmgBuff += val; });
+          targets.forEach(t => { this.board[t.y][t.x].dmgBuff += val; if (this.board[t.y][t.x].card) { acted = true; this.ui.showFloatFx?.(t.x, t.y, `+${val} 🔥`, '#fb923c'); } });
         } else if (tp === 'PRESERVE_ZONE') {
-          targets.forEach(t => { this.board[t.y][t.x].noDurLoss = true; });
+          targets.forEach(t => { this.board[t.y][t.x].noDurLoss = true; if (this.board[t.y][t.x].card) { acted = true; this.ui.showFloatFx?.(t.x, t.y, '♾️ Giữ bền', '#d8b4fe'); } });
         } else if (tp === 'ETERNAL_CORE') {
-          targets.forEach(t => { this.board[t.y][t.x].noDurLoss = true; this.board[t.y][t.x].dmgBuff += val; });
+          targets.forEach(t => { this.board[t.y][t.x].noDurLoss = true; this.board[t.y][t.x].dmgBuff += val; if (this.board[t.y][t.x].card) { acted = true; this.ui.showFloatFx?.(t.x, t.y, `♾️ +${val}🔥`, '#e879f9'); } });
         } else if (tp === 'RECHARGE') {
           targets.forEach(t => {
             if (t.x === cx && t.y === cy) return;
             const tc = this.board[t.y][t.x].card;
-            if (tc && tc.durability !== Infinity && tc.durability > 0) tc.durability += (c.effect.value || 1);
+            if (tc && tc.durability !== Infinity && tc.durability > 0) { tc.durability += (c.effect.value || 1); acted = true; this.ui.showFloatFx?.(t.x, t.y, `+${c.effect.value||1}⚡Bền`, '#86efac'); }
           });
         } else if (tp === 'SIPHON_DUR') {
           const near = targets.filter(t => !(t.x===cx&&t.y===cy) && this.board[t.y][t.x].card && this.board[t.y][t.x].card.durability !== Infinity);
           if (near.length >= 2) {
             const c1 = this.board[near[0].y][near[0].x].card, c2 = this.board[near[1].y][near[1].x].card;
-            c1.durability--; c2.durability += 2;
+            c1.durability--; c2.durability += 2; acted = true;
+            this.ui.showFloatFx?.(near[0].x, near[0].y, '-1⚡Bền', '#f87171');
+            this.ui.showFloatFx?.(near[1].x, near[1].y, '+2⚡Bền', '#86efac');
             if (c1.durability <= 0) this.board[near[0].y][near[0].x].card = null;
           }
         } else if (tp === 'DASH' || tp === 'TELEPORT_STEP') {
-          if (owner && owner.alive) { owner.movesLeft += (c.effect.value || 1); owner.moveType = tp === 'TELEPORT_STEP' ? 'TELEPORT' : 'STEP'; }
+          if (owner && owner.alive) {
+            owner.movesLeft += (c.effect.value || 1);
+            owner.moveType = tp === 'TELEPORT_STEP' ? 'TELEPORT' : 'STEP';
+            acted = true;
+            this.ui.showFloatFx?.(owner.x, owner.y, `+${c.effect.value||1} 🏃Đi`, '#6ee7b7');
+          }
         } else if (tp === 'DURABILITY_DRAIN') {
           targets.forEach(t => {
             if (t.x === cx && t.y === cy) return;
             const tc = this.board[t.y][t.x].card;
             if (tc && tc.durability !== Infinity && tc.durability > 0) {
-              tc.durability -= (c.effect.value || 1);
+              tc.durability -= (c.effect.value || 1); acted = true;
+              this.ui.showFloatFx?.(t.x, t.y, `-${c.effect.value||1}⚡Bền`, '#cbd5e1');
               if (tc.durability <= 0) this.board[t.y][t.x].card = null;
             }
           });
         } else if (tp === 'DRAW' || tp === 'DRAW_PLAY' || tp === 'FILL_HAND') {
           if (owner && owner.alive) {
+            const beforeH = owner.hand.length;
             this.drawCards(owner, tp === 'FILL_HAND' ? this.maxHand : (c.effect.value || 1));
             if (c.effect.extraPlay) this.bonusPlayThisRound += c.effect.extraPlay;
+            acted = true;
+            this.ui.showFloatFx?.(owner.x, owner.y, `+${owner.hand.length - beforeH} 🃏Bài`, '#fde047');
           }
         } else if (tp === 'MILL_DRAW') {
           this.players.forEach(p => {
             if (p.alive && p.id !== c.ownerId && targets.some(t => t.x === p.x && t.y === p.y)) {
               for (let k=0; k<(c.effect.value||2); k++) if (p.hand.length) p.hand.splice(Math.floor(Math.random()*p.hand.length), 1);
+              this.ui.showFloatFx?.(p.x, p.y, `-${c.effect.value||2} 🃏Hủy bài`, '#f87171');
             }
           });
-          if (owner && owner.alive) this.drawCards(owner, c.effect.value || 2);
+          if (owner && owner.alive) { this.drawCards(owner, c.effect.value || 2); acted = true; this.ui.showFloatFx?.(owner.x, owner.y, `+${c.effect.value||2} 🃏Bài`, '#fde047'); }
         } else if (tp === 'DESTROY_ONE' || tp === 'DESTROY_ALL' || tp === 'EAT_CARDS_HEAL' || tp === 'CLEANSE_SHIELD' || tp === 'SALVAGE_DRAW') {
           let pool = targets.filter(t => !(t.x===cx&&t.y===cy) && this.board[t.y][t.x].card);
           if (tp === 'DESTROY_ONE' && pool.length) pool = [pool[Math.floor(Math.random()*pool.length)]];
-          pool.forEach(t => { this.board[t.y][t.x].card = null; });
+          pool.forEach(t => { this.board[t.y][t.x].card = null; this.ui.showFloatFx?.(t.x, t.y, '💥 Phá thẻ!', '#f87171'); });
           if (owner && owner.alive && pool.length) {
-            if (tp === 'EAT_CARDS_HEAL') owner.hp = Math.min(owner.maxHp, owner.hp + pool.length * val);
-            else if (tp === 'CLEANSE_SHIELD') owner.shield += pool.length * val;
-            else if (tp === 'SALVAGE_DRAW') this.drawCards(owner, pool.length);
+            acted = true;
+            if (tp === 'EAT_CARDS_HEAL') { owner.hp = Math.min(owner.maxHp, owner.hp + pool.length * val); this.ui.showFloatFx?.(owner.x, owner.y, `+${pool.length*val} 💚`, '#34d399'); }
+            else if (tp === 'CLEANSE_SHIELD') { owner.shield += pool.length * val; this.ui.showFloatFx?.(owner.x, owner.y, `+${pool.length*val} 🛡`, '#38bdf8'); }
+            else if (tp === 'SALVAGE_DRAW') { this.drawCards(owner, pool.length); this.ui.showFloatFx?.(owner.x, owner.y, `+${pool.length} 🃏Bài`, '#fde047'); }
           }
         } else if (tp === 'DUEL_DESTROY') {
           const eC = [], mC = [];
@@ -307,45 +425,62 @@ class VexgridEngine {
             const tc = this.board[y][x].card;
             if (tc && tc.uid !== c.uid) (tc.ownerId === c.ownerId ? mC : eC).push({x,y});
           }
-          if (eC.length) { const p1 = eC[Math.floor(Math.random()*eC.length)]; this.board[p1.y][p1.x].card = null; }
-          if (mC.length) { const p2 = mC[Math.floor(Math.random()*mC.length)]; this.board[p2.y][p2.x].card = null; }
+          if (eC.length) { const p1 = eC[Math.floor(Math.random()*eC.length)]; this.board[p1.y][p1.x].card = null; acted = true; this.ui.showFloatFx?.(p1.x, p1.y, '💥 Phá thẻ!', '#f87171'); }
+          if (mC.length) { const p2 = mC[Math.floor(Math.random()*mC.length)]; this.board[p2.y][p2.x].card = null; acted = true; this.ui.showFloatFx?.(p2.x, p2.y, '💥 Phá thẻ!', '#f87171'); }
         } else if (tp === 'SWAP_MIRROR') {
-          const ay = cy > 0 ? cy - 1 : cy + 1;
-          const mx = 4 - cx, my = 4 - ay;
-          const tmp = this.board[ay][cx].card;
-          this.board[ay][cx].card = this.board[my][mx].card;
-          this.board[my][mx].card = tmp;
-          if (this.board[ay][cx].card) Object.assign(this.board[ay][cx].card, { x: cx, y: ay });
-          if (this.board[my][mx].card) Object.assign(this.board[my][mx].card, { x: mx, y: my });
+          const pair = findMirrorSwapPair(cx, cy, this.board);
+          if (pair) {
+            const { a, b } = pair;
+            const tmp = this.board[a.y][a.x].card;
+            this.board[a.y][a.x].card = this.board[b.y][b.x].card;
+            this.board[b.y][b.x].card = tmp;
+            if (this.board[a.y][a.x].card) Object.assign(this.board[a.y][a.x].card, { x: a.x, y: a.y });
+            if (this.board[b.y][b.x].card) Object.assign(this.board[b.y][b.x].card, { x: b.x, y: b.y });
+            acted = true;
+            this.ui.showFloatFx?.(a.x, a.y, '🌀 Tráo đối xứng!', '#a5b4fc');
+            this.ui.showFloatFx?.(b.x, b.y, '🌀 Tráo đối xứng!', '#a5b4fc');
+            await this.ui.highlightActiveZone?.([a, b], [{ x: cx, y: cy }]);
+          }
         } else if (tp === 'SHUFFLE_ZONE' || tp === 'SWAP_RANDOM_BOARD') {
           const cells = tp === 'SWAP_RANDOM_BOARD' ? getTargetCells(2, 2, 'FULL_5x5') : targets.filter(t => !(t.x===cx&&t.y===cy));
-          const listC = cells.map(t => this.board[t.y][t.x].card);
-          listC.sort(() => Math.random() - 0.5);
-          cells.forEach((t, i) => {
-            this.board[t.y][t.x].card = listC[i];
-            if (listC[i]) Object.assign(listC[i], { x: t.x, y: t.y });
-          });
+          if (cells.some(t => this.board[t.y][t.x].card)) {
+            const listC = cells.map(t => this.board[t.y][t.x].card);
+            listC.sort(() => Math.random() - 0.5);
+            cells.forEach((t, i) => {
+              this.board[t.y][t.x].card = listC[i];
+              if (listC[i]) { Object.assign(listC[i], { x: t.x, y: t.y }); this.ui.showFloatFx?.(t.x, t.y, '🌀 Xáo chỗ!', '#a5b4fc'); }
+            });
+            acted = true;
+          }
         } else if (tp === 'DROP_ON_ENEMY') {
-          const cands = targets.filter(t => !(t.x===cx&&t.y===cy) && this.board[t.y][t.x].card);
-          const enemy = this.players.find(p => p.alive && p.id !== c.ownerId);
-          if (cands.length && enemy && !this.board[enemy.y][enemy.x].card) {
+          const cands = targets.filter(t => !(t.x===cx&&t.y===cy) && this.board[t.y][t.x].card)
+            .sort((a, b) => (this.board[b.y][b.x].card.priority - this.board[a.y][a.x].card.priority));
+          const enemy = findNearestEnemy(cx, cy, c.ownerId, this.players);
+          if (cands.length && enemy) {
             const pick = cands[0];
             const moved = this.board[pick.y][pick.x].card;
-            this.board[pick.y][pick.x].card = null;
+            const underEnemy = this.board[enemy.y][enemy.x].card;
+            this.board[pick.y][pick.x].card = underEnemy;
+            if (underEnemy) Object.assign(underEnemy, { x: pick.x, y: pick.y });
             this.board[enemy.y][enemy.x].card = moved;
             Object.assign(moved, { x: enemy.x, y: enemy.y });
+            acted = true;
+            this.ui.showFloatFx?.(pick.x, pick.y, '🌀 Bế thẻ!', '#a5b4fc');
+            this.ui.showFloatFx?.(enemy.x, enemy.y, '🎯 Ném trúng địch!', '#f87171');
+            await this.ui.highlightActiveZone?.([pick, { x: enemy.x, y: enemy.y }], [{ x: cx, y: cy }]);
           }
         } else if (tp === 'ROTATE_3x3') {
           const ring = [[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]]
             .map(([dx,dy]) => ({ x: cx+dx, y: cy+dy }))
             .filter(p => p.x>=0 && p.x<5 && p.y>=0 && p.y<5);
-          if (ring.length > 1) {
+          if (ring.length > 1 && ring.some(p => this.board[p.y][p.x].card)) {
             const cardsRing = ring.map(p => this.board[p.y][p.x].card);
             ring.forEach((p, i) => {
               const prev = cardsRing[(i - 1 + ring.length) % ring.length];
               this.board[p.y][p.x].card = prev;
-              if (prev) Object.assign(prev, { x: p.x, y: p.y });
+              if (prev) { Object.assign(prev, { x: p.x, y: p.y }); this.ui.showFloatFx?.(p.x, p.y, '↻ Xoay 90°', '#a5b4fc'); }
             });
+            acted = true;
           }
         } else if (tp === 'MIRROR_BOARD') {
           for (let y=0; y<5; y++) {
@@ -357,13 +492,14 @@ class VexgridEngine {
               if (this.board[y][4-x].card) this.board[y][4-x].card.x = 4-x;
             }
           }
-          this.players.forEach(p => { if (p.alive) p.x = 4 - p.x; });
+          this.players.forEach(p => { if (p.alive) { p.x = 4 - p.x; this.ui.showFloatFx?.(p.x, p.y, '🪞 Lật bàn!', '#a5b4fc'); } });
+          acted = true;
         } else if (tp === 'WARP_TO_BUFF' && owner && owner.alive) {
-          for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
-            const tc = this.board[y][x].card;
-            if (tc && ['SHIELD','HEAL','SHIELD_HEAL','AEGIS','AEGIS_SHIELD'].includes(tc.effect.type) && !this.players.some(o=>o.alive&&o.x===x&&o.y===y)) {
-              owner.x = x; owner.y = y; break;
-            }
+          const dest = findNearestBuffCell(cx, cy, this.board, this.players);
+          if (dest) {
+            owner.x = dest.x; owner.y = dest.y; acted = true;
+            this.ui.showFloatFx?.(dest.x, dest.y, '🌀 Bay tới trạm!', '#6ee7b7');
+            await this.ui.highlightActiveZone?.([dest], [{ x: cx, y: cy }]);
           }
         } else if (tp === 'TRIGGER_CELLS' || tp === 'ECHO_CAST' || tp === 'DOUBLE_ECHO') {
           const chainNext = [];
@@ -374,18 +510,22 @@ class VexgridEngine {
           });
           this.ui.render?.();
           if (chainNext.length) {
+            acted = true;
+            this.ui.onActionLog?.(`⚡ [${c.name}] kích hoạt ${chainNext.length} thẻ trong tầm!`);
             await this.resolveBatch(chainNext, depth + 1, { freeDur: tp !== 'TRIGGER_CELLS', scale: c.effect.value || 1 });
             if (tp === 'DOUBLE_ECHO') await this.resolveBatch(chainNext, depth + 2, { freeDur: false, scale: 1 });
+          } else {
+            this.ui.showFloatFx?.(cx, cy, '⚠️ Trống mục tiêu', '#94a3b8');
+            this.ui.onActionLog?.(`⚠️ [${c.name}] không tìm thấy thẻ trong tầm để kích hoạt!`);
           }
           continue;
         } else if (tier === 3) {
           const hitIds = [];
           if (tp === 'CRUSH_COL') {
-            targets.forEach(t => { if (!(t.x===cx&&t.y===cy)) this.board[t.y][t.x].card = null; });
+            targets.forEach(t => { if (!(t.x===cx&&t.y===cy) && this.board[t.y][t.x].card) { this.board[t.y][t.x].card = null; this.ui.showFloatFx?.(t.x, t.y, '💥 Nghiền!', '#f87171'); } });
           } else if (tp === 'MIRROR_STRIKE') {
             const mx = 4 - cx, my = 4 - cy;
-            this.board[my][mx].card = null;
-            await this.ui.highlightActiveZone?.([{ x: mx, y: my }], [{ x: cx, y: cy }]);
+            if (this.board[my][mx].card) { this.board[my][mx].card = null; this.ui.showFloatFx?.(mx, my, '💥 Phá lõi!', '#f87171'); }
             this.players.forEach(p => {
               if (p.alive && p.x === mx && p.y === my) { hitIds.push(p.id); this.applyDamageHit(p, val + buff, 'STANDARD'); }
             });
@@ -396,6 +536,7 @@ class VexgridEngine {
               if (tc) {
                 countByOwner.set(tc.ownerId, (countByOwner.get(tc.ownerId) || 0) + 1);
                 this.board[y][x].card = null;
+                this.ui.showFloatFx?.(x, y, '💥 Xóa!', '#f87171');
               }
             }
             this.players.forEach(p => {
@@ -415,19 +556,20 @@ class VexgridEngine {
                 }
               });
               this.ui.render?.();
-              if (anyHit) await new Promise(r => setTimeout(r, 140));
+              if (anyHit) await new Promise(r => setTimeout(r, 150));
             }
           } else if (tp === 'CONSUME_BLAST') {
             const cands = targets.filter(t => !(t.x===cx&&t.y===cy) && this.board[t.y][t.x].card);
             if (cands.length) {
               const pick = cands[Math.floor(Math.random()*cands.length)];
               this.board[pick.y][pick.x].card = null;
+              this.ui.showFloatFx?.(pick.x, pick.y, '🌑 Nuốt!', '#a855f7');
               this.players.forEach(p => {
                 if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { hitIds.push(p.id); this.applyDamageHit(p, val + buff, 'STANDARD'); }
               });
             }
           } else {
-            if (tp === 'VOID_LIBRARY' && owner && owner.alive) this.drawCards(owner, c.effect.draw || 3);
+            if (tp === 'VOID_LIBRARY' && owner && owner.alive) { this.drawCards(owner, c.effect.draw || 3); this.ui.showFloatFx?.(owner.x, owner.y, `+${c.effect.draw||3} 🃏Bài`, '#fde047'); }
             this.players.forEach(p => {
               if (!p.alive || !targets.some(t => t.x === p.x && t.y === p.y)) return;
               if (['DRAIN', 'SHIELD_BURN', 'SELF_DMG_NUKE', 'VOID_LIBRARY'].includes(tp) && p.id === c.ownerId) return;
@@ -441,12 +583,12 @@ class VexgridEngine {
               else if (tp === 'VOID_LIBRARY') this.applyDamageHit(p, ((owner?.hand.length || 0) * val) + buff, 'TRUE');
               else if (tp === 'HIT_DRAW') {
                 this.applyDamageHit(p, val + buff, 'STANDARD');
-                if (owner && owner.alive) this.drawCards(owner, c.effect.draw || 2);
+                if (owner && owner.alive) { this.drawCards(owner, c.effect.draw || 2); this.ui.showFloatFx?.(owner.x, owner.y, `+${c.effect.draw||2} 🃏Bài`, '#fde047'); }
               } else if (tp === 'DRAIN') {
                 const before = p.hp + p.shield;
                 this.applyDamageHit(p, val + buff, 'STANDARD');
                 const dealt = Math.max(0, before - (p.hp + p.shield));
-                if (owner && owner.alive && dealt > 0) owner.hp = Math.min(owner.maxHp, owner.hp + dealt);
+                if (owner && owner.alive && dealt > 0) { owner.hp = Math.min(owner.maxHp, owner.hp + dealt); this.ui.showFloatFx?.(owner.x, owner.y, `+${dealt} 💚Hút`, '#34d399'); }
               } else if (tp === 'SHIELD_BURN') {
                 const burned = p.shield; p.shield = 0;
                 this.applyDamageHit(p, Math.round(burned * (c.effect.value || 1.5)) + buff, 'TRUE');
@@ -457,7 +599,7 @@ class VexgridEngine {
                   const dy = tp === 'KNOCKBACK' ? Math.sign(p.y - cy) : Math.sign(cy - p.y);
                   const nx = p.x + dx, ny = p.y + dy;
                   if ((dx !== 0 || dy !== 0) && nx >= 0 && nx < 5 && ny >= 0 && ny < 5 && !this.players.some(o => o.alive && o.x === nx && o.y === ny)) {
-                    p.x = nx; p.y = ny;
+                    p.x = nx; p.y = ny; this.ui.showFloatFx?.(nx, ny, tp === 'KNOCKBACK' ? '💨 Bị đẩy!' : '🧲 Bị kéo!', '#fbbf24');
                   }
                 }
               }
@@ -467,11 +609,19 @@ class VexgridEngine {
               if (!hitIds.includes(owner.id)) hitIds.push(owner.id);
             }
           }
+          this.ui.onActionLog?.(`⚔️ [${c.name}] đã kích hoạt!`);
           this.ui.render?.();
           if (hitIds.length) await this.ui.shakePlayers?.(hitIds);
-          else await new Promise(r => setTimeout(r, 150));
+          else await new Promise(r => setTimeout(r, 180));
           this.checkEnd(aliveBefore);
           continue;
+        }
+
+        if (!acted) {
+          this.ui.showFloatFx?.(cx, cy, '⚠️ Trống mục tiêu', '#94a3b8');
+          this.ui.onActionLog?.(`⚠️ [${c.name}] kích hoạt nhưng không có mục tiêu hợp lệ!`);
+        } else {
+          this.ui.onActionLog?.(`✨ [${c.name}] kích hoạt thành công!`);
         }
         this.ui.render?.();
       }

@@ -20,12 +20,18 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
 .hp-ghost{position:absolute;inset:0 auto 0 0;background:#fde047;transition:width .55s ease-out}
 .hp-bar{position:absolute;inset:0 auto 0 0;background:#ef4444;transition:width .12s linear}
 .wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:8px}
-.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:6px;width:min(90vw,360px);height:min(90vw,360px)}
+.board-box{position:relative;width:min(90vw,360px);height:min(90vw,360px)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:6px;width:100%;height:100%}
+.fx-layer{position:absolute;inset:0;pointer-events:none;z-index:40;overflow:visible}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,4px) scale(.85)}18%{opacity:1;transform:translate(-50%,-4px) scale(1.05)}85%{opacity:1;transform:translate(-50%,-24px) scale(1)}100%{opacity:0;transform:translate(-50%,-34px) scale(.95)}}
+.fx-float{position:absolute;font-size:11px;font-weight:900;white-space:nowrap;text-shadow:0 2px 6px #000,0 0 3px #000;animation:floatUp 1.35s ease-out forwards}
+
 .cell{position:relative;width:100%;height:100%;aspect-ratio:1/1;background:#161822;border:1.5px solid #282c3e;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .cell.mov{border-color:#10b981;background:rgba(16,185,129,.16);box-shadow:inset 0 0 8px rgba(16,185,129,.4)}
 .cell.haz{box-shadow:inset 0 0 12px rgba(239,68,68,.75);border-color:#ef4444}
 .cell.rft{box-shadow:inset 0 0 12px rgba(52,211,153,.75);border-color:#34d399}
 .cell.pre{background:rgba(56,189,248,.18);border-color:#38bdf8}
+.cell.t-card{border:2px dashed #f59e0b!important;box-shadow:inset 0 0 12px rgba(245,158,11,.55)}
 .cell.cfm{background:rgba(56,189,248,.38);box-shadow:inset 0 0 8px #38bdf8}
 .cell.act-z{background:rgba(250,204,21,.32)!important;border-color:#facc15!important;box-shadow:0 0 12px rgba(250,204,21,.6)}
 .c-mark{position:absolute;bottom:2px;left:3px;font-size:10px;z-index:12;pointer-events:none}
@@ -39,7 +45,12 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
 .pawn{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#fff;z-index:20;box-shadow:0 2px 5px rgba(0,0,0,.85);pointer-events:none}
 @keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-4px,-1px)}}
 .hit{animation:shake .35s}
-.desc{min-height:38px;padding:6px 12px;font-size:12px;color:#cbd5e1;background:#13151e;border-top:1px solid #2a2d3d;display:flex;align-items:center}
+
+.desc-bar{min-height:42px;padding:6px 10px;font-size:12px;color:#cbd5e1;background:#13151e;border-top:1px solid #2a2d3d;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.desc-bar.warn{color:#fde047;background:#261f10}
+.info-btn{flex-shrink:0;background:#1e293b;color:#7dd3fc;border:1px solid #334155;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;display:none}
+.info-btn.show{display:inline-block}
+
 .dock{background:#181a24;border-top:1px solid #2a2d3d;padding:8px 10px 12px}
 .hand{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 4px;min-height:146px}
 .h-card{flex:0 0 104px;height:138px;background:linear-gradient(175deg,#212536,#141722);border:2px solid #fff;border-radius:10px;padding:6px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease;position:relative}
@@ -60,13 +71,16 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
 .btn:disabled{opacity:.4;cursor:not-allowed}
 @keyframes endPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 rgba(234,179,8,0)}50%{transform:scale(1.07);box-shadow:0 0 14px #facc15}}
 .btn.ready-end{background:#22c55e;color:#052e16;animation:endPulse 1.1s infinite}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:50}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
 .modal.show{display:flex}
-.m-box{background:#181a24;border:1px solid #2a2d3d;border-radius:12px;padding:20px;width:84%;max-width:300px;text-align:center}
+.m-box{background:#181a24;border:1px solid #2a2d3d;border-radius:12px;padding:18px;width:90%;max-width:320px;text-align:center}
+.insp-grid{display:grid;grid-template-columns:repeat(5,16px);gap:3px;justify-content:center;margin:10px auto;padding:6px;background:#0f111a;border-radius:8px;width:max-content;border:1px solid #2a2d3d}
+.insp-grid span{width:16px;height:16px;border-radius:3px;background:#1e2233;display:block}
 @media(min-width:768px){
   .main{flex-direction:row;max-width:1100px;width:100%;margin:0 auto;padding:16px;gap:20px}
   .wrap{flex:1.1}
-  .board{width:min(72vh,480px);height:min(72vh,480px);gap:8px}
+  .board-box{width:min(72vh,480px);height:min(72vh,480px)}
+  .board{gap:8px}
   .bc-icon{font-size:18px}
   .b-card b{font-size:10px}
   .bc-foot{font-size:10px}
@@ -84,28 +98,49 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
 <div class="top"><span id="tLbl">Vòng 1.1</span><span id="qLbl">Đặt: 0/2</span><button class="btn" id="endBtn">Hết lượt ⏭</button></div>
 <div class="ev-bar" id="evBar"><b id="evTitle"></b><span id="evDesc" style="opacity:.9"></span></div>
 <div class="main">
-  <div class="wrap"><div class="board" id="board"></div></div>
+  <div class="wrap"><div class="board-box"><div class="board" id="board"></div><div class="fx-layer" id="fxLayer"></div></div></div>
   <div class="side">
     <div class="p-grid" id="pGrid"></div>
     <div>
-      <div class="desc" id="desc">Chọn thẻ bên dưới rồi chạm ô trên bàn để xem vùng ảnh hưởng.</div>
+      <div class="desc-bar" id="descBar"><span id="desc">Chọn thẻ bên dưới rồi chạm ô trên bàn để xem vùng ảnh hưởng.</span><button class="info-btn" id="infoBtn" onclick="openInspector()">🔍 Chi tiết</button></div>
       <div class="dock"><div class="hand" id="hand"></div></div>
     </div>
   </div>
 </div>
 <div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html'">Sảnh</button></div></div>
+<div class="modal" id="inspModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="m-box" id="inspBody"></div></div>
+
 <script src="config.js"></script><script src="cards.js"></script><script src="pack-assault.js"></script><script src="pack-tactical.js"></script><script src="pack-special.js"></script><script src="pack-control.js"></script><script src="pack-chaos.js"></script><script src="events.js"></script><script src="engine.js"></script><script src="bot.js"></script><script src="card-ui.js"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const pCount = parseInt(qs.get('players')) || 2;
 const botCount = parseInt(qs.get('bots')) || 0;
 const cfg = loadVexConfig();
-let selIdx = null, anchor = null, actSet = new Set(), srcSet = new Set(), hitSet = new Set();
+let selIdx = null, anchor = null, inspectedCard = null, lastLog = '';
+let actSet = new Set(), srcSet = new Set(), hitSet = new Set();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function setStatus(msg, isWarn = false) {
+  desc.textContent = msg;
+  descBar.classList.toggle('warn', isWarn);
+  infoBtn.classList.toggle('show', Boolean(inspectedCard));
+}
+
 const eng = new VexgridEngine(pCount, {
   render: () => drawAll(),
-  onBotStatus: msg => { desc.textContent = msg; },
-  onEventAnnounce: ev => { desc.textContent = `${ev.icon} SỰ KIỆN: ${ev.name} — ${ev.desc}`; },
+  onBotStatus: msg => { lastLog = msg; setStatus(msg, false); },
+  onActionLog: msg => { lastLog = msg; setStatus(msg, msg.startsWith('⚠️')); },
+  onEventAnnounce: ev => { lastLog = `${ev.icon} SỰ KIỆN: ${ev.name} — ${ev.desc}`; setStatus(lastLog, false); },
+  showFloatFx: (x, y, text, color = '#fff') => {
+    const el = document.createElement('div');
+    el.className = 'fx-float';
+    el.textContent = text;
+    el.style.left = `${x * 20 + 10}%`;
+    el.style.top = `${y * 20 + 10}%`;
+    el.style.color = color;
+    fxLayer.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  },
   highlightActiveZone: async (cs, srcs = []) => {
     actSet = new Set(cs.map(c=>`${c.x},${c.y}`));
     srcSet = new Set(srcs.map(s=>`${s.x},${s.y}`));
@@ -123,7 +158,7 @@ const eng = new VexgridEngine(pCount, {
 function getIdleDesc() {
   const p = eng.currentPlayer;
   if (p && !p.isBot && p.movesLeft > 0) return `🏃 Bạn có ${p.movesLeft} điểm di chuyển! Chạm ô viền xanh lá để đi hoặc chọn thẻ.`;
-  return 'Chọn thẻ bên dưới rồi chạm ô trên bàn để xem vùng ảnh hưởng.';
+  return 'Chọn thẻ bên dưới rồi chạm ô trên bàn để xem ô tác động.';
 }
 function drawPlayers() {
   pGrid.innerHTML = eng.players.map(p => {
@@ -135,7 +170,11 @@ function drawPlayers() {
   }).join('');
 }
 function drawBoard() {
-  const pre = (!eng.isBusy && selIdx!==null && anchor && eng.currentPlayer.hand[selIdx]) ? getTargetCells(anchor.x, anchor.y, eng.currentPlayer.hand[selIdx].pattern, eng.board) : [];
+  let pre = [], tCards = [];
+  if (!eng.isBusy && selIdx !== null && anchor && eng.currentPlayer.hand[selIdx]) {
+    const pv = getPreviewInfo(eng.currentPlayer.hand[selIdx], anchor.x, anchor.y, eng.board, eng.players, eng.currentPlayer.id);
+    pre = pv.zones; tCards = pv.targetCards;
+  }
   const moves = (!eng.isBusy && selIdx===null) ? eng.getValidMoves() : [];
   board.innerHTML = '';
   for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
@@ -147,6 +186,7 @@ function drawBoard() {
     if (isHaz) el.classList.add('haz');
     if (isRft) el.classList.add('rft');
     if (pre.some(c=>c.x===x&&c.y===y)) el.classList.add('pre');
+    if (tCards.some(c=>c.x===x&&c.y===y)) el.classList.add('t-card');
     if (anchor && anchor.x===x && anchor.y===y) el.classList.add('cfm');
     if (actSet.has(k)) el.classList.add('act-z');
     const pw = eng.players.find(p=>p.alive&&p.x===x&&p.y===y), cd = eng.board[y][x].card;
@@ -164,6 +204,8 @@ function drawHand() {
   tLbl.textContent = `Vòng ${eng.round}.${eng.turnIndex+1} (${p.name})`;
   qLbl.textContent = `Đặt: ${eng.cardsPlayedThisTurn}/${eng.maxCardsPerTurn}` + (p.movesLeft>0 ? ` • Đi:${p.movesLeft}` : '');
   endBtn.disabled = eng.isBusy;
+  const outOfMoves = !eng.isBusy && eng.cardsPlayedThisTurn >= eng.maxCardsPerTurn && (p.movesLeft || 0) <= 0;
+  endBtn.classList.toggle('ready-end', outOfMoves);
   if (eng.activeEvent) {
     evBar.classList.add('show');
     evTitle.textContent = `${eng.activeEvent.icon} ${eng.activeEvent.name}:`;
@@ -177,23 +219,55 @@ function drawHand() {
 }
 function pick(i) {
   if (eng.isBusy) return;
-  if (selIdx === i) { selIdx = null; anchor = null; desc.textContent = getIdleDesc(); drawBoard(); drawHand(); return; }
+  if (selIdx === i) { selIdx = null; anchor = null; inspectedCard = null; setStatus(getIdleDesc(), false); drawBoard(); drawHand(); return; }
   selIdx = i; anchor = null;
-  desc.textContent = `[${eng.currentPlayer.hand[i].name}] ${eng.currentPlayer.hand[i].desc} (Chạm lại thẻ để bỏ chọn)`;
+  const c = eng.currentPlayer.hand[i];
+  inspectedCard = c;
+  setStatus(`[${c.name}] ${c.desc}`, false);
   drawBoard(); drawHand();
 }
 async function tapCell(x, y) {
   if (eng.isBusy) return;
-  if (selIdx === null && eng.movePlayer(x, y)) { desc.textContent = getIdleDesc(); return; }
+  if (selIdx === null && eng.movePlayer(x, y)) { setStatus(getIdleDesc(), false); return; }
   const ex = eng.board[y][x].card;
-  if (ex) desc.textContent = `[Trên sân - ${ex.name}] ${ex.desc}`;
+  if (ex) { inspectedCard = ex; setStatus(`[Trên sân - ${ex.name}] ${ex.desc}`, false); }
   if (selIdx === null || !eng.canPlaceCard(x, y)) return;
+  const c = eng.currentPlayer.hand[selIdx];
+  inspectedCard = c;
   if (!anchor || anchor.x !== x || anchor.y !== y) {
-    anchor = {x, y}; desc.textContent = 'Chạm lại ô này để XÁC NHẬN đặt.'; drawBoard(); return;
+    anchor = {x, y};
+    const pv = getPreviewInfo(c, x, y, eng.board, eng.players, eng.currentPlayer.id);
+    if (pv.warning) setStatus(`${pv.warning} (Chạm lại ô này nếu vẫn muốn đặt)`, true);
+    else setStatus(`🎯 Chạm lại ô (${x+1},${y+1}) để XÁC NHẬN đặt [${c.name}].`, false);
+    drawBoard(); return;
   }
-  const i = selIdx; selIdx = null; anchor = null;
+  const i = selIdx; selIdx = null; anchor = null; lastLog = '';
   await eng.placeCard(i, x, y);
-  desc.textContent = getIdleDesc();
+  if (!lastLog) setStatus(getIdleDesc(), false);
+}
+function openInspector() {
+  const c = inspectedCard;
+  if (!c) return;
+  const rMeta = RARITY_META[c.rarity] || { label: c.rarity, color: '#94a3b8' };
+  const trigMap = { ON_PLACE: '⚡ Kích hoạt ngay khi đặt', ON_ADJACENT: '🧲 Bẫy khi có thẻ đặt cạnh', ON_TURN_END: '⏳ Kích hoạt ở cuối vòng' };
+  const tierMap = { 1: 'Tầng 1 (Hỗ trợ / Biến đổi)', 2: 'Tầng 2 (Kích hoạt dây chuyền)', 3: 'Tầng 3 (Tấn công / Gây sát thương)' };
+  const cells = getTargetCells(2, 2, c.pattern);
+  const set = new Set(cells.map(p => `${p.x},${p.y}`));
+  let gridHtml = '';
+  for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
+    const hit = set.has(`${x},${y}`);
+    gridHtml += `<span style="${hit ? `background:${rMeta.color};box-shadow:0 0 6px ${rMeta.color}` : (x===2&&y===2?'background:#64748b':'')}"></span>`;
+  }
+  inspBody.innerHTML = `
+    <div style="font-size:11px;font-weight:800;color:${rMeta.color};text-transform:uppercase">${rMeta.label} • Độ bền: ${c.durability===Infinity?'∞':c.durability}</div>
+    <h3 style="margin:4px 0 8px;color:#fff">${c.name}</h3>
+    <div style="font-size:11px;color:#94a3b8;margin-bottom:2px">${trigMap[c.trigger] || c.trigger}</div>
+    <div style="font-size:11px;color:#94a3b8;margin-bottom:8px">${tierMap[c.priority] || ''}</div>
+    <div class="insp-grid">${gridHtml}</div>
+    <p style="font-size:13px;line-height:1.45;color:#e2e8f0;margin:10px 0 16px">${c.desc}</p>
+    <button class="btn" style="background:#334155;color:#fff;width:100%" onclick="inspModal.classList.remove('show')">Đóng</button>
+  `;
+  inspModal.classList.add('show');
 }
 endBtn.onclick = () => {
   if (eng.isBusy) return;
