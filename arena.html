@@ -7,6 +7,8 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .top{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#181a24;border-bottom:1px solid #2a2d3d;font-size:13px}
+.ev-bar{display:none;padding:5px 12px;background:linear-gradient(90deg,#1e1b4b,#312e81);border-bottom:1px solid #4338ca;font-size:11px;color:#e0e7ff;align-items:center;justify-content:space-between;gap:8px}
+.ev-bar.show{display:flex}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
 .side{display:flex;flex-direction:column;justify-content:space-between}
 .p-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px 10px}
@@ -20,9 +22,13 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
 .wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:8px}
 .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:6px;width:min(90vw,360px);height:min(90vw,360px)}
 .cell{position:relative;width:100%;height:100%;aspect-ratio:1/1;background:#161822;border:1.5px solid #282c3e;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cell.mov{border-color:#10b981;background:rgba(16,185,129,.16);box-shadow:inset 0 0 8px rgba(16,185,129,.4)}
+.cell.haz{box-shadow:inset 0 0 12px rgba(239,68,68,.75);border-color:#ef4444}
+.cell.rft{box-shadow:inset 0 0 12px rgba(52,211,153,.75);border-color:#34d399}
 .cell.pre{background:rgba(56,189,248,.18);border-color:#38bdf8}
 .cell.cfm{background:rgba(56,189,248,.38);box-shadow:inset 0 0 8px #38bdf8}
 .cell.act-z{background:rgba(250,204,21,.32)!important;border-color:#facc15!important;box-shadow:0 0 12px rgba(250,204,21,.6)}
+.c-mark{position:absolute;bottom:2px;left:3px;font-size:10px;z-index:12;pointer-events:none}
 .b-card{position:relative;width:90%;height:90%;overflow:hidden;border-radius:7px;border:2px solid #fff;background:#1e2130;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3px 2px 2px;text-align:center;transition:transform .22s cubic-bezier(.2,1.4,.4,1),box-shadow .22s,filter .2s}
 .b-card.dim{filter:brightness(.55) saturate(.65)}
 .b-card.activating{transform:scale(1.22);z-index:15;box-shadow:0 0 18px rgba(250,204,21,.95);filter:brightness(1.25)!important}
@@ -74,6 +80,7 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
 </head>
 <body>
 <div class="top"><span id="tLbl">Vòng 1.1</span><span id="qLbl">Đặt: 0/2</span><button class="btn" id="endBtn">Hết lượt ⏭</button></div>
+<div class="ev-bar" id="evBar"><b id="evTitle"></b><span id="evDesc" style="opacity:.9"></span></div>
 <div class="main">
   <div class="wrap"><div class="board" id="board"></div></div>
   <div class="side">
@@ -85,7 +92,7 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
   </div>
 </div>
 <div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html'">Sảnh</button></div></div>
-<script src="config.js"></script><script src="cards.js"></script><script src="engine.js"></script><script src="bot.js"></script><script src="card-ui.js"></script>
+<script src="config.js"></script><script src="cards.js"></script><script src="events.js"></script><script src="engine.js"></script><script src="bot.js"></script><script src="card-ui.js"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const pCount = parseInt(qs.get('players')) || 2;
@@ -96,6 +103,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const eng = new VexgridEngine(pCount, {
   render: () => drawAll(),
   onBotStatus: msg => { desc.textContent = msg; },
+  onEventAnnounce: ev => { desc.textContent = `${ev.icon} SỰ KIỆN: ${ev.name} — ${ev.desc}`; },
   highlightActiveZone: async (cs, srcs = []) => {
     actSet = new Set(cs.map(c=>`${c.x},${c.y}`));
     srcSet = new Set(srcs.map(s=>`${s.x},${s.y}`));
@@ -110,26 +118,40 @@ const eng = new VexgridEngine(pCount, {
   }
 }, botCount, cfg);
 
+function getIdleDesc() {
+  const p = eng.currentPlayer;
+  if (p && !p.isBot && p.movesLeft > 0) return `🏃 Bạn có ${p.movesLeft} điểm di chuyển! Chạm ô viền xanh lá để đi hoặc chọn thẻ.`;
+  return 'Chọn thẻ bên dưới rồi chạm ô trên bàn để xem vùng ảnh hưởng.';
+}
 function drawPlayers() {
   pGrid.innerHTML = eng.players.map(p => {
     const pct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
+    const mv = p.movesLeft > 0 ? ` <small style="color:#10b981">🏃${p.movesLeft}</small>` : '';
     return `<div class="p-box ${p.id===eng.currentPlayer.id?'act':''} ${!p.alive?'dead':''}">
-      <div class="p-row"><span style="color:${p.color}">${p.symbol} ${p.name}${p.isBot?' 🤖':''}</span><span>${p.hp}HP ${p.shield?`<small style="color:#38bdf8">+${p.shield}🛡</small>`:''}</span></div>
+      <div class="p-row"><span style="color:${p.color}">${p.symbol} ${p.name}${p.isBot?' 🤖':''}${mv}</span><span>${p.hp}HP ${p.shield?`<small style="color:#38bdf8">+${p.shield}🛡</small>`:''}</span></div>
       <div class="hp-bg"><div class="hp-ghost" style="width:${pct}%"></div><div class="hp-bar" style="width:${pct}%"></div></div></div>`;
   }).join('');
 }
 function drawBoard() {
   const pre = (!eng.isBusy && selIdx!==null && anchor && eng.currentPlayer.hand[selIdx]) ? getTargetCells(anchor.x, anchor.y, eng.currentPlayer.hand[selIdx].pattern, eng.board) : [];
+  const moves = (!eng.isBusy && selIdx===null) ? eng.getValidMoves() : [];
   board.innerHTML = '';
   for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
     const el = document.createElement('div'); el.className = 'cell';
     const k = `${x},${y}`;
+    const isHaz = eng.hazardCells?.some(h=>h.x===x&&h.y===y);
+    const isRft = eng.riftCells?.some(r=>r.x===x&&r.y===y);
+    if (moves.some(m=>m.x===x&&m.y===y)) el.classList.add('mov');
+    if (isHaz) el.classList.add('haz');
+    if (isRft) el.classList.add('rft');
     if (pre.some(c=>c.x===x&&c.y===y)) el.classList.add('pre');
     if (anchor && anchor.x===x && anchor.y===y) el.classList.add('cfm');
     if (actSet.has(k)) el.classList.add('act-z');
     const pw = eng.players.find(p=>p.alive&&p.x===x&&p.y===y), cd = eng.board[y][x].card;
     let html = '';
     if (cd) html += CardUI.renderBoardCard(cd, srcSet.has(k));
+    if (isHaz) html += `<span class="c-mark">☄️</span>`;
+    else if (isRft) html += `<span class="c-mark">💠</span>`;
     if (pw) html += `<div class="pawn ${hitSet.has(pw.id)?'hit':''}" style="background:${pw.color}">${pw.symbol}</div>`;
     el.innerHTML = html;
     el.onclick = () => tapCell(x, y); board.appendChild(el);
@@ -138,8 +160,13 @@ function drawBoard() {
 function drawHand() {
   const p = eng.currentPlayer;
   tLbl.textContent = `Vòng ${eng.round}.${eng.turnIndex+1} (${p.name})`;
-  qLbl.textContent = `Đặt: ${eng.cardsPlayedThisTurn}/${eng.maxCardsPerTurn}`;
+  qLbl.textContent = `Đặt: ${eng.cardsPlayedThisTurn}/${eng.maxCardsPerTurn}` + (p.movesLeft>0 ? ` • Đi:${p.movesLeft}` : '');
   endBtn.disabled = eng.isBusy;
+  if (eng.activeEvent) {
+    evBar.classList.add('show');
+    evTitle.textContent = `${eng.activeEvent.icon} ${eng.activeEvent.name}:`;
+    evDesc.textContent = eng.activeEvent.desc;
+  } else evBar.classList.remove('show');
   if (p.isBot) {
     hand.innerHTML = p.hand.map(() => `<div class="h-card bot-back"><b>❖</b><small style="font-size:10px;margin-top:4px">Bài Bot</small></div>`).join('');
     return;
@@ -148,19 +175,23 @@ function drawHand() {
 }
 function pick(i) {
   if (eng.isBusy) return;
+  if (selIdx === i) { selIdx = null; anchor = null; desc.textContent = getIdleDesc(); drawBoard(); drawHand(); return; }
   selIdx = i; anchor = null;
-  desc.textContent = `[${eng.currentPlayer.hand[i].name}] ${eng.currentPlayer.hand[i].desc}`;
+  desc.textContent = `[${eng.currentPlayer.hand[i].name}] ${eng.currentPlayer.hand[i].desc} (Chạm lại thẻ để bỏ chọn)`;
   drawBoard(); drawHand();
 }
 async function tapCell(x, y) {
+  if (eng.isBusy) return;
+  if (selIdx === null && eng.movePlayer(x, y)) { desc.textContent = getIdleDesc(); return; }
   const ex = eng.board[y][x].card;
   if (ex) desc.textContent = `[Trên sân - ${ex.name}] ${ex.desc}`;
-  if (eng.isBusy || selIdx === null || !eng.canPlaceCard(x, y)) return;
+  if (selIdx === null || !eng.canPlaceCard(x, y)) return;
   if (!anchor || anchor.x !== x || anchor.y !== y) {
     anchor = {x, y}; desc.textContent = 'Chạm lại ô này để XÁC NHẬN đặt.'; drawBoard(); return;
   }
   const i = selIdx; selIdx = null; anchor = null;
   await eng.placeCard(i, x, y);
+  desc.textContent = getIdleDesc();
 }
 endBtn.onclick = () => {
   if (eng.isBusy) return;

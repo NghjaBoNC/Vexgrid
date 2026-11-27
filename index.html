@@ -19,7 +19,7 @@ p{font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.4}
 .cfg-box{display:none;margin-top:10px;padding:12px;background:#12141d;border:1px solid #2a2d3d;border-radius:10px;text-align:left}
 .cfg-box.open{display:block}
 .cfg-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:#cbd5e1}
-.cfg-row input,.cfg-row select{width:84px;padding:5px 6px;background:#1e2230;border:1px solid #334155;border-radius:6px;color:#fff;font-weight:700;text-align:right;font-size:12px}
+.cfg-row input,.cfg-row select{width:96px;padding:5px 6px;background:#1e2230;border:1px solid #334155;border-radius:6px;color:#fff;font-weight:700;text-align:right;font-size:12px}
 .cfg-reset{width:100%;padding:7px;margin-top:4px;background:#262a3b;color:#94a3b8;border:none;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer}
 </style>
 </head>
@@ -34,13 +34,23 @@ p{font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.4}
   <a class="btn p2" href="arena.html?players=2">⚔️ 2 Người (5×5)</a>
   <a class="btn p4" href="arena.html?players=4">🔥 4 Người (5×5)</a>
 
-  <button class="cfg-toggle" id="togBtn" onclick="cfgBox.classList.toggle('open')">⚙️ Luật đấu: 500 HP • 10 Bài • Rút 2</button>
+  <button class="cfg-toggle" id="togBtn" onclick="cfgBox.classList.toggle('open')">⚙️ Luật đấu</button>
   <div class="cfg-box" id="cfgBox">
     <div class="cfg-row"><label>Máu cơ bản (HP)</label><input type="number" id="inHp" min="50" max="9999" step="50"></div>
     <div class="cfg-row"><label>Số bài đầu trận</label><input type="number" id="inStart" min="1" max="20"></div>
     <div class="cfg-row"><label>Bài rút mỗi vòng</label><input type="number" id="inDraw" min="0" max="10"></div>
     <div class="cfg-row"><label>Giới hạn bài trên tay</label><input type="number" id="inMaxHand" min="5" max="30"></div>
     <div class="cfg-row"><label>Số thẻ đặt / lượt</label><input type="number" id="inPlay" min="1" max="10"></div>
+    <div class="cfg-row"><label>Chu kỳ Sự kiện</label>
+      <select id="inEvent">
+        <option value="0">Tắt sự kiện</option>
+        <option value="1">Mỗi vòng</option>
+        <option value="2">2 vòng / lần</option>
+        <option value="3">3 vòng / lần</option>
+        <option value="4">4 vòng / lần</option>
+        <option value="5">5 vòng / lần</option>
+      </select>
+    </div>
     <div class="cfg-row"><label>Nhịp nổ hiệu ứng</label>
       <select id="inSpeed">
         <option value="350">Nhanh (0.35s)</option>
@@ -48,7 +58,7 @@ p{font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.4}
         <option value="950">Chậm (0.95s)</option>
       </select>
     </div>
-    <button class="cfg-reset" onclick="resetCfg()">↺ Khôi phục mặc định (500 HP)</button>
+    <button class="cfg-reset" onclick="resetCfg()">↺ Khôi phục mặc định</button>
   </div>
 </div>
 <script src="config.js"></script>
@@ -60,8 +70,10 @@ function syncUI() {
   inDraw.value = cfg.drawPerRound;
   inMaxHand.value = cfg.maxHand;
   inPlay.value = cfg.maxCardsPerTurn;
+  inEvent.value = cfg.eventInterval ?? 3;
   inSpeed.value = cfg.animDelay;
-  togBtn.textContent = `⚙️ Luật đấu: ${cfg.maxHp} HP • ${cfg.startHand} Bài • Rút ${cfg.drawPerRound}`;
+  const evTxt = cfg.eventInterval > 0 ? `Event ${cfg.eventInterval}v` : 'Tắt Event';
+  togBtn.textContent = `⚙️ ${cfg.maxHp}HP • ${cfg.startHand} Bài • Rút ${cfg.drawPerRound} • ${evTxt}`;
 }
 function updateCfg() {
   cfg = {
@@ -70,6 +82,7 @@ function updateCfg() {
     drawPerRound: Math.max(0, Math.min(10, parseInt(inDraw.value) || 2)),
     maxHand: Math.max(5, Math.min(30, parseInt(inMaxHand.value) || 15)),
     maxCardsPerTurn: Math.max(1, Math.min(10, parseInt(inPlay.value) || 2)),
+    eventInterval: parseInt(inEvent.value) ?? 3,
     animDelay: parseInt(inSpeed.value) || 650
   };
   if (cfg.maxHand < cfg.startHand) cfg.maxHand = cfg.startHand;
@@ -81,7 +94,7 @@ function resetCfg() {
   saveVexConfig(cfg);
   syncUI();
 }
-[inHp, inStart, inDraw, inMaxHand, inPlay, inSpeed].forEach(el => el.onchange = updateCfg);
+[inHp, inStart, inDraw, inMaxHand, inPlay, inEvent, inSpeed].forEach(el => el.onchange = updateCfg);
 syncUI();
 </script>
 </body>

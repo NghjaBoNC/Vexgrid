@@ -4,6 +4,7 @@ const DEFAULT_CFG = {
   drawPerRound: 2,
   maxHand: 15,
   maxCardsPerTurn: 2,
+  eventInterval: 3,
   animDelay: 650
 };
 

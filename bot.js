@@ -1,4 +1,22 @@
 const VexgridBot = {
+  scoreCellSafety(eng, bot, cx, cy) {
+    let score = 0;
+    if (eng.hazardCells?.some(h => h.x === cx && h.y === cy)) score -= 180;
+    if (eng.riftCells?.some(r => r.x === cx && r.y === cy)) score += 120;
+    for (let y = 0; y < 5; y++) {
+      for (let x = 0; x < 5; x++) {
+        const c = eng.board[y][x].card;
+        if (!c || c.trigger !== 'ON_TURN_END' || c.durability <= 0) continue;
+        const targets = getTargetCells(c.x, c.y, c.pattern, eng.board);
+        if (!targets.some(t => t.x === cx && t.y === cy)) continue;
+        if (c.effect.type === 'DAMAGE') score -= c.effect.value * 2.4;
+        else if (c.effect.type === 'HEAL') score += (bot.maxHp - bot.hp) * 1.3;
+        else if (c.effect.type === 'SHIELD' && bot.shield < bot.maxHp * 0.6) score += c.effect.value * 1.4;
+      }
+    }
+    return score;
+  },
+
   evaluateMove(eng, bot) {
     let best = null;
     for (let idx = 0; idx < bot.hand.length; idx++) {
@@ -62,16 +80,31 @@ const VexgridBot = {
     const wait = ms => new Promise(r => setTimeout(r, ms));
 
     for (let step = 0; step < eng.maxCardsPerTurn; step++) {
-      if (eng.gameOver || !eng.currentPlayer.isBot) break;
-      await wait(480);
+      if (eng.gameOver || !this.currentPlayerIsBot(eng)) break;
+      await wait(450);
       const move = this.evaluateMove(eng, bot);
       if (!move || move.score <= 4) break;
       eng.ui.onBotStatus?.(`🤖 ${bot.name} đặt [${move.card.name}] tại (${move.x + 1}, ${move.y + 1})`);
       await eng.placeCard(move.idx, move.x, move.y);
     }
 
-    if (!eng.gameOver && eng.currentPlayer.isBot) {
+    while (!eng.gameOver && this.currentPlayerIsBot(eng) && bot.movesLeft > 0) {
+      const valid = eng.getValidMoves(bot);
+      if (!valid.length) break;
+      const curScore = this.scoreCellSafety(eng, bot, bot.x, bot.y);
+      let bestStep = null;
+      valid.forEach(m => {
+        const s = this.scoreCellSafety(eng, bot, m.x, m.y);
+        if (s > curScore + 8 && (!bestStep || s > bestStep.s)) bestStep = { ...m, s };
+      });
+      if (!bestStep) break;
       await wait(420);
+      eng.ui.onBotStatus?.(`🤖 ${bot.name} di chuyển tới (${bestStep.x + 1}, ${bestStep.y + 1})`);
+      eng.movePlayer(bestStep.x, bestStep.y);
+    }
+
+    if (!eng.gameOver && this.currentPlayerIsBot(eng)) {
+      await wait(400);
       eng.ui.onBotStatus?.(`🤖 ${bot.name} kết thúc lượt...`);
       eng.isBotActing = false;
       await eng.endTurn();
@@ -79,5 +112,6 @@ const VexgridBot = {
       eng.isBotActing = false;
       eng.ui.render?.();
     }
-  }
+  },
+  currentPlayerIsBot(eng) { return eng.currentPlayer && eng.currentPlayer.isBot; }
 };

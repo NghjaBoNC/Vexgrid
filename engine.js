@@ -35,10 +35,13 @@ class VexgridEngine {
     const startHand = Math.max(1, parseInt(cfg.startHand) || 10);
     this.drawPerRound = Math.max(0, parseInt(cfg.drawPerRound) ?? 2);
     this.maxHand = Math.max(startHand, parseInt(cfg.maxHand) || 15);
-    this.maxCardsPerTurn = Math.max(1, parseInt(cfg.maxCardsPerTurn) || 2);
+    this.baseMaxCardsPerTurn = Math.max(1, parseInt(cfg.maxCardsPerTurn) || 2);
+    this.eventInterval = parseInt(cfg.eventInterval) ?? 3;
 
     this.ui = ui; this.round = 1; this.turnIndex = 0;
-    this.cardsPlayedThisTurn = 0;
+    this.cardsPlayedThisTurn = 0; this.bonusPlayThisRound = 0;
+    this.overclockMult = 1; this.activeEvent = null;
+    this.hazardCells = []; this.riftCells = [];
     this.isResolving = false; this.isBotActing = false; this.gameOver = false;
     this.board = Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => ({ x, y, card: null, dmgBuff: 0 })));
     this.players = [];
@@ -51,12 +54,14 @@ class VexgridEngine {
       const p = {
         ...preset, isBot,
         name: isBot ? `Bot ${i + 1}` : (bots > 0 ? 'Bạn' : preset.name),
-        hp: baseHp, maxHp: baseHp, shield: 0, alive: true, x: coords[i].x, y: coords[i].y, hand: []
+        hp: baseHp, maxHp: baseHp, shield: 0, alive: true,
+        x: coords[i].x, y: coords[i].y, movesLeft: 0, moveType: 'STEP', hand: []
       };
       this.drawCards(p, startHand);
       this.players.push(p);
     }
   }
+  get maxCardsPerTurn() { return this.baseMaxCardsPerTurn + this.bonusPlayThisRound; }
   rollCard() {
     const total = CARD_REGISTRY.reduce((s, c) => s + RARITY_META[c.rarity].weight, 0);
     let r = Math.random() * total;
@@ -66,6 +71,22 @@ class VexgridEngine {
   drawCards(p, n) { for (let i=0; i<n; i++) if (p.hand.length < this.maxHand) p.hand.push(this.rollCard()); }
   get currentPlayer() { return this.players[this.turnIndex]; }
   get isBusy() { return this.isResolving || this.isBotActing || this.currentPlayer?.isBot; }
+  getValidMoves(p = this.currentPlayer) {
+    if (!p || !p.alive || p.movesLeft <= 0 || this.isResolving || this.gameOver) return [];
+    const res = [];
+    for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
+      if (this.players.some(o => o.alive && o.x === x && o.y === y)) continue;
+      if (p.moveType === 'TELEPORT' || (Math.abs(x - p.x) + Math.abs(y - p.y) === 1)) res.push({ x, y });
+    }
+    return res;
+  }
+  movePlayer(x, y) {
+    const p = this.currentPlayer;
+    if (!this.getValidMoves(p).some(m => m.x === x && m.y === y)) return false;
+    p.x = x; p.y = y; p.movesLeft--;
+    this.ui.render?.();
+    return true;
+  }
   canPlaceCard(x, y) {
     return !this.isResolving && !this.gameOver && this.cardsPlayedThisTurn < this.maxCardsPerTurn && !this.board[y][x].card;
   }
@@ -100,6 +121,7 @@ class VexgridEngine {
     while (nextIdx < this.playerCount && !this.players[nextIdx].alive) nextIdx++;
 
     if (nextIdx >= this.playerCount) {
+      const aliveBefore = this.players.filter(p => p.alive).map(p => p.id);
       const list = [];
       for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
         const c = this.board[y][x].card;
@@ -109,12 +131,20 @@ class VexgridEngine {
         this.ui.onBotStatus?.('⚡ Hết vòng — Kích hoạt toàn bộ thẻ trên sân!');
         await this.resolveBatch(list, 1);
       }
+      if (!this.gameOver && typeof VexgridEvents !== 'undefined') {
+        await VexgridEvents.triggerRoundEnd(this);
+        this.checkEnd(aliveBefore);
+      }
       if (!this.gameOver) {
         this.round++;
         this.players.forEach(p => { if (p.alive) this.drawCards(p, this.drawPerRound); });
         let firstAlive = 0;
         while (firstAlive < this.playerCount && !this.players[firstAlive].alive) firstAlive++;
         this.turnIndex = firstAlive;
+        if (typeof VexgridEvents !== 'undefined') {
+          await VexgridEvents.triggerRoundStart(this);
+          this.checkEnd(this.players.filter(p => p.alive).map(p => p.id));
+        }
       }
     } else {
       this.turnIndex = nextIdx;
@@ -132,6 +162,7 @@ class VexgridEngine {
     if (depth === 1) {
       for (let y=0; y<5; y++) for (let x=0; x<5; x++) this.board[y][x].dmgBuff = 0;
     }
+    const mult = this.overclockMult || 1;
 
     for (const tier of [1, 2, 3]) {
       const group = cards.filter(c => c.priority === tier && c.durability > 0);
@@ -140,19 +171,16 @@ class VexgridEngine {
         const targets = getTargetCells(c.x, c.y, c.pattern, this.board);
         await this.ui.highlightActiveZone?.(targets, [{ x: c.x, y: c.y }]);
         if (c.durability !== Infinity && --c.durability <= 0) this.board[c.y][c.x].card = null;
+        const val = Math.round((c.effect.value || 0) * mult);
 
         if (c.effect.type === 'SHIELD') {
-          this.players.forEach(p => {
-            if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.shield += c.effect.value;
-          });
+          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.shield += val; });
           this.ui.render?.();
         } else if (c.effect.type === 'HEAL') {
-          this.players.forEach(p => {
-            if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.hp = Math.min(p.maxHp, p.hp + c.effect.value);
-          });
+          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.hp = Math.min(p.maxHp, p.hp + val); });
           this.ui.render?.();
         } else if (c.effect.type === 'BUFF_DMG') {
-          targets.forEach(t => { this.board[t.y][t.x].dmgBuff += c.effect.value; });
+          targets.forEach(t => { this.board[t.y][t.x].dmgBuff += val; });
           this.ui.render?.();
         } else if (c.effect.type === 'TRIGGER_CELLS') {
           const chainNext = [];
@@ -163,7 +191,7 @@ class VexgridEngine {
           this.ui.render?.();
           if (chainNext.length) await this.resolveBatch(chainNext, depth + 1);
         } else if (c.effect.type === 'DAMAGE') {
-          const totalDmg = c.effect.value + (this.board[c.y][c.x].dmgBuff || 0);
+          const totalDmg = val + (this.board[c.y][c.x].dmgBuff || 0);
           const hitIds = [];
           this.players.forEach(p => {
             if (!p.alive) return;
