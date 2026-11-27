@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Hexaria 5×5</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#181a24;border-bottom:1px solid #2a2d3d;font-size:13px}
+.p-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px 10px}
+.p-box{background:#181a24;border:1px solid #2a2d3d;border-radius:8px;padding:6px 8px}
+.p-box.act{border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,.2)}
+.p-box.dead{opacity:.35;filter:grayscale(1)}
+.p-row{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:4px}
+.hp-bg{position:relative;height:7px;background:#262938;border-radius:4px;overflow:hidden}
+.hp-ghost{position:absolute;inset:0 auto 0 0;background:#fde047;transition:width .55s ease-out}
+.hp-bar{position:absolute;inset:0 auto 0 0;background:#ef4444;transition:width .12s linear}
+.wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:6px}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:min(92vw,365px);aspect-ratio:1}
+.cell{background:#161822;border:1.5px solid #282c3e;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cell.pre{background:rgba(56,189,248,.18);border-color:#38bdf8}
+.cell.cfm{background:rgba(56,189,248,.38);box-shadow:inset 0 0 8px #38bdf8}
+.cell.act-z{background:rgba(250,204,21,.3)!important;border-color:#facc15!important;box-shadow:0 0 12px rgba(250,204,21,.6)}
+.b-card{width:88%;height:88%;border-radius:6px;border:2px solid #fff;background:#1e2130;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;text-align:center}
+.b-card.dim{filter:brightness(.45) saturate(.5)}
+.pawn{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#fff}
+@keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-4px,-1px)}}
+.hit{animation:shake .35s}
+.desc{min-height:36px;padding:4px 12px;font-size:12px;color:#cbd5e1;background:#13151e;border-top:1px solid #2a2d3d;display:flex;align-items:center}
+.dock{background:#181a24;border-top:1px solid #2a2d3d;padding:8px 10px 12px}
+.hand{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.h-card{flex:0 0 90px;height:108px;background:#1e2130;border:2px solid #fff;border-radius:8px;padding:6px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.h-card.sel{transform:translateY(-6px)}
+.btn{background:#eab308;color:#0f172a;border:none;border-radius:6px;padding:6px 12px;font-weight:700;font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.m-box{background:#181a24;border:1px solid #2a2d3d;border-radius:12px;padding:20px;width:84%;max-width:300px;text-align:center}
+</style>
+</head>
+<body>
+<div class="top"><span id="tLbl">Vòng 1.1</span><span id="qLbl">Đặt: 0/2</span><button class="btn" id="endBtn">Hết lượt ⏭</button></div>
+<div class="p-grid" id="pGrid"></div>
+<div class="wrap"><div class="board" id="board"></div></div>
+<div class="desc" id="desc">Chọn thẻ bên dưới rồi chạm ô trên bàn để xem vùng ảnh hưởng.</div>
+<div class="dock"><div class="hand" id="hand"></div></div>
+<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button></div></div>
+<script src="cards.js"></script><script src="engine.js"></script>
+<script>
+const pCount = parseInt(new URLSearchParams(location.search).get('players')) || 4;
+let selIdx = null, anchor = null, actSet = new Set(), hitSet = new Set();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const eng = new HexariaEngine(pCount, {
+  render: () => drawAll(),
+  highlightActiveZone: async cs => { actSet = new Set(cs.map(c=>`${c.x},${c.y}`)); drawBoard(); await sleep(420); actSet.clear(); drawBoard(); },
+  shakePlayers: async ids => { hitSet = new Set(ids); drawBoard(); await sleep(360); hitSet.clear(); drawBoard(); },
+  onGameOver: ({type, winners}) => {
+    mTitle.textContent = type==='WIN' ? `🏆 ${winners[0].name} Thắng!` : '⚖️ Hòa Trận!';
+    mSub.textContent = type==='WIN' ? 'Người sống sót cuối cùng.' : `Đồng quy vu tận: ${winners.map(w=>w.name).join(', ')}`;
+    modal.classList.add('show');
+  }
+});
+function drawPlayers() {
+  pGrid.innerHTML = eng.players.map(p => `<div class="p-box ${p.id===eng.currentPlayer.id?'act':''} ${!p.alive?'dead':''}">
+    <div class="p-row"><span style="color:${p.color}">${p.symbol} ${p.name}</span><span>${p.hp}HP ${p.shield?`<small style="color:#38bdf8">+${p.shield}🛡</small>`:''}</span></div>
+    <div class="hp-bg"><div class="hp-ghost" style="width:${p.hp}%"></div><div class="hp-bar" style="width:${p.hp}%"></div></div></div>`).join('');
+}
+function drawBoard() {
+  const pre = (selIdx!==null && anchor && eng.currentPlayer.hand[selIdx]) ? getTargetCells(anchor.x, anchor.y, eng.currentPlayer.hand[selIdx].pattern, eng.board) : [];
+  board.innerHTML = '';
+  for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
+    const el = document.createElement('div'); el.className = 'cell';
+    if (pre.some(c=>c.x===x&&c.y===y)) el.classList.add('pre');
+    if (anchor && anchor.x===x && anchor.y===y) el.classList.add('cfm');
+    if (actSet.has(`${x},${y}`)) el.classList.add('act-z');
+    const pw = eng.players.find(p=>p.alive&&p.x===x&&p.y===y), cd = eng.board[y][x].card;
+    if (pw) el.innerHTML = `<div class="pawn ${hitSet.has(pw.id)?'hit':''}" style="background:${pw.color}">${pw.symbol}</div>`;
+    else if (cd) el.innerHTML = `<div class="b-card ${cd.trigger!=='ON_TURN_END'?'dim':''}" style="border-color:${RARITY_META[cd.rarity].color}"><b style="font-size:9px">${cd.name}</b><small style="font-size:9px;color:#94a3b8">⚡${cd.durability}</small></div>`;
+    el.onclick = () => tapCell(x, y); board.appendChild(el);
+  }
+}
+function drawHand() {
+  const p = eng.currentPlayer;
+  tLbl.textContent = `Vòng ${eng.round}.${eng.turnIndex+1} (${p.name})`; qLbl.textContent = `Đặt: ${eng.cardsPlayedThisTurn}/2`;
+  hand.innerHTML = p.hand.map((c, i) => `<div class="h-card ${selIdx===i?'sel':''}" style="border-color:${RARITY_META[c.rarity].color}" onclick="pick(${i})">
+    <b style="font-size:11px;color:${RARITY_META[c.rarity].color}">${c.name}</b>
+    <small style="font-size:10px;color:#94a3b8">${RARITY_META[c.rarity].label} • ⚡${c.durability}<br>Tầng ${c.priority}</small></div>`).join('');
+}
+function pick(i) { selIdx = i; anchor = null; desc.textContent = `[${eng.currentPlayer.hand[i].name}] ${eng.currentPlayer.hand[i].desc}`; drawBoard(); drawHand(); }
+async function tapCell(x, y) {
+  const ex = eng.board[y][x].card; if (ex) desc.textContent = `[Trên sân - ${ex.name}] ${ex.desc}`;
+  if (selIdx === null || !eng.canPlaceCard(x, y)) return;
+  if (!anchor || anchor.x !== x || anchor.y !== y) { anchor = {x, y}; desc.textContent = 'Chạm lại ô này để XÁC NHẬN đặt.'; drawBoard(); return; }
+  const i = selIdx; selIdx = null; anchor = null; await eng.placeCard(i, x, y);
+}
+endBtn.onclick = () => { selIdx = null; anchor = null; eng.endTurn(); };
+function drawAll() { drawPlayers(); drawBoard(); drawHand(); }
+drawAll();
+</script>
+</body>
+</html>
