@@ -115,65 +115,59 @@ class VexgridEngine {
   async resolveBatch(cards, depth) {
     if (depth > MAX_CHAIN_DEPTH || !cards.length) return;
     const aliveBefore = this.players.filter(p => p.alive).map(p => p.id);
-    for (let y=0; y<5; y++) for (let x=0; x<5; x++) this.board[y][x].dmgBuff = 0;
-
-    for (const tier of [1, 2]) {
-      const group = cards.filter(c => c.priority === tier && c.durability > 0);
-      if (!group.length) continue;
-      const zone = [], chainNext = [], mShield = new Map(), mHeal = new Map(), mBuff = new Map();
-      const sources = group.map(c => ({ x: c.x, y: c.y }));
-      for (const c of group) {
-        getTargetCells(c.x, c.y, c.pattern, this.board).forEach(t => {
-          if (!zone.some(z => z.x === t.x && z.y === t.y)) zone.push(t);
-          const k = `${t.x},${t.y}`;
-          if (c.effect.type === 'SHIELD') mShield.set(k, Math.max(mShield.get(k)||0, c.effect.value));
-          else if (c.effect.type === 'HEAL') mHeal.set(k, Math.max(mHeal.get(k)||0, c.effect.value));
-          else if (c.effect.type === 'BUFF_DMG') mBuff.set(k, Math.max(mBuff.get(k)||0, c.effect.value));
-          else if (c.effect.type === 'TRIGGER_CELLS') {
-            const tc = this.board[t.y][t.x].card;
-            if (tc && tc.category !== 'activator' && tc.durability > 0 && !chainNext.some(x => x.uid === tc.uid)) chainNext.push(tc);
-          }
-        });
-      }
-      await this.ui.highlightActiveZone?.(zone, sources);
-      for (const c of group) {
-        if (c.durability !== Infinity && --c.durability <= 0) this.board[c.y][c.x].card = null;
-      }
-      mBuff.forEach((v, k) => { const [x,y] = k.split(',').map(Number); this.board[y][x].dmgBuff = Math.max(this.board[y][x].dmgBuff, v); });
-      this.players.forEach(p => {
-        if (!p.alive) return;
-        const k = `${p.x},${p.y}`;
-        if (mShield.has(k)) p.shield = Math.max(p.shield, mShield.get(k));
-        if (mHeal.has(k)) p.hp = Math.min(p.maxHp, p.hp + mHeal.get(k));
-      });
-      this.ui.render?.();
-      if (chainNext.length) await this.resolveBatch(chainNext, depth + 1);
+    if (depth === 1) {
+      for (let y=0; y<5; y++) for (let x=0; x<5; x++) this.board[y][x].dmgBuff = 0;
     }
 
-    const attacks = cards.filter(c => c.priority === 3 && c.durability > 0);
-    for (const c of attacks) {
-      if (this.gameOver || c.durability <= 0) continue;
-      const targets = getTargetCells(c.x, c.y, c.pattern, this.board);
-      const totalDmg = c.effect.value + (this.board[c.y][c.x].dmgBuff || 0);
-      await this.ui.highlightActiveZone?.(targets, [{ x: c.x, y: c.y }]);
-      if (c.durability !== Infinity && --c.durability <= 0) this.board[c.y][c.x].card = null;
+    for (const tier of [1, 2, 3]) {
+      const group = cards.filter(c => c.priority === tier && c.durability > 0);
+      for (const c of group) {
+        if (this.gameOver || c.durability <= 0) continue;
+        const targets = getTargetCells(c.x, c.y, c.pattern, this.board);
+        await this.ui.highlightActiveZone?.(targets, [{ x: c.x, y: c.y }]);
+        if (c.durability !== Infinity && --c.durability <= 0) this.board[c.y][c.x].card = null;
 
-      const hitIds = [];
-      this.players.forEach(p => {
-        if (!p.alive) return;
-        if (targets.some(t => t.x === p.x && t.y === p.y)) {
-          let dmg = totalDmg;
-          const abs = Math.min(p.shield, dmg);
-          p.shield -= abs; dmg -= abs;
-          if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
-          hitIds.push(p.id);
-          if (p.hp === 0) p.alive = false;
+        if (c.effect.type === 'SHIELD') {
+          this.players.forEach(p => {
+            if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.shield += c.effect.value;
+          });
+          this.ui.render?.();
+        } else if (c.effect.type === 'HEAL') {
+          this.players.forEach(p => {
+            if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.hp = Math.min(p.maxHp, p.hp + c.effect.value);
+          });
+          this.ui.render?.();
+        } else if (c.effect.type === 'BUFF_DMG') {
+          targets.forEach(t => { this.board[t.y][t.x].dmgBuff += c.effect.value; });
+          this.ui.render?.();
+        } else if (c.effect.type === 'TRIGGER_CELLS') {
+          const chainNext = [];
+          targets.forEach(t => {
+            const tc = this.board[t.y][t.x].card;
+            if (tc && tc.category !== 'activator' && tc.durability > 0 && !chainNext.some(x => x.uid === tc.uid)) chainNext.push(tc);
+          });
+          this.ui.render?.();
+          if (chainNext.length) await this.resolveBatch(chainNext, depth + 1);
+        } else if (c.effect.type === 'DAMAGE') {
+          const totalDmg = c.effect.value + (this.board[c.y][c.x].dmgBuff || 0);
+          const hitIds = [];
+          this.players.forEach(p => {
+            if (!p.alive) return;
+            if (targets.some(t => t.x === p.x && t.y === p.y)) {
+              let dmg = totalDmg;
+              const abs = Math.min(p.shield, dmg);
+              p.shield -= abs; dmg -= abs;
+              if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
+              hitIds.push(p.id);
+              if (p.hp === 0) p.alive = false;
+            }
+          });
+          this.ui.render?.();
+          if (hitIds.length) await this.ui.shakePlayers?.(hitIds);
+          else await new Promise(r => setTimeout(r, 150));
+          this.checkEnd(aliveBefore);
         }
-      });
-      this.ui.render?.();
-      if (hitIds.length) await this.ui.shakePlayers?.(hitIds);
-      else await new Promise(r => setTimeout(r, 150));
-      this.checkEnd(aliveBefore);
+      }
     }
   }
   checkEnd(aliveBefore) {
