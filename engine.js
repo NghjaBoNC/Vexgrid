@@ -78,7 +78,6 @@ class VexgridEngine {
     this.ui.render?.();
     return true;
   }
-
   async endTurn() {
     if (this.isResolving || this.gameOver) return;
     this.isResolving = true;
@@ -103,17 +102,16 @@ class VexgridEngine {
     this.isResolving = false;
     this.ui.render?.();
   }
-
   async resolveBatch(cards, depth) {
     if (depth > MAX_CHAIN_DEPTH || !cards.length) return;
     const aliveBefore = this.players.filter(p => p.alive).map(p => p.id);
     for (let y=0; y<5; y++) for (let x=0; x<5; x++) this.board[y][x].dmgBuff = 0;
 
-    for (const tier of [1, 2, 3]) {
+    // Tầng 1 (Support) & Tầng 2 (Activator)
+    for (const tier of [1, 2]) {
       const group = cards.filter(c => c.priority === tier && c.durability > 0);
       if (!group.length) continue;
-      const zone = [], chainNext = [], mShield = new Map(), mHeal = new Map(), mBuff = new Map(), mDmg = new Map();
-
+      const zone = [], chainNext = [], mShield = new Map(), mHeal = new Map(), mBuff = new Map();
       for (const c of group) {
         getTargetCells(c.x, c.y, c.pattern, this.board).forEach(t => {
           if (!zone.some(z => z.x === t.x && z.y === t.y)) zone.push(t);
@@ -121,7 +119,6 @@ class VexgridEngine {
           if (c.effect.type === 'SHIELD') mShield.set(k, Math.max(mShield.get(k)||0, c.effect.value));
           else if (c.effect.type === 'HEAL') mHeal.set(k, Math.max(mHeal.get(k)||0, c.effect.value));
           else if (c.effect.type === 'BUFF_DMG') mBuff.set(k, Math.max(mBuff.get(k)||0, c.effect.value));
-          else if (c.effect.type === 'DAMAGE') mDmg.set(k, Math.max(mDmg.get(k)||0, c.effect.value + (this.board[c.y][c.x].dmgBuff||0)));
           else if (c.effect.type === 'TRIGGER_CELLS') {
             const tc = this.board[t.y][t.x].card;
             if (tc && tc.category !== 'activator' && tc.durability > 0 && !chainNext.some(x => x.uid === tc.uid)) chainNext.push(tc);
@@ -129,18 +126,32 @@ class VexgridEngine {
         });
         if (c.durability !== Infinity && --c.durability <= 0) this.board[c.y][c.x].card = null;
       }
-
       await this.ui.highlightActiveZone?.(zone);
       mBuff.forEach((v, k) => { const [x,y] = k.split(',').map(Number); this.board[y][x].dmgBuff = Math.max(this.board[y][x].dmgBuff, v); });
-
-      const hitIds = [];
       this.players.forEach(p => {
         if (!p.alive) return;
         const k = `${p.x},${p.y}`;
         if (mShield.has(k)) p.shield = Math.max(p.shield, mShield.get(k));
         if (mHeal.has(k)) p.hp = Math.min(p.maxHp, p.hp + mHeal.get(k));
-        if (mDmg.has(k)) {
-          let dmg = mDmg.get(k);
+      });
+      this.ui.render?.();
+      if (chainNext.length) await this.resolveBatch(chainNext, depth + 1);
+    }
+
+    // Tầng 3 (Attack): Kích hoạt TUẦN TỰ từng lá & cộng dồn sát thương
+    const attacks = cards.filter(c => c.priority === 3 && c.durability > 0);
+    for (const c of attacks) {
+      if (this.gameOver || c.durability <= 0) continue;
+      const targets = getTargetCells(c.x, c.y, c.pattern, this.board);
+      const totalDmg = c.effect.value + (this.board[c.y][c.x].dmgBuff || 0);
+      if (c.durability !== Infinity && --c.durability <= 0) this.board[c.y][c.x].card = null;
+
+      await this.ui.highlightActiveZone?.(targets);
+      const hitIds = [];
+      this.players.forEach(p => {
+        if (!p.alive) return;
+        if (targets.some(t => t.x === p.x && t.y === p.y)) {
+          let dmg = totalDmg;
           const abs = Math.min(p.shield, dmg);
           p.shield -= abs; dmg -= abs;
           if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
@@ -150,9 +161,11 @@ class VexgridEngine {
       });
       this.ui.render?.();
       if (hitIds.length) await this.ui.shakePlayers?.(hitIds);
-      if (chainNext.length) await this.resolveBatch(chainNext, depth + 1);
+      this.checkEnd(aliveBefore);
     }
-
+  }
+  checkEnd(aliveBefore) {
+    if (this.gameOver) return;
     const aliveNow = this.players.filter(p => p.alive);
     if (aliveNow.length === 1) { this.gameOver = true; this.ui.onGameOver?.({ type: 'WIN', winners: [aliveNow[0]] }); }
     else if (aliveNow.length === 0) { this.gameOver = true; this.ui.onGameOver?.({ type: 'DRAW', winners: this.players.filter(p => aliveBefore.includes(p.id)) }); }

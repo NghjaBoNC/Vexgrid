@@ -1,11 +1,11 @@
 const CARD_REGISTRY = [];
 const RARITY_META = {
-  common:    { label: 'Common',    color: '#e2e8f0', weight: 40 },
-  uncommon:  { label: 'Uncommon',  color: '#22c55e', weight: 28 },
-  rare:      { label: 'Rare',      color: '#3b82f6', weight: 16 },
-  epic:      { label: 'Epic',      color: '#a855f7', weight: 9  },
-  legendary: { label: 'Legendary', color: '#eab308', weight: 5  },
-  special:   { label: 'Special',   color: '#f43f5e', weight: 2  }
+  common:    { label: 'Common',    color: '#e2e8f0', weight: 35 },
+  uncommon:  { label: 'Uncommon',  color: '#22c55e', weight: 25 },
+  rare:      { label: 'Rare',      color: '#3b82f6', weight: 18 },
+  epic:      { label: 'Epic',      color: '#a855f7', weight: 12 },
+  legendary: { label: 'Legendary', color: '#eab308', weight: 7  },
+  special:   { label: 'Special',   color: '#f43f5e', weight: 3  }
 };
 
 function registerCard(c) {
