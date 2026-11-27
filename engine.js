@@ -71,10 +71,11 @@ class VexgridEngine {
     }
   }
   get maxCardsPerTurn() { return this.baseMaxCardsPerTurn + this.bonusPlayThisRound; }
-  rollCard() {
-    const total = CARD_REGISTRY.reduce((s, c) => s + RARITY_META[c.rarity].weight, 0);
+rollCard() {
+    const w = c => RARITY_META[c.rarity].weight * (['DASH','TELEPORT_STEP'].includes(c.effect?.type) ? 0.35 : 1);
+    const total = CARD_REGISTRY.reduce((s, c) => s + w(c), 0);
     let r = Math.random() * total;
-    for (const c of CARD_REGISTRY) { r -= RARITY_META[c.rarity].weight; if (r <= 0) return { ...c, uid: Math.random().toString(36).slice(2, 9) }; }
+    for (const c of CARD_REGISTRY) { r -= w(c); if (r <= 0) return { ...c, uid: Math.random().toString(36).slice(2, 9) }; }
     return { ...CARD_REGISTRY[0], uid: Math.random().toString(36).slice(2, 9) };
   }
   drawCards(p, n) { for (let i=0; i<n; i++) if (p.hand.length < this.maxHand) p.hand.push(this.rollCard()); }
