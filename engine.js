@@ -27,7 +27,7 @@ function getTargetCells(ox, oy, pattern, board = null) {
   return cells;
 }
 
-class HexariaEngine {
+class VexgridEngine {
   constructor(pCount = 2, ui = {}) {
     this.playerCount = Math.min(Math.max(pCount, 2), 4);
     this.ui = ui; this.round = 1; this.turnIndex = 0;

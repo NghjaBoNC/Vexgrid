@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Hexaria 5×5</title>
+<title>Vexgrid 5×5</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
@@ -49,7 +49,7 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
 const pCount = parseInt(new URLSearchParams(location.search).get('players')) || 4;
 let selIdx = null, anchor = null, actSet = new Set(), hitSet = new Set();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const eng = new HexariaEngine(pCount, {
+const eng = new VexgridEngine(pCount, {
   render: () => drawAll(),
   highlightActiveZone: async cs => { actSet = new Set(cs.map(c=>`${c.x},${c.y}`)); drawBoard(); await sleep(420); actSet.clear(); drawBoard(); },
   shakePlayers: async ids => { hitSet = new Set(ids); drawBoard(); await sleep(360); hitSet.clear(); drawBoard(); },
