@@ -6,36 +6,6 @@ const PLAYER_PRESETS = [
   { id: 3, name: 'P4', color: '#f59e0b', symbol: '★' }
 ];
 
-function getTargetCells(ox, oy, pattern, board = null) {
-  const cells = [];
-  const add = (x, y) => {
-    if (x >= 0 && x < 5 && y >= 0 && y < 5 && !cells.some(c => c.x === x && c.y === y)) cells.push({ x, y });
-  };
-  if (pattern === 'SELF') add(ox, oy);
-  else if (pattern === 'CROSS_1') [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy]) => add(ox+dx, oy+dy));
-  else if (pattern === 'RING_1') for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) if (dx!==0||dy!==0) add(ox+dx, oy+dy);
-  else if (pattern === 'KNIGHT') [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dx,dy]) => add(ox+dx, oy+dy));
-  else if (pattern === 'LINE_H3') [-1,0,1].forEach(dx => add(ox+dx, oy));
-  else if (pattern === 'LINE_V3') [-1,0,1].forEach(dy => add(ox, oy+dy));
-  else if (pattern === 'CORNERS') [[0,0],[4,0],[0,4],[4,4]].forEach(([x,y]) => add(x, y));
-  else if (pattern === 'RANDOM_3') {
-    let guard = 0;
-    while (cells.length < 3 && guard++ < 40) add(Math.floor(Math.random()*5), Math.floor(Math.random()*5));
-  }
-  else if (pattern === 'ROW_COL') for (let i=0; i<5; i++) { add(i, oy); add(ox, i); }
-  else if (pattern === 'BOX_3x3') for (let dy=-1; dy<=1; dy++) for (let dx=-1; dx<=1; dx++) add(ox+dx, oy+dy);
-  else if (pattern === 'FULL_5x5') for (let y=0; y<5; y++) for (let x=0; x<5; x++) add(x, y);
-  else if (pattern === 'DIAGONALS') for (let i=0; i<5; i++) { add(i, i); add(i, 4-i); }
-  else if (pattern === 'CENTER') add(2, 2);
-  else if (pattern === 'EDGES_ALL') for (let y=0; y<5; y++) for (let x=0; x<5; x++) if (x===0||x===4||y===0||y===4) add(x, y);
-  else if (pattern === 'ODD_CELLS' || pattern === 'EVEN_CELLS') {
-    for (let y=0; y<5; y++) for (let x=0; x<5; x++) if (((x+y)%2===1) === (pattern==='ODD_CELLS')) add(x, y);
-  } else if ((pattern === 'OCCUPIED_CELLS' || pattern === 'EMPTY_CELLS') && board) {
-    for (let y=0; y<5; y++) for (let x=0; x<5; x++) if (Boolean(board[y][x].card) === (pattern==='OCCUPIED_CELLS')) add(x, y);
-  }
-  return cells;
-}
-
 function findMirrorSwapPair(cx, cy, board) {
   for (const [dx, dy] of [[0,-1],[1,0],[0,1],[-1,0]]) {
     const ax = cx + dx, ay = cy + dy;
