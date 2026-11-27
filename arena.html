@@ -92,7 +92,7 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
   </div>
 </div>
 <div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html'">Sảnh</button></div></div>
-<script src="config.js"></script><script src="cards.js"></script><script src="pack-assault.js"></script><script src="pack-tactical.js"></script><script src="pack-special.js"></script><script src="events.js"></script><script src="engine.js"></script><script src="bot.js"></script><script src="card-ui.js"></script>
+<script src="config.js"></script><script src="cards.js"></script><script src="pack-assault.js"></script><script src="pack-tactical.js"></script><script src="pack-special.js"></script><script src="pack-control.js"></script><script src="pack-chaos.js"></script><script src="events.js"></script><script src="engine.js"></script><script src="bot.js"></script><script src="card-ui.js"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const pCount = parseInt(qs.get('players')) || 2;
@@ -128,7 +128,7 @@ function drawPlayers() {
     const pct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
     const mv = p.movesLeft > 0 ? ` <small style="color:#10b981">🏃${p.movesLeft}</small>` : '';
     return `<div class="p-box ${p.id===eng.currentPlayer.id?'act':''} ${!p.alive?'dead':''}">
-      <div class="p-row"><span style="color:${p.color}">${p.symbol} ${p.name}${p.isBot?' 🤖':''}${mv}</span><span>${p.hp}HP ${p.shield?`<small style="color:#38bdf8">+${p.shield}🛡</small>`:''}</span></div>
+      <div class="p-row"><span style="color:${p.color}">${p.symbol} ${p.name}${p.isBot?' 🤖':''}${mv}</span><span>${p.hp}HP ${p.shield?`<small style="color:#38bdf8">+${p.shield}🛡</small>`:''}${p.aegis?` <small style="color:#7dd3fc">💎${p.aegis}</small>`:''}</span></div>
       <div class="hp-bg"><div class="hp-ghost" style="width:${pct}%"></div><div class="hp-bar" style="width:${pct}%"></div></div></div>`;
   }).join('');
 }

@@ -52,7 +52,7 @@ class VexgridEngine {
     this.overclockMult = 1; this.activeEvent = null;
     this.hazardCells = []; this.riftCells = [];
     this.isResolving = false; this.isBotActing = false; this.gameOver = false;
-    this.board = Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => ({ x, y, card: null, dmgBuff: 0 })));
+    this.board = Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => ({ x, y, card: null, dmgBuff: 0, noDurLoss: false })));
     this.players = [];
     const coords = [];
     for (let y=0; y<5; y++) for (let x=0; x<5; x++) coords.push({ x, y });
@@ -63,7 +63,7 @@ class VexgridEngine {
       const p = {
         ...preset, isBot,
         name: isBot ? `Bot ${i + 1}` : (bots > 0 ? 'Bạn' : preset.name),
-        hp: baseHp, maxHp: baseHp, shield: 0, alive: true,
+        hp: baseHp, maxHp: baseHp, shield: 0, aegis: 0, alive: true,
         x: coords[i].x, y: coords[i].y, movesLeft: 0, moveType: 'STEP', hand: []
       };
       this.drawCards(p, startHand);
@@ -165,31 +165,52 @@ class VexgridEngine {
       VexgridBot.runTurn(this);
     }
   }
-  applyStandardHit(p, rawDmg) {
-    let dmg = rawDmg;
-    const abs = Math.min(p.shield, dmg);
-    p.shield -= abs; dmg -= abs;
-    if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
+  applyDamageHit(p, rawDmg, mode = 'STANDARD') {
+    if (!p.alive || rawDmg <= 0) return false;
+    if (p.aegis > 0) { p.aegis--; return true; }
+    if (mode === 'TRUE') {
+      p.hp = Math.max(0, p.hp - rawDmg);
+    } else if (mode === 'SHATTER') {
+      const sHit = Math.min(p.shield, rawDmg * 2);
+      p.shield -= sHit;
+      const rem = rawDmg - Math.floor(sHit / 2);
+      if (rem > 0) p.hp = Math.max(0, p.hp - rem);
+    } else {
+      let dmg = rawDmg;
+      const abs = Math.min(p.shield, dmg);
+      p.shield -= abs; dmg -= abs;
+      if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
+    }
     if (p.hp === 0) p.alive = false;
+    return true;
   }
-  async resolveBatch(cards, depth) {
+  async resolveBatch(cards, depth, opts = {}) {
     if (depth > MAX_CHAIN_DEPTH || !cards.length) return;
     const aliveBefore = this.players.filter(p => p.alive).map(p => p.id);
     if (depth === 1) {
-      for (let y=0; y<5; y++) for (let x=0; x<5; x++) this.board[y][x].dmgBuff = 0;
+      for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
+        this.board[y][x].dmgBuff = 0;
+        this.board[y][x].noDurLoss = false;
+      }
     }
-    const mult = this.overclockMult || 1;
+    const mult = (this.overclockMult || 1) * (opts.scale || 1);
 
     for (const tier of [1, 2, 3]) {
       const group = cards.filter(c => c.priority === tier && c.durability > 0);
       for (const c of group) {
         if (this.gameOver || c.durability <= 0) continue;
-        const targets = getTargetCells(c.x, c.y, c.pattern, this.board);
-        await this.ui.highlightActiveZone?.(targets, [{ x: c.x, y: c.y }]);
-        if (c.durability !== Infinity && --c.durability <= 0) this.board[c.y][c.x].card = null;
+        const cx = c.x, cy = c.y;
+        if (!this.board[cy][cx].card || this.board[cy][cx].card.uid !== c.uid) continue;
+
+        const targets = getTargetCells(cx, cy, c.pattern, this.board);
+        await this.ui.highlightActiveZone?.(targets, [{ x: cx, y: cy }]);
+
+        const keepDur = opts.freeDur || this.board[cy][cx].noDurLoss;
+        if (!keepDur && c.durability !== Infinity && --c.durability <= 0) this.board[cy][cx].card = null;
+
         const tp = c.effect.type;
         const val = Math.round((c.effect.value || 0) * mult);
-        const buff = this.board[c.y][c.x].dmgBuff || 0;
+        const buff = this.board[cy][cx].dmgBuff || 0;
         const owner = this.players.find(pl => pl.id === c.ownerId);
 
         if (tp === 'SHIELD') {
@@ -198,78 +219,226 @@ class VexgridEngine {
           this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.hp = Math.min(p.maxHp, p.hp + val); });
         } else if (tp === 'SHIELD_HEAL') {
           this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.shield += val; p.hp = Math.min(p.maxHp, p.hp + val); } });
+        } else if (tp === 'AEGIS') {
+          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) p.aegis += (c.effect.value || 1); });
+        } else if (tp === 'AEGIS_SHIELD') {
+          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.aegis += (c.effect.value || 1); p.shield += (c.effect.shield || 50); } });
         } else if (tp === 'BUFF_DMG') {
           targets.forEach(t => { this.board[t.y][t.x].dmgBuff += val; });
+        } else if (tp === 'PRESERVE_ZONE') {
+          targets.forEach(t => { this.board[t.y][t.x].noDurLoss = true; });
+        } else if (tp === 'ETERNAL_CORE') {
+          targets.forEach(t => { this.board[t.y][t.x].noDurLoss = true; this.board[t.y][t.x].dmgBuff += val; });
+        } else if (tp === 'RECHARGE') {
+          targets.forEach(t => {
+            if (t.x === cx && t.y === cy) return;
+            const tc = this.board[t.y][t.x].card;
+            if (tc && tc.durability !== Infinity && tc.durability > 0) tc.durability += (c.effect.value || 1);
+          });
+        } else if (tp === 'SIPHON_DUR') {
+          const near = targets.filter(t => !(t.x===cx&&t.y===cy) && this.board[t.y][t.x].card && this.board[t.y][t.x].card.durability !== Infinity);
+          if (near.length >= 2) {
+            const c1 = this.board[near[0].y][near[0].x].card, c2 = this.board[near[1].y][near[1].x].card;
+            c1.durability--; c2.durability += 2;
+            if (c1.durability <= 0) this.board[near[0].y][near[0].x].card = null;
+          }
         } else if (tp === 'DASH' || tp === 'TELEPORT_STEP') {
           if (owner && owner.alive) { owner.movesLeft += (c.effect.value || 1); owner.moveType = tp === 'TELEPORT_STEP' ? 'TELEPORT' : 'STEP'; }
         } else if (tp === 'DURABILITY_DRAIN') {
           targets.forEach(t => {
-            if (t.x === c.x && t.y === c.y) return;
+            if (t.x === cx && t.y === cy) return;
             const tc = this.board[t.y][t.x].card;
             if (tc && tc.durability !== Infinity && tc.durability > 0) {
               tc.durability -= (c.effect.value || 1);
               if (tc.durability <= 0) this.board[t.y][t.x].card = null;
             }
           });
-        } else if (tp === 'TRIGGER_CELLS') {
+        } else if (tp === 'DRAW' || tp === 'DRAW_PLAY' || tp === 'FILL_HAND') {
+          if (owner && owner.alive) {
+            this.drawCards(owner, tp === 'FILL_HAND' ? this.maxHand : (c.effect.value || 1));
+            if (c.effect.extraPlay) this.bonusPlayThisRound += c.effect.extraPlay;
+          }
+        } else if (tp === 'MILL_DRAW') {
+          this.players.forEach(p => {
+            if (p.alive && p.id !== c.ownerId && targets.some(t => t.x === p.x && t.y === p.y)) {
+              for (let k=0; k<(c.effect.value||2); k++) if (p.hand.length) p.hand.splice(Math.floor(Math.random()*p.hand.length), 1);
+            }
+          });
+          if (owner && owner.alive) this.drawCards(owner, c.effect.value || 2);
+        } else if (tp === 'DESTROY_ONE' || tp === 'DESTROY_ALL' || tp === 'EAT_CARDS_HEAL' || tp === 'CLEANSE_SHIELD' || tp === 'SALVAGE_DRAW') {
+          let pool = targets.filter(t => !(t.x===cx&&t.y===cy) && this.board[t.y][t.x].card);
+          if (tp === 'DESTROY_ONE' && pool.length) pool = [pool[Math.floor(Math.random()*pool.length)]];
+          pool.forEach(t => { this.board[t.y][t.x].card = null; });
+          if (owner && owner.alive && pool.length) {
+            if (tp === 'EAT_CARDS_HEAL') owner.hp = Math.min(owner.maxHp, owner.hp + pool.length * val);
+            else if (tp === 'CLEANSE_SHIELD') owner.shield += pool.length * val;
+            else if (tp === 'SALVAGE_DRAW') this.drawCards(owner, pool.length);
+          }
+        } else if (tp === 'DUEL_DESTROY') {
+          const eC = [], mC = [];
+          for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
+            const tc = this.board[y][x].card;
+            if (tc && tc.uid !== c.uid) (tc.ownerId === c.ownerId ? mC : eC).push({x,y});
+          }
+          if (eC.length) { const p1 = eC[Math.floor(Math.random()*eC.length)]; this.board[p1.y][p1.x].card = null; }
+          if (mC.length) { const p2 = mC[Math.floor(Math.random()*mC.length)]; this.board[p2.y][p2.x].card = null; }
+        } else if (tp === 'SWAP_MIRROR') {
+          const ay = cy > 0 ? cy - 1 : cy + 1;
+          const mx = 4 - cx, my = 4 - ay;
+          const tmp = this.board[ay][cx].card;
+          this.board[ay][cx].card = this.board[my][mx].card;
+          this.board[my][mx].card = tmp;
+          if (this.board[ay][cx].card) Object.assign(this.board[ay][cx].card, { x: cx, y: ay });
+          if (this.board[my][mx].card) Object.assign(this.board[my][mx].card, { x: mx, y: my });
+        } else if (tp === 'SHUFFLE_ZONE' || tp === 'SWAP_RANDOM_BOARD') {
+          const cells = tp === 'SWAP_RANDOM_BOARD' ? getTargetCells(2, 2, 'FULL_5x5') : targets.filter(t => !(t.x===cx&&t.y===cy));
+          const listC = cells.map(t => this.board[t.y][t.x].card);
+          listC.sort(() => Math.random() - 0.5);
+          cells.forEach((t, i) => {
+            this.board[t.y][t.x].card = listC[i];
+            if (listC[i]) Object.assign(listC[i], { x: t.x, y: t.y });
+          });
+        } else if (tp === 'DROP_ON_ENEMY') {
+          const cands = targets.filter(t => !(t.x===cx&&t.y===cy) && this.board[t.y][t.x].card);
+          const enemy = this.players.find(p => p.alive && p.id !== c.ownerId);
+          if (cands.length && enemy && !this.board[enemy.y][enemy.x].card) {
+            const pick = cands[0];
+            const moved = this.board[pick.y][pick.x].card;
+            this.board[pick.y][pick.x].card = null;
+            this.board[enemy.y][enemy.x].card = moved;
+            Object.assign(moved, { x: enemy.x, y: enemy.y });
+          }
+        } else if (tp === 'ROTATE_3x3') {
+          const ring = [[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]]
+            .map(([dx,dy]) => ({ x: cx+dx, y: cy+dy }))
+            .filter(p => p.x>=0 && p.x<5 && p.y>=0 && p.y<5);
+          if (ring.length > 1) {
+            const cardsRing = ring.map(p => this.board[p.y][p.x].card);
+            ring.forEach((p, i) => {
+              const prev = cardsRing[(i - 1 + ring.length) % ring.length];
+              this.board[p.y][p.x].card = prev;
+              if (prev) Object.assign(prev, { x: p.x, y: p.y });
+            });
+          }
+        } else if (tp === 'MIRROR_BOARD') {
+          for (let y=0; y<5; y++) {
+            for (let x=0; x<2; x++) {
+              const tmp = this.board[y][x].card;
+              this.board[y][x].card = this.board[y][4-x].card;
+              this.board[y][4-x].card = tmp;
+              if (this.board[y][x].card) this.board[y][x].card.x = x;
+              if (this.board[y][4-x].card) this.board[y][4-x].card.x = 4-x;
+            }
+          }
+          this.players.forEach(p => { if (p.alive) p.x = 4 - p.x; });
+        } else if (tp === 'WARP_TO_BUFF' && owner && owner.alive) {
+          for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
+            const tc = this.board[y][x].card;
+            if (tc && ['SHIELD','HEAL','SHIELD_HEAL','AEGIS','AEGIS_SHIELD'].includes(tc.effect.type) && !this.players.some(o=>o.alive&&o.x===x&&o.y===y)) {
+              owner.x = x; owner.y = y; break;
+            }
+          }
+        } else if (tp === 'TRIGGER_CELLS' || tp === 'ECHO_CAST' || tp === 'DOUBLE_ECHO') {
           const chainNext = [];
           targets.forEach(t => {
+            if (t.x === cx && t.y === cy) return;
             const tc = this.board[t.y][t.x].card;
             if (tc && tc.category !== 'activator' && tc.durability > 0 && !chainNext.some(x => x.uid === tc.uid)) chainNext.push(tc);
           });
           this.ui.render?.();
-          if (chainNext.length) await this.resolveBatch(chainNext, depth + 1);
+          if (chainNext.length) {
+            await this.resolveBatch(chainNext, depth + 1, { freeDur: tp !== 'TRIGGER_CELLS', scale: c.effect.value || 1 });
+            if (tp === 'DOUBLE_ECHO') await this.resolveBatch(chainNext, depth + 2, { freeDur: false, scale: 1 });
+          }
           continue;
         } else if (tier === 3) {
           const hitIds = [];
-          this.players.forEach(p => {
-            if (!p.alive || !targets.some(t => t.x === p.x && t.y === p.y)) return;
-            if ((tp === 'DRAIN' || tp === 'SHIELD_BURN' || tp === 'SELF_DMG_NUKE') && p.id === c.ownerId) return;
-            hitIds.push(p.id);
-
-            if (tp === 'DAMAGE') this.applyStandardHit(p, val + buff);
-            else if (tp === 'PIERCE') { p.hp = Math.max(0, p.hp - (val + buff)); if (p.hp === 0) p.alive = false; }
-            else if (tp === 'SHATTER') {
-              const total = val + buff;
-              const sHit = Math.min(p.shield, total * 2);
-              p.shield -= sHit;
-              const rem = total - Math.floor(sHit / 2);
-              if (rem > 0) p.hp = Math.max(0, p.hp - rem);
-              if (p.hp === 0) p.alive = false;
-            } else if (tp === 'PERCENT_DMG') {
-              const dmg = Math.max(1, Math.round(p.maxHp * (val / 100))) + buff;
-              p.hp = Math.max(0, p.hp - dmg);
-              if (p.hp === 0) p.alive = false;
-            } else if (tp === 'DRAIN') {
-              const before = p.hp + p.shield;
-              this.applyStandardHit(p, val + buff);
-              const dealt = Math.max(0, before - (p.hp + p.shield));
-              if (owner && owner.alive && dealt > 0) owner.hp = Math.min(owner.maxHp, owner.hp + dealt);
-            } else if (tp === 'SHIELD_BURN') {
-              const burned = p.shield;
-              p.shield = 0;
-              const dmg = Math.round(burned * (c.effect.value || 1.5)) + buff;
-              if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
-              if (p.hp === 0) p.alive = false;
-            } else if (tp === 'SELF_DMG_NUKE') {
-              this.applyStandardHit(p, val + buff);
-            } else if (tp === 'KNOCKBACK' || tp === 'PULL') {
-              this.applyStandardHit(p, val + buff);
-              if (p.alive) {
-                const dx = tp === 'KNOCKBACK' ? Math.sign(p.x - c.x) : Math.sign(c.x - p.x);
-                const dy = tp === 'KNOCKBACK' ? Math.sign(p.y - c.y) : Math.sign(c.y - p.y);
-                const nx = p.x + dx, ny = p.y + dy;
-                if ((dx !== 0 || dy !== 0) && nx >= 0 && nx < 5 && ny >= 0 && ny < 5 && !this.players.some(o => o.alive && o.x === nx && o.y === ny)) {
-                  p.x = nx; p.y = ny;
-                }
+          if (tp === 'CRUSH_COL') {
+            targets.forEach(t => { if (!(t.x===cx&&t.y===cy)) this.board[t.y][t.x].card = null; });
+          } else if (tp === 'MIRROR_STRIKE') {
+            const mx = 4 - cx, my = 4 - cy;
+            this.board[my][mx].card = null;
+            await this.ui.highlightActiveZone?.([{ x: mx, y: my }], [{ x: cx, y: cy }]);
+            this.players.forEach(p => {
+              if (p.alive && p.x === mx && p.y === my) { hitIds.push(p.id); this.applyDamageHit(p, val + buff, 'STANDARD'); }
+            });
+          } else if (tp === 'APOCALYPSE') {
+            const countByOwner = new Map();
+            for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
+              const tc = this.board[y][x].card;
+              if (tc) {
+                countByOwner.set(tc.ownerId, (countByOwner.get(tc.ownerId) || 0) + 1);
+                this.board[y][x].card = null;
               }
             }
-          });
-          if (tp === 'SELF_DMG_NUKE' && owner && owner.alive) {
-            const sDmg = c.effect.selfDmg || 60;
-            owner.hp = Math.max(0, owner.hp - sDmg);
-            if (owner.hp === 0) owner.alive = false;
-            if (!hitIds.includes(owner.id)) hitIds.push(owner.id);
+            this.players.forEach(p => {
+              const cnt = countByOwner.get(p.id) || 0;
+              if (p.alive && cnt > 0) { hitIds.push(p.id); this.applyDamageHit(p, cnt * val, 'TRUE'); }
+            });
+          } else if (tp === 'MULTI_HIT') {
+            const hits = c.effect.hits || 3;
+            const mode = c.effect.pierce ? 'TRUE' : 'STANDARD';
+            for (let h = 0; h < hits; h++) {
+              let anyHit = false;
+              this.players.forEach(p => {
+                if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) {
+                  anyHit = true;
+                  if (!hitIds.includes(p.id)) hitIds.push(p.id);
+                  this.applyDamageHit(p, val + (h === 0 ? buff : 0), mode);
+                }
+              });
+              this.ui.render?.();
+              if (anyHit) await new Promise(r => setTimeout(r, 140));
+            }
+          } else if (tp === 'CONSUME_BLAST') {
+            const cands = targets.filter(t => !(t.x===cx&&t.y===cy) && this.board[t.y][t.x].card);
+            if (cands.length) {
+              const pick = cands[Math.floor(Math.random()*cands.length)];
+              this.board[pick.y][pick.x].card = null;
+              this.players.forEach(p => {
+                if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { hitIds.push(p.id); this.applyDamageHit(p, val + buff, 'STANDARD'); }
+              });
+            }
+          } else {
+            if (tp === 'VOID_LIBRARY' && owner && owner.alive) this.drawCards(owner, c.effect.draw || 3);
+            this.players.forEach(p => {
+              if (!p.alive || !targets.some(t => t.x === p.x && t.y === p.y)) return;
+              if (['DRAIN', 'SHIELD_BURN', 'SELF_DMG_NUKE', 'VOID_LIBRARY'].includes(tp) && p.id === c.ownerId) return;
+              hitIds.push(p.id);
+
+              if (tp === 'DAMAGE' || tp === 'CRUSH_COL' || tp === 'SELF_DMG_NUKE') this.applyDamageHit(p, val + buff, 'STANDARD');
+              else if (tp === 'PIERCE') this.applyDamageHit(p, val + buff, 'TRUE');
+              else if (tp === 'SHATTER') this.applyDamageHit(p, val + buff, 'SHATTER');
+              else if (tp === 'PERCENT_DMG') this.applyDamageHit(p, Math.max(1, Math.round(p.maxHp * (val / 100))) + buff, 'TRUE');
+              else if (tp === 'HAND_NUKE') this.applyDamageHit(p, ((owner?.hand.length || 0) * val) + buff, 'STANDARD');
+              else if (tp === 'VOID_LIBRARY') this.applyDamageHit(p, ((owner?.hand.length || 0) * val) + buff, 'TRUE');
+              else if (tp === 'HIT_DRAW') {
+                this.applyDamageHit(p, val + buff, 'STANDARD');
+                if (owner && owner.alive) this.drawCards(owner, c.effect.draw || 2);
+              } else if (tp === 'DRAIN') {
+                const before = p.hp + p.shield;
+                this.applyDamageHit(p, val + buff, 'STANDARD');
+                const dealt = Math.max(0, before - (p.hp + p.shield));
+                if (owner && owner.alive && dealt > 0) owner.hp = Math.min(owner.maxHp, owner.hp + dealt);
+              } else if (tp === 'SHIELD_BURN') {
+                const burned = p.shield; p.shield = 0;
+                this.applyDamageHit(p, Math.round(burned * (c.effect.value || 1.5)) + buff, 'TRUE');
+              } else if (tp === 'KNOCKBACK' || tp === 'PULL') {
+                this.applyDamageHit(p, val + buff, 'STANDARD');
+                if (p.alive) {
+                  const dx = tp === 'KNOCKBACK' ? Math.sign(p.x - cx) : Math.sign(cx - p.x);
+                  const dy = tp === 'KNOCKBACK' ? Math.sign(p.y - cy) : Math.sign(cy - p.y);
+                  const nx = p.x + dx, ny = p.y + dy;
+                  if ((dx !== 0 || dy !== 0) && nx >= 0 && nx < 5 && ny >= 0 && ny < 5 && !this.players.some(o => o.alive && o.x === nx && o.y === ny)) {
+                    p.x = nx; p.y = ny;
+                  }
+                }
+              }
+            });
+            if (tp === 'SELF_DMG_NUKE' && owner && owner.alive) {
+              this.applyDamageHit(owner, c.effect.selfDmg || 60, 'TRUE');
+              if (!hitIds.includes(owner.id)) hitIds.push(owner.id);
+            }
           }
           this.ui.render?.();
           if (hitIds.length) await this.ui.shakePlayers?.(hitIds);

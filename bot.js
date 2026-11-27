@@ -8,8 +8,9 @@ const VexgridBot = {
       if (!c || c.trigger !== 'ON_TURN_END' || c.durability <= 0) continue;
       const targets = getTargetCells(c.x, c.y, c.pattern, eng.board);
       if (!targets.some(t => t.x === cx && t.y === cy)) continue;
-      if (c.priority === 3) score -= (c.effect.value || 50) * 2.4;
-      else if (c.effect.type === 'HEAL' || c.effect.type === 'SHIELD_HEAL') score += (bot.maxHp - bot.hp) * 1.3;
+      if (c.priority === 3) score -= (c.effect.value || 50) * (c.effect.hits || 1) * 2.2;
+      else if (['HEAL','SHIELD_HEAL'].includes(c.effect.type)) score += (bot.maxHp - bot.hp) * 1.3;
+      else if (['AEGIS','AEGIS_SHIELD'].includes(c.effect.type)) score += 65;
       else if (c.effect.type === 'SHIELD' && bot.shield < bot.maxHp * 0.4) score += c.effect.value * 1.4;
     }
     return score;
@@ -28,36 +29,44 @@ const VexgridBot = {
 
         if (c.priority === 3) {
           enemies.forEach(e => {
-            let effVal = val;
+            let effVal = val * (c.effect.hits || 1);
             if (tp === 'PERCENT_DMG') effVal = e.maxHp * (val / 100);
             else if (tp === 'SHIELD_BURN') effVal = e.shield * val;
-            else if (tp === 'SHATTER' && e.shield > 0) effVal = val * 1.8;
-            else if (tp === 'PIERCE' && e.shield > 0) effVal = val * 1.4;
-            score += effVal * 2.2;
-            if (effVal >= e.hp) score += 55;
+            else if (tp === 'HAND_NUKE' || tp === 'VOID_LIBRARY') effVal = bot.hand.length * val;
+            else if (tp === 'MULTI_HIT' && e.aegis > 0) effVal += e.aegis * 30;
+            score += effVal * 2.1;
+            if (effVal >= e.hp && e.aegis === 0) score += 55;
           });
-          if (hitSelf && !['DRAIN', 'SHIELD_BURN', 'SELF_DMG_NUKE'].includes(tp)) score -= val * 2.8;
+          if (hitSelf && !['DRAIN','SHIELD_BURN','SELF_DMG_NUKE','VOID_LIBRARY','APOCALYPSE'].includes(tp)) score -= val * (c.effect.hits || 1) * 2.8;
           if (tp === 'SELF_DMG_NUKE') score -= (c.effect.selfDmg || 60) * (bot.hp <= 120 ? 5 : 1.5);
           if (c.trigger === 'ON_ADJACENT' && eng.players.some(p => p.alive && p.id !== bot.id && Math.abs(p.x - x) + Math.abs(p.y - y) <= 2)) score += 22;
-        } else if (tp === 'HEAL' || tp === 'SHIELD_HEAL') {
+        } else if (['AEGIS','AEGIS_SHIELD'].includes(tp)) {
+          if (hitSelf) score += 75;
+          score -= enemies.length * 30;
+        } else if (['HEAL','SHIELD_HEAL'].includes(tp)) {
           if (hitSelf) score += (bot.maxHp - bot.hp) * 1.6;
           score -= enemies.length * 20;
         } else if (tp === 'SHIELD') {
           if (hitSelf && bot.shield < bot.maxHp * 0.4) score += val * 1.7;
           score -= enemies.length * 18;
-        } else if (tp === 'DASH' || tp === 'TELEPORT_STEP') {
-          if (x === bot.x && y === bot.y && this.scoreCellSafety(eng, bot, bot.x, bot.y) < -20) score += 45;
-        } else if (tp === 'BUFF_DMG') {
-          targets.forEach(t => { const tc = eng.board[t.y][t.x].card; if (tc && tc.priority === 3) score += 26; });
-        } else if (tp === 'TRIGGER_CELLS') {
+        } else if (['DRAW','DRAW_PLAY','FILL_HAND','MILL_DRAW'].includes(tp)) {
+          score += (eng.maxHand - bot.hand.length) * 14;
+        } else if (['DESTROY_ONE','DESTROY_ALL','EAT_CARDS_HEAL','CLEANSE_SHIELD','SALVAGE_DRAW'].includes(tp)) {
+          const eCards = targets.filter(t => !(t.x===x&&t.y===y) && eng.board[t.y][t.x].card && eng.board[t.y][t.x].card.ownerId !== bot.id).length;
+          score += eCards * 38;
+        } else if (['BUFF_DMG','PRESERVE_ZONE','ETERNAL_CORE','RECHARGE'].includes(tp)) {
+          targets.forEach(t => { const tc = eng.board[t.y][t.x].card; if (tc && tc.priority === 3) score += 32; });
+        } else if (['TRIGGER_CELLS','ECHO_CAST','DOUBLE_ECHO'].includes(tp)) {
           let hits = 0;
           targets.forEach(t => {
             const tc = eng.board[t.y][t.x].card;
-            if (tc && tc.category !== 'activator' && tc.durability > 0) { hits++; score += 28; }
+            if (tc && tc.category !== 'activator' && tc.durability > 0) { hits++; score += 34; }
           });
           if (hits === 0) score -= 60;
+        } else if (['DROP_ON_ENEMY','ROTATE_3x3','SHUFFLE_ZONE','SWAP_MIRROR','MIRROR_BOARD'].includes(tp)) {
+          score += 24;
         }
-        score += Math.random() * 4;
+        score += Math.random() * 5;
         if (!best || score > best.score) best = { idx, x, y, score, card: c };
       }
     }

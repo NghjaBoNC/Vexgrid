@@ -1,15 +1,23 @@
 const CardUI = {
   getTheme(c) {
     const t = c.effect?.type, v = c.effect?.value || 0;
+    if (t === 'AEGIS' || t === 'AEGIS_SHIELD') return { icon: '💎', stat: `+${v} TuyệtĐối`, bg: 'rgba(14,165,233,.25)', accent: '#7dd3fc' };
+    if (t === 'MULTI_HIT') return { icon: '🔱', stat: `${c.effect.hits}×${v}`, bg: 'rgba(244,63,94,.22)', accent: '#fda4af' };
+    if (['ECHO_CAST','PRESERVE_ZONE','ETERNAL_CORE','DOUBLE_ECHO'].includes(t)) return { icon: '♾️', stat: 'BấtTửBền', bg: 'rgba(168,85,247,.24)', accent: '#d8b4fe' };
+    if (t === 'RECHARGE' || t === 'SIPHON_DUR') return { icon: '🔋', stat: `+${v} Bền`, bg: 'rgba(34,197,94,.2)', accent: '#86efac' };
+    if (['DRAW','DRAW_PLAY','FILL_HAND','MILL_DRAW','SALVAGE_DRAW'].includes(t)) return { icon: '🃏', stat: t==='FILL_HAND'?'ĐầyTay':`Rút ${v}`, bg: 'rgba(234,179,8,.22)', accent: '#fde047' };
+    if (['DESTROY_ONE','DESTROY_ALL','EAT_CARDS_HEAL','CLEANSE_SHIELD','DUEL_DESTROY'].includes(t)) return { icon: '💣', stat: 'PháThẻ', bg: 'rgba(239,68,68,.22)', accent: '#fca5a5' };
+    if (['SWAP_MIRROR','SHUFFLE_ZONE','DROP_ON_ENEMY','SWAP_RANDOM_BOARD','ROTATE_3x3','MIRROR_BOARD','WARP_TO_BUFF'].includes(t)) return { icon: '🌀', stat: 'ĐổiVịTrí', bg: 'rgba(99,102,241,.24)', accent: '#a5b4fc' };
     if (t === 'PIERCE') return { icon: '🗡️', stat: `Xuyên ${v}`, bg: 'rgba(244,63,94,.2)', accent: '#fb7185' };
     if (t === 'SHATTER') return { icon: '🔨', stat: `Phá ${v}`, bg: 'rgba(251,146,60,.2)', accent: '#fdba74' };
-    if (t === 'PERCENT_DMG') return { icon: '☣️', stat: `${v}%HP`, bg: 'rgba(220,38,38,.25)', accent: '#f87171' };
+    if (['PERCENT_DMG','APOCALYPSE','VOID_LIBRARY'].includes(t)) return { icon: '☣️', stat: t==='PERCENT_DMG'?`${v}%HP`:`${v} Chuẩn`, bg: 'rgba(220,38,38,.25)', accent: '#f87171' };
     if (t === 'DRAIN') return { icon: '🧛', stat: `Hút ${v}`, bg: 'rgba(190,18,60,.22)', accent: '#fda4af' };
-    if (t === 'SHIELD_BURN') return { icon: '💢', stat: `Đốt Giáp`, bg: 'rgba(234,88,12,.24)', accent: '#fb923c' };
+    if (t === 'SHIELD_BURN') return { icon: '💢', stat: 'ĐốtGiáp', bg: 'rgba(234,88,12,.24)', accent: '#fb923c' };
     if (t === 'KNOCKBACK') return { icon: '💨', stat: `Đẩy ${v}`, bg: 'rgba(239,68,68,.18)', accent: '#f87171' };
     if (t === 'PULL') return { icon: '🧲', stat: `Kéo ${v}`, bg: 'rgba(139,92,246,.2)', accent: '#a78bfa' };
     if (t === 'SELF_DMG_NUKE') return { icon: '☢️', stat: `${v} Nổ`, bg: 'rgba(239,68,68,.28)', accent: '#fca5a5' };
-    if (t === 'DAMAGE') return { icon: '⚔️', stat: `${v}`, bg: 'rgba(239,68,68,.16)', accent: '#f87171' };
+    if (t === 'DAMAGE' || t === 'HIT_DRAW' || t === 'CRUSH_COL' || t === 'MIRROR_STRIKE' || t === 'CONSUME_BLAST') return { icon: '⚔️', stat: `${v}`, bg: 'rgba(239,68,68,.16)', accent: '#f87171' };
+    if (t === 'HAND_NUKE') return { icon: '🔮', stat: `${v}×Tay`, bg: 'rgba(168,85,247,.22)', accent: '#e879f9' };
     if (t === 'SHIELD') return { icon: '🛡️', stat: `+${v}`, bg: 'rgba(56,189,248,.16)', accent: '#38bdf8' };
     if (t === 'HEAL') return { icon: '💚', stat: `+${v}`, bg: 'rgba(16,185,129,.16)', accent: '#34d399' };
     if (t === 'SHIELD_HEAL') return { icon: '🔰', stat: `+${v}`, bg: 'rgba(45,212,191,.2)', accent: '#2dd4bf' };
