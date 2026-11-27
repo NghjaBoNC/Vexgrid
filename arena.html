@@ -32,10 +32,12 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
 .hit{animation:shake .35s}
 .desc{min-height:38px;padding:6px 12px;font-size:12px;color:#cbd5e1;background:#13151e;border-top:1px solid #2a2d3d;display:flex;align-items:center}
 .dock{background:#181a24;border-top:1px solid #2a2d3d;padding:8px 10px 12px}
-.hand{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.hand{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;min-height:110px}
 .h-card{flex:0 0 92px;height:110px;background:#1e2130;border:2px solid #fff;border-radius:8px;padding:6px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
 .h-card.sel{transform:translateY(-6px)}
+.h-card.bot-back{border-color:#475569;background:#161822;align-items:center;justify-content:center;color:#64748b;cursor:default}
 .btn{background:#eab308;color:#0f172a;border:none;border-radius:6px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:50}
 .modal.show{display:flex}
 .m-box{background:#181a24;border:1px solid #2a2d3d;border-radius:12px;padding:20px;width:84%;max-width:300px;text-align:center}
@@ -63,14 +65,17 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
     </div>
   </div>
 </div>
-<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button></div></div>
+<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html'">Sảnh</button></div></div>
 <script src="cards.js"></script><script src="engine.js"></script><script src="bot.js"></script>
 <script>
-const pCount = parseInt(new URLSearchParams(location.search).get('players')) || 4;
+const qs = new URLSearchParams(location.search);
+const pCount = parseInt(qs.get('players')) || 2;
+const botCount = parseInt(qs.get('bots')) || 0;
 let selIdx = null, anchor = null, actSet = new Set(), srcSet = new Set(), hitSet = new Set();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const eng = new VexgridEngine(pCount, {
   render: () => drawAll(),
+  onBotStatus: msg => { desc.textContent = msg; },
   highlightActiveZone: async (cs, srcs = []) => {
     actSet = new Set(cs.map(c=>`${c.x},${c.y}`));
     srcSet = new Set(srcs.map(s=>`${s.x},${s.y}`));
@@ -83,14 +88,15 @@ const eng = new VexgridEngine(pCount, {
     mSub.textContent = type==='WIN' ? 'Người sống sót cuối cùng.' : `Đồng quy vu tận: ${winners.map(w=>w.name).join(', ')}`;
     modal.classList.add('show');
   }
-});
+}, botCount);
+
 function drawPlayers() {
   pGrid.innerHTML = eng.players.map(p => `<div class="p-box ${p.id===eng.currentPlayer.id?'act':''} ${!p.alive?'dead':''}">
-    <div class="p-row"><span style="color:${p.color}">${p.symbol} ${p.name}</span><span>${p.hp}HP ${p.shield?`<small style="color:#38bdf8">+${p.shield}🛡</small>`:''}</span></div>
+    <div class="p-row"><span style="color:${p.color}">${p.symbol} ${p.name}${p.isBot?' 🤖':''}</span><span>${p.hp}HP ${p.shield?`<small style="color:#38bdf8">+${p.shield}🛡</small>`:''}</span></div>
     <div class="hp-bg"><div class="hp-ghost" style="width:${p.hp}%"></div><div class="hp-bar" style="width:${p.hp}%"></div></div></div>`).join('');
 }
 function drawBoard() {
-  const pre = (selIdx!==null && anchor && eng.currentPlayer.hand[selIdx]) ? getTargetCells(anchor.x, anchor.y, eng.currentPlayer.hand[selIdx].pattern, eng.board) : [];
+  const pre = (!eng.isBusy && selIdx!==null && anchor && eng.currentPlayer.hand[selIdx]) ? getTargetCells(anchor.x, anchor.y, eng.currentPlayer.hand[selIdx].pattern, eng.board) : [];
   board.innerHTML = '';
   for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
     const el = document.createElement('div'); el.className = 'cell';
@@ -108,19 +114,37 @@ function drawBoard() {
 }
 function drawHand() {
   const p = eng.currentPlayer;
-  tLbl.textContent = `Vòng ${eng.round}.${eng.turnIndex+1} (${p.name})`; qLbl.textContent = `Đặt: ${eng.cardsPlayedThisTurn}/2`;
+  tLbl.textContent = `Vòng ${eng.round}.${eng.turnIndex+1} (${p.name})`;
+  qLbl.textContent = `Đặt: ${eng.cardsPlayedThisTurn}/2`;
+  endBtn.disabled = eng.isBusy;
+  if (p.isBot) {
+    hand.innerHTML = p.hand.map(() => `<div class="h-card bot-back"><b>❖</b><small style="font-size:10px;margin-top:4px">Bài Bot</small></div>`).join('');
+    return;
+  }
   hand.innerHTML = p.hand.map((c, i) => `<div class="h-card ${selIdx===i?'sel':''}" style="border-color:${RARITY_META[c.rarity].color}" onclick="pick(${i})">
     <b style="font-size:11px;color:${RARITY_META[c.rarity].color}">${c.name}</b>
     <small style="font-size:10px;color:#94a3b8">${RARITY_META[c.rarity].label} • ⚡${c.durability}<br>Tầng ${c.priority}</small></div>`).join('');
 }
-function pick(i) { selIdx = i; anchor = null; desc.textContent = `[${eng.currentPlayer.hand[i].name}] ${eng.currentPlayer.hand[i].desc}`; drawBoard(); drawHand(); }
-async function tapCell(x, y) {
-  const ex = eng.board[y][x].card; if (ex) desc.textContent = `[Trên sân - ${ex.name}] ${ex.desc}`;
-  if (selIdx === null || !eng.canPlaceCard(x, y)) return;
-  if (!anchor || anchor.x !== x || anchor.y !== y) { anchor = {x, y}; desc.textContent = 'Chạm lại ô này để XÁC NHẬN đặt.'; drawBoard(); return; }
-  const i = selIdx; selIdx = null; anchor = null; await eng.placeCard(i, x, y);
+function pick(i) {
+  if (eng.isBusy) return;
+  selIdx = i; anchor = null;
+  desc.textContent = `[${eng.currentPlayer.hand[i].name}] ${eng.currentPlayer.hand[i].desc}`;
+  drawBoard(); drawHand();
 }
-endBtn.onclick = () => { selIdx = null; anchor = null; eng.endTurn(); };
+async function tapCell(x, y) {
+  const ex = eng.board[y][x].card;
+  if (ex) desc.textContent = `[Trên sân - ${ex.name}] ${ex.desc}`;
+  if (eng.isBusy || selIdx === null || !eng.canPlaceCard(x, y)) return;
+  if (!anchor || anchor.x !== x || anchor.y !== y) {
+    anchor = {x, y}; desc.textContent = 'Chạm lại ô này để XÁC NHẬN đặt.'; drawBoard(); return;
+  }
+  const i = selIdx; selIdx = null; anchor = null;
+  await eng.placeCard(i, x, y);
+}
+endBtn.onclick = () => {
+  if (eng.isBusy) return;
+  selIdx = null; anchor = null; eng.endTurn();
+};
 function drawAll() { drawPlayers(); drawBoard(); drawHand(); }
 drawAll();
 </script>

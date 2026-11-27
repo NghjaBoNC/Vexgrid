@@ -6,10 +6,13 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;padding:20px;text-align:center}
-.card{background:#181a24;border:1px solid #2a2d3d;border-radius:14px;padding:24px;width:100%;max-width:340px}
+.card{background:#181a24;border:1px solid #2a2d3d;border-radius:14px;padding:24px;width:100%;max-width:350px}
 h1{font-size:24px;margin-bottom:6px;letter-spacing:1px}
-p{font-size:13px;color:#94a3b8;margin-bottom:20px;line-height:1.4}
-.btn{display:block;width:100%;padding:12px;margin-bottom:10px;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
+p{font-size:13px;color:#94a3b8;margin-bottom:18px;line-height:1.4}
+.sec{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#64748b;margin:14px 0 8px;text-align:left}
+.btn{display:block;width:100%;padding:12px;margin-bottom:8px;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
+.b1{background:#10b981;color:#052e16}
+.b3{background:#a855f7;color:#fff}
 .p2{background:#3b82f6;color:#fff}
 .p4{background:#eab308;color:#0f172a}
 </style>
@@ -18,8 +21,12 @@ p{font-size:13px;color:#94a3b8;margin-bottom:20px;line-height:1.4}
 <div class="card">
   <h1>❖ VEXGRID</h1>
   <p>Đấu trường thẻ bài lưới 5×5.<br>Chạm 1 lần xem vùng ảnh hưởng, chạm 2 lần xác nhận đặt.</p>
-  <a class="btn p2" href="arena.html?players=2">⚔️ Chế độ 2 Người (5×5)</a>
-  <a class="btn p4" href="arena.html?players=4">🔥 Chế độ 4 Người (5×5)</a>
+  <div class="sec">Đấu với Bot AI (Alpha)</div>
+  <a class="btn b1" href="arena.html?players=2&bots=1">🤖 Solo 1 vs 1 Bot</a>
+  <a class="btn b3" href="arena.html?players=4&bots=3">🤖 Hỗn chiến 1 vs 3 Bot</a>
+  <div class="sec">Chơi chung máy (Pass & Play)</div>
+  <a class="btn p2" href="arena.html?players=2">⚔️ 2 Người (5×5)</a>
+  <a class="btn p4" href="arena.html?players=4">🔥 4 Người (5×5)</a>
 </div>
 </body>
 </html>
