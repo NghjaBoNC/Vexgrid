@@ -88,24 +88,32 @@ class VexgridEngine {
   async endTurn() {
     if (this.isResolving || this.gameOver) return;
     this.isResolving = true;
-    const list = [];
-    for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
-      const c = this.board[y][x].card;
-      if (c && c.trigger === 'ON_TURN_END' && c.durability > 0) list.push(c);
+    this.cardsPlayedThisTurn = 0;
+
+    let nextIdx = this.turnIndex + 1;
+    while (nextIdx < this.playerCount && !this.players[nextIdx].alive) nextIdx++;
+
+    if (nextIdx >= this.playerCount) {
+      const list = [];
+      for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
+        const c = this.board[y][x].card;
+        if (c && c.trigger === 'ON_TURN_END' && c.durability > 0) list.push(c);
+      }
+      if (list.length) {
+        this.ui.onBotStatus?.('⚡ Hết vòng — Kích hoạt toàn bộ thẻ trên sân!');
+        await this.resolveBatch(list, 1);
+      }
+      if (!this.gameOver) {
+        this.round++;
+        this.players.forEach(p => { if (p.alive) this.drawCards(p, 1); });
+        let firstAlive = 0;
+        while (firstAlive < this.playerCount && !this.players[firstAlive].alive) firstAlive++;
+        this.turnIndex = firstAlive;
+      }
+    } else {
+      this.turnIndex = nextIdx;
     }
-    if (list.length) await this.resolveBatch(list, 1);
-    if (!this.gameOver) {
-      this.cardsPlayedThisTurn = 0;
-      let loop = 0;
-      do {
-        this.turnIndex++;
-        if (this.turnIndex >= this.playerCount) {
-          this.turnIndex = 0; this.round++;
-          this.players.forEach(p => { if (p.alive) this.drawCards(p, 1); });
-        }
-        loop++;
-      } while (!this.players[this.turnIndex].alive && loop <= this.playerCount);
-    }
+
     this.isResolving = false;
     this.ui.render?.();
     if (!this.gameOver && this.currentPlayer.isBot && typeof VexgridBot !== 'undefined') {
