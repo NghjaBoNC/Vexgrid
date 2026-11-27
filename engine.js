@@ -71,7 +71,7 @@ class VexgridEngine {
     }
   }
   get maxCardsPerTurn() { return this.baseMaxCardsPerTurn + this.bonusPlayThisRound; }
-rollCard() {
+  rollCard() {
     const w = c => RARITY_META[c.rarity].weight * (['DASH','TELEPORT_STEP'].includes(c.effect?.type) ? 0.35 : 1);
     const total = CARD_REGISTRY.reduce((s, c) => s + w(c), 0);
     let r = Math.random() * total;
@@ -95,10 +95,25 @@ rollCard() {
     if (!this.getValidMoves(p).some(m => m.x === x && m.y === y)) return false;
     p.x = x; p.y = y; p.movesLeft--;
     this.ui.render?.();
+    this.checkAutoEndTurn();
     return true;
   }
   canPlaceCard(x, y) {
     return !this.isResolving && !this.gameOver && this.cardsPlayedThisTurn < this.maxCardsPerTurn && !this.board[y][x].card;
+  }
+  checkAutoEndTurn() {
+    const p = this.currentPlayer;
+    if (this.gameOver || this.isResolving || this.isBotActing || !p || p.isBot) return;
+    const outOfCards = this.cardsPlayedThisTurn >= this.maxCardsPerTurn;
+    const outOfMoves = (p.movesLeft || 0) <= 0 || this.getValidMoves(p).length === 0;
+    if (outOfCards && outOfMoves) {
+      this.ui.onBotStatus?.('⏭ Hết lượt đặt thẻ — Tự động qua lượt...');
+      setTimeout(() => {
+        if (!this.gameOver && !this.isResolving && !this.isBotActing && this.currentPlayer?.id === p.id) {
+          this.endTurn();
+        }
+      }, 450);
+    }
   }
   async placeCard(idx, x, y) {
     const p = this.currentPlayer;
@@ -120,6 +135,7 @@ rollCard() {
     if (trig.length) await this.resolveBatch(trig, 1);
     this.isResolving = false;
     this.ui.render?.();
+    this.checkAutoEndTurn();
     return true;
   }
   async endTurn() {
@@ -144,6 +160,16 @@ rollCard() {
       if (!this.gameOver && typeof VexgridEvents !== 'undefined') {
         await VexgridEvents.triggerRoundEnd(this);
         this.checkEnd(aliveBefore);
+      }
+      // Sự kiện chỉ kéo dài 1 vòng (khi tất cả người chơi đều đã qua lượt thì biến mất)
+      this.bonusPlayThisRound = 0;
+      this.overclockMult = 1;
+      this.activeEvent = null;
+      this.hazardCells = [];
+      this.riftCells = [];
+      if (typeof VexgridEvents !== 'undefined') {
+        if ('current' in VexgridEvents) VexgridEvents.current = null;
+        if ('roundsLeft' in VexgridEvents) VexgridEvents.roundsLeft = 0;
       }
       if (!this.gameOver) {
         this.round++;
