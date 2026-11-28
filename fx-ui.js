@@ -1,32 +1,52 @@
 (() => {
   const style = document.createElement('style');
   style.textContent = `
-    body{background:radial-gradient(circle at 50% 18%,#182238 0%,#0b0e17 58%,#07090f 100%)!important;color:#f1f5f9}
+    body{background:radial-gradient(circle at 50% 18%,#182238 0%,#0b0e17 58%,#07090f 100%)!important;color:#f1f5f9;margin:0}
     body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(56,189,248,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.035) 1px,transparent 1px);background-size:26px 26px;pointer-events:none;z-index:0}
     #vxFxCanvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:85}
 
+    /* PC Responsive Frame */
+    @media (min-width: 768px) {
+      body{display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px 0}
+      body > *:not(#vxFxCanvas):not(.vx-log-drawer):not(script):not(style){width:100%;max-width:540px!important;box-sizing:border-box}
+      .top-bar,.topbar,header{border-radius:14px 14px 0 0;border-left:1px solid rgba(56,189,248,.25);border-right:1px solid rgba(56,189,248,.25)}
+      #hand,.hand,.hand-wrap,.cards-row{scrollbar-width:thin;scrollbar-color:#334155 transparent}
+    }
+
     /* Cyber-Tactical Arena Polish */
-    .top-bar,.topbar,header{background:rgba(13,18,30,.88)!important;backdrop-filter:blur(10px);border-bottom:1px solid rgba(56,189,248,.25)!important;box-shadow:0 4px 20px rgba(0,0,0,.45)}
+    .top-bar,.topbar,header{background:rgba(13,18,30,.9)!important;backdrop-filter:blur(10px);border-bottom:1px solid rgba(56,189,248,.25)!important;box-shadow:0 4px 20px rgba(0,0,0,.45)}
     button{transition:transform .12s ease,box-shadow .15s ease,filter .15s ease}
     button:active{transform:scale(.95)}
 
-    /* 5x5 Board Frame & Cells */
+    /* 5x5 Board Frame & Cells (safe for preview highlights) */
     .board,#board{background:linear-gradient(160deg,rgba(15,23,42,.92),rgba(9,13,24,.96))!important;border:1.5px solid rgba(56,189,248,.32)!important;border-radius:14px!important;padding:6px!important;box-shadow:0 0 28px rgba(56,189,248,.12),inset 0 0 18px rgba(0,0,0,.75)!important}
-    .cell[class="cell"]:not([style*="background"]){background:linear-gradient(180deg,#171d2e,#111624);border:1px solid rgba(148,163,184,.18);border-radius:9px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;transition:border-color .15s,box-shadow .15s,transform .12s}
+    .cell[class="cell"]:not([style*="background"]){background:linear-gradient(180deg,#171d2e,#111624);border:1px solid rgba(148,163,184,.18)}
     .cell[class="cell"]:hover{border-color:rgba(56,189,248,.55)}
+    .cell{border-radius:9px!important;transition:border-color .15s,box-shadow .15s,transform .12s}
 
     /* Board & Hand Cards */
     .b-card{background:linear-gradient(165deg,#1e263b,#121726)!important;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)!important;border-radius:8px!important}
     .b-card.sp-board{background:linear-gradient(165deg,#2d1c3e,#171326)!important}
-    .h-card{background:linear-gradient(175deg,#1e2538,#121622)!important;box-shadow:0 4px 12px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)!important;border-radius:11px!important}
+    .h-card{background:linear-gradient(175deg,#1e2538,#121622)!important;box-shadow:0 4px 12px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)!important;border-radius:11px!important;transition:transform .16s ease,box-shadow .16s ease}
     .h-card.is-sp{background:linear-gradient(175deg,#2c1b3d,#151224)!important}
     .h-card.sel{transform:translateY(-7px) scale(1.03)!important;box-shadow:0 8px 22px rgba(56,189,248,.35),0 0 0 2px #38bdf8!important}
 
-    /* Player HUD Plates */
-    .p-card,.player-card{background:linear-gradient(180deg,rgba(23,30,48,.92),rgba(14,19,32,.96))!important;border:1px solid rgba(148,163,184,.22)!important;border-radius:11px!important;box-shadow:0 4px 14px rgba(0,0,0,.45)!important}
+    /* Player HP Spotlight States */
+    .vx-hp-plate{position:relative;border-radius:11px!important;transition:opacity .25s ease,filter .25s ease,transform .25s ease,box-shadow .25s ease,border-color .25s ease!important}
+    .vx-hp-active{opacity:1!important;filter:brightness(1.08)!important;transform:translateY(-2px);border:1.5px solid var(--vx-pcolor,#38bdf8)!important;box-shadow:0 0 16px rgba(56,189,248,.32),inset 0 1px 0 rgba(255,255,255,.18)!important;background:linear-gradient(180deg,rgba(26,36,58,.96),rgba(15,21,36,.98))!important}
+    .vx-hp-dim{opacity:.44!important;filter:brightness(.62) grayscale(.35)!important;transform:scale(.985);border:1px solid rgba(100,116,139,.2)!important;background:rgba(12,16,26,.85)!important}
+    .vx-hp-all-lit{opacity:1!important;filter:brightness(1.12)!important;border:1.5px solid #f59e0b!important;box-shadow:0 0 18px rgba(245,158,11,.35)!important;background:linear-gradient(180deg,rgba(38,28,24,.95),rgba(18,16,26,.98))!important}
+    .vx-hp-dead{opacity:.28!important;filter:grayscale(1) brightness(.5)!important;border:1px dashed #475569!important}
+    .vx-p-sub{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:800;color:#94a3b8;margin-top:4px;padding-top:3px;border-top:1px solid rgba(148,163,184,.14)}
+
+    /* Hand Dimming When Not Your Turn */
+    .vx-hand-wrap{position:relative;transition:opacity .22s ease,filter .22s ease}
+    .vx-hand-wrap.vx-hand-dim{opacity:.44!important;filter:brightness(.65) grayscale(.4)!important;pointer-events:none!important}
+    .vx-hand-banner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(11,15,26,.92);border:1px solid rgba(56,189,248,.45);color:#e2e8f0;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:900;white-space:nowrap;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.8);pointer-events:none;display:none}
+    .vx-hand-wrap.vx-hand-dim .vx-hand-banner{display:block}
 
     /* Non-overlapping Tactical Command Bar */
-    .vx-cmd-bar{position:relative;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;max-width:520px;margin:4px auto;padding:5px 10px;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.22);border-radius:10px;backdrop-filter:blur(8px)}
+    .vx-cmd-bar{position:relative;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;max-width:520px;margin:4px auto;padding:5px 10px;background:rgba(15,23,42,.85);border:1px solid rgba(56,189,248,.22);border-radius:10px;backdrop-filter:blur(8px)}
     .vx-status-inline{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11px;color:#94a3b8;min-height:20px;flex:1;overflow:hidden}
     .vx-st-pill{background:rgba(30,41,59,.92);border:1px solid #475569;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:800;color:#f8fafc;white-space:nowrap}
     .vx-tools-inline{display:flex;align-items:center;gap:5px;flex-shrink:0}
@@ -35,7 +55,7 @@
     .vx-badge-dot.show{display:inline-block}
 
     /* Battle Log Drawer */
-    .vx-log-drawer{position:fixed;bottom:178px;right:10px;width:min(320px,92vw);max-height:42vh;background:rgba(11,15,26,.96);border:1px solid rgba(56,189,248,.4);border-radius:12px;padding:10px;z-index:92;display:none;flex-direction:column;box-shadow:0 12px 32px rgba(0,0,0,.85);backdrop-filter:blur(10px)}
+    .vx-log-drawer{position:fixed;bottom:186px;right:10px;width:min(320px,92vw);max-height:42vh;background:rgba(11,15,26,.96);border:1px solid rgba(56,189,248,.4);border-radius:12px;padding:10px;z-index:92;display:none;flex-direction:column;box-shadow:0 12px 32px rgba(0,0,0,.85);backdrop-filter:blur(10px)}
     .vx-log-drawer.open{display:flex}
     .vx-log-list{overflow-y:auto;font-size:11.5px;line-height:1.45;color:#cbd5e1;display:flex;flex-direction:column;gap:4px;margin-top:6px}
     .vx-log-item{background:#161d30;padding:5px 8px;border-radius:6px;border-left:3px solid #38bdf8}
@@ -123,7 +143,7 @@
     requestAnimationFrame(loopFx);
   })();
 
-  // Dock Command Bar cleanly above hand tray (never overlaps top bar Qua lượt)
+  // Command Bar & Log Drawer
   const logs = []; let unread = 0;
   const cmdBar = document.createElement('div');
   cmdBar.className = 'vx-cmd-bar';
@@ -171,6 +191,68 @@
     }
   }
 
+  function updateHpSpotlightAndHand(eng) {
+    if (!eng || !eng.players) return;
+
+    // 1. Locate player HP plates
+    let plates = [...document.querySelectorAll('#players > div, .players > div, .p-card, .player-card')];
+    if (plates.length !== eng.players.length) {
+      const container = [...document.querySelectorAll('div')].find(d =>
+        d.children.length === eng.players.length &&
+        [...d.children].every(ch => ch.textContent.includes('HP'))
+      );
+      if (container) plates = [...container.children];
+    }
+
+    plates.forEach((box, idx) => {
+      const p = eng.players[idx];
+      if (!p) return;
+      box.classList.add('vx-hp-plate');
+      box.style.setProperty('--vx-pcolor', p.color || '#38bdf8');
+      box.classList.remove('vx-hp-active', 'vx-hp-dim', 'vx-hp-all-lit', 'vx-hp-dead');
+
+      if (!p.alive) {
+        box.classList.add('vx-hp-dead');
+      } else if (eng.isRoundEndResolving) {
+        box.classList.add('vx-hp-all-lit');
+      } else if (p.id === eng.currentPlayer?.id) {
+        box.classList.add('vx-hp-active');
+      } else {
+        box.classList.add('vx-hp-dim');
+      }
+
+      let sub = box.querySelector('.vx-p-sub');
+      if (!sub) {
+        sub = document.createElement('div');
+        sub.className = 'vx-p-sub';
+        box.appendChild(sub);
+      }
+      const pityTxt = !p.isBot && (p.pityCounter || 0) >= 3 ? ' • 🎯Sắp nổ công' : '';
+      sub.innerHTML = `<span>🃏 ${p.hand.length} lá${pityTxt}</span><span>🛡 ${p.shield}${p.aegis > 0 ? ` • 💎${p.aegis}` : ''}</span>`;
+    });
+
+    // 2. Dim hand tray when waiting for opponent or resolving
+    const hBox = document.getElementById('hand') || document.querySelector('.hand,.hand-wrap,.cards-row');
+    if (hBox) {
+      hBox.classList.add('vx-hand-wrap');
+      let banner = hBox.querySelector('.vx-hand-banner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.className = 'vx-hand-banner';
+        hBox.appendChild(banner);
+      }
+      const locked = !eng.gameOver && (eng.isResolving || eng.isBotActing || eng.currentPlayer?.isBot);
+      if (locked) {
+        hBox.classList.add('vx-hand-dim');
+        banner.textContent = eng.isRoundEndResolving
+          ? '⚡ Đang kích hoạt tổng lực cuối vòng...'
+          : (eng.currentPlayer?.isBot ? `🤖 Chưa tới lượt bạn — ${eng.currentPlayer.name} đang đánh...` : '⏳ Đang xử lý hiệu ứng...');
+      } else {
+        hBox.classList.remove('vx-hand-dim');
+      }
+    }
+  }
+
   function decorateBoardAndStatus(eng) {
     if (!eng || !eng.board) return;
     const boardEl = getBoardEl();
@@ -202,7 +284,12 @@
       if (st.length) pills.push(`<span class="vx-st-pill" style="border-color:${p.color}">${p.symbol}${p.name}: ${st.join(' ')}</span>`);
     });
     const stEl = document.getElementById('vxStatusInline');
-    if (stEl) stEl.innerHTML = pills.length ? pills.join('') : `<span>⚡ Vòng ${eng.round} • Sẵn sàng</span>`;
+    if (stEl) {
+      const cur = eng.currentPlayer;
+      const pityInfo = cur && !cur.isBot ? ` • 🎯Pity ${cur.pityCounter || 0}/3` : '';
+      stEl.innerHTML = pills.length ? pills.join('') : `<span>⚡ Vòng ${eng.round}${pityInfo}</span>`;
+    }
+    updateHpSpotlightAndHand(eng);
   }
 
   if (typeof VexgridEngine !== 'undefined') {

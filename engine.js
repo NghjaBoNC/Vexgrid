@@ -765,3 +765,90 @@ function applyNewCardLogic(eng, c, cx, cy, targets, owner, val, buff, mult) {
   }
   return false;
 }
+
+// === PACK FILTER, ATTACK PITY INSURANCE & ROUND-END SPOTLIGHT ===
+const VEX_PACK_DEFS = [
+  { key: 'CORE', label: '⚔️ Cơ bản', test: c => !/^(ag|mh|ec|dr|ds|sw|ter|alc|trk|omg)_/.test(c.id) },
+  { key: 'ASSAULT', label: '⚡ Xung Kích', test: c => /^(ag|mh|ec|dr)_/.test(c.id) },
+  { key: 'CHAOS', label: '🌀 Hỗn Loạn', test: c => /^(ds|sw)_/.test(c.id) },
+  { key: 'TERRAIN', label: '🌋 Địa Hình', test: c => /^ter_/.test(c.id) },
+  { key: 'ALCHEMY', label: '🧪 Độc Dược', test: c => /^alc_/.test(c.id) },
+  { key: 'TRICKSTER', label: '🎭 Ảo Thuật', test: c => /^trk_/.test(c.id) },
+  { key: 'OMEGA', label: '🌌 Omega', test: c => /^omg_/.test(c.id) }
+];
+
+function getEnabledPackKeys() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('vx_enabled_packs') || 'null');
+    if (Array.isArray(raw) && raw.length > 0) return raw;
+  } catch (e) {}
+  return VEX_PACK_DEFS.map(p => p.key);
+}
+
+function getActiveCardPool() {
+  const keys = new Set(getEnabledPackKeys());
+  const activeTests = VEX_PACK_DEFS.filter(p => keys.has(p.key)).map(p => p.test);
+  if (!activeTests.length) return CARD_REGISTRY;
+  const filtered = CARD_REGISTRY.filter(c => activeTests.some(fn => fn(c)));
+  return filtered.length ? filtered : CARD_REGISTRY;
+}
+
+function isDirectDamageCard(c) {
+  const dmgTypes = new Set([
+    'DAMAGE','PIERCE','SHATTER','PERCENT_DMG','DRAIN','SHIELD_BURN','KNOCKBACK','PULL','PULL_TERRAIN',
+    'MULTI_HIT','SELF_DMG_NUKE','HAND_NUKE','VOID_LIBRARY','CRUSH_COL','MIRROR_STRIKE','APOCALYPSE',
+    'CONSUME_BLAST','HIT_DRAW','EXECUTE','EXECUTE_ALL','VIPER_FANG','NEEDLE_STORM','ORBITAL_HIGH_HP',
+    'URANIUM_BLAST','CURSED_STATUE','SINGULARITY','EMP_STORM','INFINITY_BLADE','VEX_APOCALYPSE',
+    'ENEMY_HAND_NUKE','NIGHTMARE_HAND','DETONATE_TERRAIN','TERRAIN_NUKE','DECOY_BLAST',
+    'POISON','BURN','DETONATE_DOT','PLAGUE_SPREAD','VENOM_SNARE','LEECH_POISON'
+  ]);
+  return dmgTypes.has(c?.effect?.type);
+}
+
+if (typeof VexgridEngine !== 'undefined') {
+  VexgridEngine.prototype.rollCard = function(forceDamage = false) {
+    let pool = getActiveCardPool();
+    if (forceDamage) {
+      const dmgPool = pool.filter(isDirectDamageCard);
+      if (dmgPool.length > 0) pool = dmgPool;
+    }
+    const w = c => (RARITY_META[c.rarity]?.weight || 10) * (['DASH','TELEPORT_STEP'].includes(c.effect?.type) ? 0.35 : 1);
+    const total = pool.reduce((s, c) => s + w(c), 0);
+    let r = Math.random() * total;
+    for (const c of pool) {
+      r -= w(c);
+      if (r <= 0) return { ...c, uid: Math.random().toString(36).slice(2, 9) };
+    }
+    return { ...pool[0], uid: Math.random().toString(36).slice(2, 9) };
+  };
+
+  VexgridEngine.prototype.drawCards = function(p, n) {
+    if (!p) return;
+    if (typeof p.pityCounter !== 'number') p.pityCounter = 0;
+    for (let i = 0; i < n; i++) {
+      if (p.hand.length >= this.maxHand) break;
+      const forceDmg = p.pityCounter >= 3;
+      const card = this.rollCard(forceDmg);
+      p.hand.push(card);
+      if (isDirectDamageCard(card)) p.pityCounter = 0;
+      else p.pityCounter++;
+    }
+  };
+
+  const _origEndTurn = VexgridEngine.prototype.endTurn;
+  VexgridEngine.prototype.endTurn = async function() {
+    let nextIdx = this.turnIndex + 1;
+    while (nextIdx < this.playerCount && !this.players[nextIdx]?.alive) nextIdx++;
+    const willResolveRoundEnd = nextIdx >= this.playerCount;
+    if (willResolveRoundEnd) {
+      this.isRoundEndResolving = true;
+      this.ui.render?.();
+    }
+    try {
+      return await _origEndTurn.apply(this, arguments);
+    } finally {
+      this.isRoundEndResolving = false;
+      this.ui.render?.();
+    }
+  };
+}
