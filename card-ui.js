@@ -197,3 +197,15 @@ const CardUI = {
     </div>`;
   }
 };
+
+CardUI.isSynergyReady = function(c) {
+  const list = (typeof eng !== 'undefined' && window.VexSynergyRules?.getReadyCombos) ? window.VexSynergyRules.getReadyCombos(eng, c) : [];
+  c._synBadge = list.length ? list[0].badge + (list.length > 1 ? ` +${list.length - 1}` : '') : '';
+  return list.length > 0;
+};
+const _origRHC = CardUI.renderHandCard.bind(CardUI);
+CardUI.renderHandCard = function(c, idx, isSel) {
+  let html = _origRHC(c, idx, isSel);
+  if (c._synBadge) html = html.replace('⚗️COMBO', c._synBadge);
+  return html;
+};
