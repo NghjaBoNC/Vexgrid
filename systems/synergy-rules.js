@@ -219,7 +219,8 @@ window.VexSynergyRules.getReadyCombos = function(eng, card) {
     const out = [];
     for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
       const t = eng.board[y][x]?.terrain;
-      if (t && types.includes(t.type)) out.push({ x, y, turns: t.turns || 0 });
+      const tp = String(typeof t === "string" ? t : (t?.type || t?.terrain || t?.id || "")).toUpperCase();
+      if (tp && types.some(k => tp.includes(k))) out.push({ x, y, turns: (typeof t === "object" ? t.turns : 2) || 2 });
     }
     return out;
   };
@@ -322,7 +323,8 @@ window.VexSynergyRules.getReadyCombos = function(eng, card) {
     const out = [];
     for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
       const t = eng.board[y][x]?.terrain;
-      if (t && types.includes(t.type)) out.push({ x, y, turns: t.turns || 0 });
+      const tp = String(typeof t === "string" ? t : (t?.type || t?.terrain || t?.id || "")).toUpperCase();
+      if (tp && types.some(k => tp.includes(k))) out.push({ x, y, turns: (typeof t === "object" ? t.turns : 2) || 2 });
     }
     return out;
   };
