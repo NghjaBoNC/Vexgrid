@@ -197,7 +197,7 @@
           const bc = cellEl.querySelector('.b-card');
           if (bc) bc.classList.add('vx-new');
           const fx = pickCardFxStyle(cd);
-          spawnRichFx(x, y, fx.style, fx.color);
+          spawnRichFx(x, y, fx.style, fx.color); window.VexSfx?.play(fx.style);
         }
       }
       const t = eng.board[y][x]?.terrain;
@@ -426,7 +426,7 @@
         else if (/🛡|💎|Chặn/.test(tStr)) fStyle = 'SQUARE_PULSE';
         else if (/🔥|💥|Nổ/.test(tStr)) fStyle = 'FIRE_NOVA';
         else if (/🌪️|🌀|Đảo|Đẩy/.test(tStr)) fStyle = 'VORTEX_SPIRAL';
-        spawnRichFx(x, y, fStyle, color);
+        spawnRichFx(x, y, fStyle, color); window.VexSfx?.play(fStyle);
         if (/[-−]\d{2,}|🔥|⚡|💥/.test(tStr)) {
           triggerScreenShake();
           flashVignette('hit');
@@ -452,7 +452,7 @@
       const ok = await _origPlaceFx.apply(this, arguments);
       if (ok && cardObj && cardObj.durability === 1) {
         const fx = pickCardFxStyle(cardObj);
-        spawnRichFx(x, y, fx.style, fx.color);
+        spawnRichFx(x, y, fx.style, fx.color); window.VexSfx?.play(fx.style);
       }
       return ok;
     };
