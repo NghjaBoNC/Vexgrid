@@ -1,6 +1,7 @@
 (() => {
   const APP_VERSION = 'Beta - 1.27';
   const isDex = location.pathname.includes('dex.html');
+  const ready = fn => (document.body ? fn() : document.addEventListener('DOMContentLoaded', fn));
 
   const style = document.createElement('style');
   style.textContent = `
@@ -8,7 +9,7 @@
     body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(56,189,248,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.035) 1px,transparent 1px);background-size:28px 28px;pointer-events:none;z-index:0}
     body > *:not(.vx-modal-backdrop):not(.vx-ver-tag){position:relative;z-index:1}
 
-    .vx-ver-tag{position:fixed;bottom:8px;left:10px;z-index:60;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:800;letter-spacing:.5px;color:rgba(148,163,184,.78);background:rgba(11,15,26,.78);border:1px solid rgba(56,189,248,.24);padding:3px 9px;border-radius:7px;pointer-events:none;backdrop-filter:blur(4px);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+    .vx-ver-tag{position:fixed;bottom:8px;left:10px;z-index:950;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:800;letter-spacing:.5px;color:#7dd3fc;background:rgba(11,15,26,.85);border:1px solid rgba(56,189,248,.35);padding:3px 9px;border-radius:7px;pointer-events:none;backdrop-filter:blur(4px);box-shadow:0 2px 8px rgba(0,0,0,.5)}
 
     @media (min-width: 768px) {
       .wrap,.container,main{max-width:${isDex ? '980px' : '560px'}!important;margin:24px auto!important;padding:24px!important;background:rgba(13,18,30,.82);border:1px solid rgba(56,189,248,.24);border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.65);backdrop-filter:blur(10px)}
@@ -23,13 +24,11 @@
     button,.btn{transition:transform .12s ease,box-shadow .15s ease,filter .15s ease}
     button:active,.btn:active{transform:scale(.96)}
 
-    /* Dex Pack Filter Strip */
     .vx-dex-packs{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 10px;margin:4px 0 8px;scrollbar-width:none}
     .vx-dex-packs::-webkit-scrollbar{display:none}
     .vx-dchip{background:#0f172a;color:#94a3b8;border:1px solid #334155;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:800;white-space:nowrap;cursor:pointer;user-select:none;transition:all .15s}
     .vx-dchip.on{background:linear-gradient(135deg,rgba(14,165,233,.28),rgba(168,85,247,.28));color:#f8fafc;border-color:#38bdf8;box-shadow:0 0 10px rgba(56,189,248,.25)}
 
-    /* Setup Modal */
     .vx-modal-backdrop{position:fixed;inset:0;background:rgba(5,8,15,.85);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}
     .vx-modal-backdrop.open{display:flex;animation:vxFadeIn .18s ease}
     @keyframes vxFadeIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
@@ -51,12 +50,6 @@
   `;
   document.head.appendChild(style);
 
-  // Version Badge
-  const verBadge = document.createElement('div');
-  verBadge.className = 'vx-ver-tag';
-  verBadge.textContent = APP_VERSION;
-  document.body.appendChild(verBadge);
-
   const PACKS = [
     { key: 'CORE', label: '⚔️ Cơ bản', count: 60, test: id => !/^(ag|mh|ec|dr|ds|sw|ter|alc|trk|omg)_/.test(id) },
     { key: 'ASSAULT', label: '⚡ Xung Kích', count: 20, test: id => /^(ag|mh|ec|dr)_/.test(id) },
@@ -67,71 +60,6 @@
     { key: 'OMEGA', label: '🌌 Omega', count: 25, test: id => /^omg_/.test(id) }
   ];
 
-  // === DEX PACK FILTER ===
-  function initDexPackFilter() {
-    const grid = document.getElementById('dexGrid') || document.querySelector('.dex-grid,.grid');
-    if (!grid) return;
-
-    const nameToPack = new Map();
-    if (typeof CARD_REGISTRY !== 'undefined') {
-      CARD_REGISTRY.forEach(c => {
-        const pk = PACKS.find(p => p.test(c.id));
-        if (pk) nameToPack.set(c.name.trim(), pk.key);
-      });
-    }
-
-    let activePack = 'ALL';
-    const bar = document.createElement('div');
-    bar.className = 'vx-dex-packs';
-    bar.innerHTML = [
-      `<span class="vx-dchip on" data-pk="ALL">🌐 Tất cả gói (200)</span>`,
-      ...PACKS.map(p => `<span class="vx-dchip" data-pk="${p.key}">${p.label} (${p.count})</span>`)
-    ].join('');
-
-    grid.parentNode.insertBefore(bar, grid);
-
-    function applyPackFilter() {
-      const cards = [...grid.querySelectorAll('.h-card')];
-      let visible = 0;
-      cards.forEach(cardEl => {
-        if (activePack === 'ALL') {
-          cardEl.style.display = '';
-          visible++;
-          return;
-        }
-        const nm = cardEl.querySelector('.hc-name')?.textContent?.trim() || '';
-        const pk = nameToPack.get(nm);
-        if (pk === activePack) {
-          cardEl.style.display = '';
-          visible++;
-        } else {
-          cardEl.style.display = 'none';
-        }
-      });
-      const countEl = [...document.querySelectorAll('div,span')].find(el => el.children.length === 0 && /Hiển thị:\s*\d+\s*\/\s*\d+\s*thẻ/.test(el.textContent));
-      if (countEl && typeof CARD_REGISTRY !== 'undefined') {
-        countEl.textContent = `Hiển thị: ${visible} / ${CARD_REGISTRY.length} thẻ`;
-      }
-    }
-
-    bar.querySelectorAll('.vx-dchip').forEach(chip => chip.onclick = () => {
-      activePack = chip.dataset.pk;
-      bar.querySelectorAll('.vx-dchip').forEach(c => c.classList.toggle('on', c === chip));
-      applyPackFilter();
-    });
-
-    const obs = new MutationObserver(() => applyPackFilter());
-    obs.observe(grid, { childList: true });
-    applyPackFilter();
-  }
-
-  if (isDex) {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDexPackFilter);
-    else initDexPackFilter();
-    return;
-  }
-
-  // === LOBBY SETUP MODAL ===
   function getSavedPacks() {
     try {
       const arr = JSON.parse(localStorage.getItem('vx_enabled_packs') || 'null');
@@ -140,8 +68,55 @@
     return PACKS.map(p => p.key);
   }
 
-  function initSetupModal() {
-    const startBtn = [...document.querySelectorAll('button,a')].find(el => /Bắt đầu|Vào trận|Chơi/i.test(el.textContent));
+  ready(() => {
+    const verBadge = document.createElement('div');
+    verBadge.className = 'vx-ver-tag';
+    verBadge.textContent = APP_VERSION;
+    document.body.appendChild(verBadge);
+
+    if (isDex) {
+      const grid = document.getElementById('dexGrid') || document.querySelector('.dex-grid,.grid');
+      if (!grid) return;
+      const nameToPack = new Map();
+      if (typeof CARD_REGISTRY !== 'undefined') {
+        CARD_REGISTRY.forEach(c => {
+          const pk = PACKS.find(p => p.test(c.id));
+          if (pk) nameToPack.set(c.name.trim(), pk.key);
+        });
+      }
+      let activePack = 'ALL';
+      const bar = document.createElement('div');
+      bar.className = 'vx-dex-packs';
+      bar.innerHTML = [
+        `<span class="vx-dchip on" data-pk="ALL">🌐 Tất cả gói (200)</span>`,
+        ...PACKS.map(p => `<span class="vx-dchip" data-pk="${p.key}">${p.label} (${p.count})</span>`)
+      ].join('');
+      grid.parentNode.insertBefore(bar, grid);
+
+      const applyPackFilter = () => {
+        const cards = [...grid.querySelectorAll('.h-card')];
+        let visible = 0;
+        cards.forEach(cardEl => {
+          if (activePack === 'ALL') { cardEl.style.display = ''; visible++; return; }
+          const nm = cardEl.querySelector('.hc-name')?.textContent?.trim() || '';
+          if (nameToPack.get(nm) === activePack) { cardEl.style.display = ''; visible++; }
+          else cardEl.style.display = 'none';
+        });
+        const countEl = [...document.querySelectorAll('div,span')].find(el => el.children.length === 0 && /Hiển thị:\s*\d+\s*\/\s*\d+\s*thẻ/.test(el.textContent));
+        if (countEl && typeof CARD_REGISTRY !== 'undefined') countEl.textContent = `Hiển thị: ${visible} / ${CARD_REGISTRY.length} thẻ`;
+      };
+
+      bar.querySelectorAll('.vx-dchip').forEach(chip => chip.onclick = () => {
+        activePack = chip.dataset.pk;
+        bar.querySelectorAll('.vx-dchip').forEach(c => c.classList.toggle('on', c === chip));
+        applyPackFilter();
+      });
+      new MutationObserver(applyPackFilter).observe(grid, { childList: true });
+      applyPackFilter();
+      return;
+    }
+
+    const startBtn = [...document.querySelectorAll('button,a')].find(el => /Bắt đầu|Vào trận|Chơi|Start/i.test(el.textContent));
     if (!startBtn) return;
     const dexBtn = [...document.querySelectorAll('button,a')].find(el => /Sổ thẻ|Wiki|Dex/i.test(el.textContent));
 
@@ -240,10 +215,7 @@
       if (origAttrOnclick) new Function(origAttrOnclick).call(startBtn);
       else if (origOnclick) origOnclick.call(startBtn, e);
       else if (origHref) location.href = origHref;
-      else location.href = 'arena.html?v=28';
+      else location.href = 'arena.html?v=29';
     };
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSetupModal);
-  else initSetupModal();
+  });
 })();
