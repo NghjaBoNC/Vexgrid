@@ -27,11 +27,21 @@
   ];
 
   const SYNERGY_BOOK = [
-    { title: '🔥 Hỏa + 🌪️ Phong — Hỏa Phong Bão', clr: '#fb923c', desc: 'Dùng thẻ tính chất Gió lên hoặc cạnh ô Dung Nham (còn >1 vòng) sẽ thổi lửa lan sang ô kề cạnh với số vòng tồn tại giảm 1 (VD: 3 vòng → 2 vòng).' },
-    { title: '🌪️ Phong + 🔮 Ám / 🧪 Độc — Lốc Xoáy Ám Khí', clr: '#c084fc', desc: 'Thẻ Gió thổi vùng Nguyền Rủa hoặc Độc sẽ nhân bản vùng đó sang ô trống kế bên với số vòng giảm 1.' },
-    { title: '⚡ Lôi + 🧪 Độc — Siêu Dẫn Điện Độc', clr: '#38bdf8', desc: 'Đánh đòn hệ Lôi/Điện vào mục tiêu đang dính Độc hoặc đứng trên ô Độc sẽ kích nổ thêm 30 sát thương xuyên giáp và cộng +10 Độc.' },
-    { title: '🪨 Địa + 🔥 Hỏa — Địa Chấn Dung Nham', clr: '#f59e0b', desc: 'Dùng thẻ hệ Địa/Trọng trường tác động vào ô Dung Nham sẽ gây nổ nham thạch 35 sát thương cho kẻ địch đứng kề ô đó.' },
-    { title: '✨ Thánh + 🔮 Ám / 🧪 Độc — Thánh Hỏa Thanh Tẩy', clr: '#34d399', desc: 'Dùng thẻ hệ Thánh/Hồi phục lên ô Nguyền Rủa hoặc Độc sẽ thanh tẩy thành Thánh Địa (2 vòng) và cấp +25 Giáp.' }
+    { title: '🔥 Hỏa + 🌪️ Phong — Hỏa Phong Bão', clr: '#fb923c', desc: 'Dùng thẻ Gió lên hoặc cạnh ô Dung Nham (còn >1 vòng) sẽ thổi lửa lan sang ô kề cạnh (-1 vòng tồn tại).' },
+    { title: '🌪️ Phong + 🔮 Ám / 🧪 Độc — Lốc Xoáy Ám Khí', clr: '#c084fc', desc: 'Thẻ Gió thổi vùng Nguyền Rủa hoặc Độc sẽ nhân bản vùng đó sang ô trống kế bên (-1 vòng tồn tại).' },
+    { title: '⚡ Lôi + 🧪 Độc — Siêu Dẫn Điện Độc', clr: '#38bdf8', desc: 'Đánh đòn hệ Lôi vào mục tiêu đang dính Độc hoặc đứng trên ô Độc: +30 sát thương xuyên giáp & +10 Độc.' },
+    { title: '🪨 Địa + 🔥 Hỏa — Địa Chấn Dung Nham', clr: '#f59e0b', desc: 'Dùng thẻ hệ Địa tác động vào ô Dung Nham sẽ gây nổ nham thạch 35 sát thương cho địch đứng kề.' },
+    { title: '✨ Thánh + 🔮 Ám / 🧪 Độc — Thánh Hỏa Thanh Tẩy', clr: '#34d399', desc: 'Dùng thẻ hệ Thánh lên ô Nguyền Rủa hoặc Độc sẽ thanh tẩy thành Thánh Địa (2 vòng) & +25 Giáp.' },
+    { title: '⚡ Lôi + 🌀 Trọng Trường / Siêu Dẫn — Đoản Mạch', clr: '#38bdf8', desc: 'Đánh thẻ hệ Lôi trúng vùng Trọng Trường hoặc Siêu Dẫn: giật 30 sát thương chuẩn cho địch trong hoặc kề vùng.' },
+    { title: '💧 Thủy + 🔥 Dung Nham — Dập Nham Hóa Độc', clr: '#38bdf8', desc: 'Đánh thẻ hệ Thủy trúng ô Dung Nham: gây 25 sát thương phép & dồn +10 Độc cho địch đứng trên ô đó.' },
+    { title: '✨ Thánh + 🔮 Vùng Nguyền — Thánh Trận Phá Nguyền', clr: '#34d399', desc: 'Đánh thẻ hệ Thánh trúng Vùng Nguyền: nhận ngay +20 Giáp bảo hộ cho bản thân.' },
+    { title: '🔥 Hỏa + 🧪 Đầm Độc — Bùng Nổ Khí Độc', clr: '#fb923c', desc: 'Đánh thẻ hệ Hỏa trúng vùng Đầm Độc: kích nổ khí độc gây 28 sát thương phép cho địch đứng trong hoặc kề ô Độc.' },
+    { title: '🪨 Địa + 🌀 Trọng Trường — Địa Chấn Hấp Dẫn', clr: '#f59e0b', desc: 'Đánh thẻ hệ Địa trúng vùng Trọng Trường: gây 25 sát thương vật lý cho địch lân cận & nhận +15 Giáp.' },
+    { title: '🌑 Ám + 🔮 Vùng Nguyền — Hắc Ám Nuốt Chửng', clr: '#c084fc', desc: 'Đánh thẻ hệ Ám trúng Vùng Nguyền: gây 20 sát thương chuẩn cho địch lân cận & hồi +15 HP cho bản thân.' },
+    { title: '💧 Thủy + ✨ Thánh Địa — Thánh Thủy Tuôn Trào', clr: '#34d399', desc: 'Đánh thẻ hệ Thủy trúng Thánh Địa: lan tỏa suối nguồn, hồi +20 HP & +10 Giáp cho bản thân.' },
+    { title: '🔥 Hỏa + ⚡ Siêu Dẫn — Hồ Quang Nhiệt Điện', clr: '#fb923c', desc: 'Đánh thẻ hệ Hỏa trúng ô Siêu Dẫn: phóng hồ quang nhiệt gây 32 sát thương phép cho địch trong hoặc kề ô đó.' },
+    { title: '🌪️ Phong + 🧪 Đầm Độc — Bão Bào Tử Độc', clr: '#4ade80', desc: 'Đánh thẻ hệ Phong trúng Đầm Độc: phát tán bào tử dồn +12 Độc cho toàn bộ địch đứng trong hoặc kề ô Độc.' },
+    { title: '🌑 Ám + ✨ Thánh Địa — Nhật Thực Phản Chấn', clr: '#c084fc', desc: 'Đánh thẻ hệ Ám trúng Thánh Địa: phản chấn bóng tối gây 35 sát thương chuẩn cho địch trong hoặc kề Thánh Địa.' }
   ];
 
   ready(() => {
