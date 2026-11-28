@@ -12,8 +12,8 @@
 
     /* 5x5 Board Frame & Cells */
     .board,#board{background:linear-gradient(160deg,rgba(15,23,42,.92),rgba(9,13,24,.96))!important;border:1.5px solid rgba(56,189,248,.32)!important;border-radius:14px!important;padding:6px!important;box-shadow:0 0 28px rgba(56,189,248,.12),inset 0 0 18px rgba(0,0,0,.75)!important}
-    .cell{background:linear-gradient(180deg,#171d2e,#111624)!important;border:1px solid rgba(148,163,184,.18)!important;border-radius:9px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;transition:border-color .15s,box-shadow .15s,transform .12s}
-    .cell:hover{border-color:rgba(56,189,248,.55)!important}
+    .cell[class="cell"]:not([style*="background"]){background:linear-gradient(180deg,#171d2e,#111624);border:1px solid rgba(148,163,184,.18);border-radius:9px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;transition:border-color .15s,box-shadow .15s,transform .12s}
+    .cell[class="cell"]:hover{border-color:rgba(56,189,248,.55)}
 
     /* Board & Hand Cards */
     .b-card{background:linear-gradient(165deg,#1e263b,#121726)!important;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)!important;border-radius:8px!important}
