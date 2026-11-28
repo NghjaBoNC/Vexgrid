@@ -1,0 +1,22 @@
+window.CORE_POOL = [
+  { id: 'core_01', icon: '🔥', name: 'Huyết Mạch Dung Nham', rarity: 'rare', desc: '+15 sát thương cho ô Dung Nham bạn tạo và miễn nhiễm sát thương Dung Nham.' },
+  { id: 'core_02', icon: '🌪️', name: 'Phong Linh Cộng Hưởng', rarity: 'epic', desc: 'Thẻ Gió thổi lửa lan thêm +1 ô và hồi +15 Giáp mỗi khi kích hoạt Synergy.' },
+  { id: 'core_03', icon: '🛡️', name: 'Pháo Đài Bất Khuất', rarity: 'common', desc: 'Cuối mỗi vòng nhận +20 Giáp.' },
+  { id: 'core_04', icon: '⚔️', name: 'Lưỡi Kiếm Sắc Bén', rarity: 'common', desc: 'Mọi đòn đánh trực tiếp gây thêm +12 sát thương.' },
+  { id: 'core_05', icon: '🌿', name: 'Suối Nguồn Sinh Mệnh', rarity: 'common', desc: 'Cuối mỗi vòng hồi +18 HP.' },
+  { id: 'core_06', icon: '⚡', name: 'Lõi Quá Tải', rarity: 'epic', desc: 'Mỗi khi kích hoạt phản ứng Synergy, bắn 25 sát thương chuẩn vào địch gần nhất.' },
+  { id: 'core_07', icon: '🎯', name: 'Xạ Thủ Tầm Xa', rarity: 'rare', desc: 'Tấn công kẻ địch ở cách từ 3 ô trở lên gây thêm +25% sát thương.' },
+  { id: 'core_08', icon: '☠️', name: 'Độc Vương Bí Truyền', rarity: 'rare', desc: 'Mỗi khi gây Độc hoặc Bỏng, cộng thêm +8 điểm hiệu ứng đó.' },
+  { id: 'core_09', icon: '💎', name: 'Kết Tinh Thánh Khiên', rarity: 'legendary', desc: 'Mỗi 3 vòng nhận +1 Khiên Tuyệt Đối (Aegis).' },
+  { id: 'core_10', icon: '🌀', name: 'Bước Nhảy Không Gian', rarity: 'rare', desc: 'Đầu mỗi lượt nhận thêm +1 điểm di chuyển.' },
+  { id: 'core_11', icon: '🔮', name: 'Tri Thức Vô Tận', rarity: 'epic', desc: 'Giới hạn bài trên tay +3 lá và cuối mỗi vòng rút thêm +1 thẻ.' },
+  { id: 'core_12', icon: '💥', name: 'Chuỗi Phản Ứng', rarity: 'rare', desc: 'Thẻ kích hoạt chuỗi (Chain) gây thêm +20% sát thương.' },
+  { id: 'core_13', icon: '🌵', name: 'Giáp Gai Phản Chấn', rarity: 'common', desc: 'Khi chịu sát thương, phản lại 15 sát thương cho kẻ tấn công.' },
+  { id: 'core_14', icon: '🩸', name: 'Huyết Chiến Cuồng Nộ', rarity: 'epic', desc: 'Khi máu dưới 40%, mọi đòn tấn công tăng +35% sát thương.' },
+  { id: 'core_15', icon: '🌋', name: 'Chúa Tể Địa Hình', rarity: 'epic', desc: 'Mọi ô môi trường bạn tạo ra tồn tại thêm +1 vòng.' },
+  { id: 'core_16', icon: '❄️', name: 'Trường Băng Hộ Mệnh', rarity: 'common', desc: 'Giảm 15% mọi sát thương nhận vào (tối thiểu giảm 5).' },
+  { id: 'core_17', icon: '🎲', name: 'Con Bạc Định Mệnh', rarity: 'rare', desc: 'Lá bài đầu tiên đặt mỗi vòng gây thêm +20 sát thương.' },
+  { id: 'core_18', icon: '👁️', name: 'Ấn Nguyền Vĩnh Cửu', rarity: 'rare', desc: 'Kẻ địch đứng trên ô Nguyền Rủa nhận thêm +20% sát thương.' },
+  { id: 'core_19', icon: '🌌', name: 'Hạt Nhân Omega', rarity: 'legendary', desc: 'Mỗi lần kích hoạt Synergy hồi +25 HP và nhận +15 Giáp.' },
+  { id: 'core_20', icon: '👑', name: 'Vương Miện Bất Tử', rarity: 'legendary', desc: 'Tăng ngay +100 HP tối đa (hồi 100 HP) và nhận +30 Giáp.' }
+];
