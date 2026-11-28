@@ -5,33 +5,39 @@
     body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(56,189,248,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.035) 1px,transparent 1px);background-size:26px 26px;pointer-events:none;z-index:0}
     #vxFxCanvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:85}
 
-    /* PC Responsive Frame */
     @media (min-width: 768px) {
       body{display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px 0}
       body > *:not(#vxFxCanvas):not(.vx-log-drawer):not(script):not(style){width:100%;max-width:540px!important;box-sizing:border-box}
       .top-bar,.topbar,header{border-radius:14px 14px 0 0;border-left:1px solid rgba(56,189,248,.25);border-right:1px solid rgba(56,189,248,.25)}
-      #hand,.hand,.hand-wrap,.cards-row{scrollbar-width:thin;scrollbar-color:#334155 transparent}
     }
 
-    /* Cyber-Tactical Arena Polish */
     .top-bar,.topbar,header{background:rgba(13,18,30,.9)!important;backdrop-filter:blur(10px);border-bottom:1px solid rgba(56,189,248,.25)!important;box-shadow:0 4px 20px rgba(0,0,0,.45)}
     button{transition:transform .12s ease,box-shadow .15s ease,filter .15s ease}
     button:active{transform:scale(.95)}
 
-    /* 5x5 Board Frame & Cells (safe for preview highlights) */
+    /* 5x5 Board & Terrain Tile Shaders */
     .board,#board{background:linear-gradient(160deg,rgba(15,23,42,.92),rgba(9,13,24,.96))!important;border:1.5px solid rgba(56,189,248,.32)!important;border-radius:14px!important;padding:6px!important;box-shadow:0 0 28px rgba(56,189,248,.12),inset 0 0 18px rgba(0,0,0,.75)!important}
     .cell[class="cell"]:not([style*="background"]){background:linear-gradient(180deg,#171d2e,#111624);border:1px solid rgba(148,163,184,.18)}
     .cell[class="cell"]:hover{border-color:rgba(56,189,248,.55)}
     .cell{border-radius:9px!important;transition:border-color .15s,box-shadow .15s,transform .12s}
 
-    /* Board & Hand Cards */
+    @keyframes vxTerPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22)}}
+    .vx-cell-ter-LAVA{background:radial-gradient(circle at 50% 60%,rgba(234,88,12,.38),rgba(124,45,18,.62))!important;border:1.5px solid rgba(251,146,60,.75)!important;box-shadow:inset 0 0 14px rgba(234,88,12,.75)!important;animation:vxTerPulse 2.4s infinite}
+    .vx-cell-ter-SANCTUARY{background:radial-gradient(circle at 50% 50%,rgba(16,185,129,.34),rgba(6,78,59,.58))!important;border:1.5px solid rgba(52,211,153,.75)!important;box-shadow:inset 0 0 14px rgba(16,185,129,.7)!important;animation:vxTerPulse 2.8s infinite}
+    .vx-cell-ter-CURSED{background:radial-gradient(circle at 50% 50%,rgba(147,51,234,.38),rgba(59,7,100,.66))!important;border:1.5px solid rgba(192,132,252,.75)!important;box-shadow:inset 0 0 15px rgba(147,51,234,.75)!important;animation:vxTerPulse 2.5s infinite}
+    .vx-cell-ter-OVERCHARGE{background:radial-gradient(circle at 50% 50%,rgba(14,165,233,.36),rgba(12,74,110,.62))!important;border:1.5px solid rgba(56,189,248,.8)!important;box-shadow:inset 0 0 14px rgba(14,165,233,.72)!important;animation:vxTerPulse 2s infinite}
+    .vx-cell-ter-GRAVITY{background:radial-gradient(circle at 50% 50%,rgba(99,102,241,.42),rgba(30,27,75,.72))!important;border:1.5px solid rgba(129,140,248,.75)!important;box-shadow:inset 0 0 16px rgba(79,70,229,.8)!important}
+
+    /* Micro Corner Pip (No text clutter) */
+    .vx-ter-pip{position:absolute;bottom:2px;left:2px;font-size:9px;font-weight:900;padding:1px 4px;border-radius:999px;background:rgba(9,13,24,.78);color:#f8fafc;border:1px solid rgba(255,255,255,.22);pointer-events:none;z-index:6;line-height:1.1;backdrop-filter:blur(2px)}
+
+    /* Cards & HP Spotlight */
     .b-card{background:linear-gradient(165deg,#1e263b,#121726)!important;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)!important;border-radius:8px!important}
     .b-card.sp-board{background:linear-gradient(165deg,#2d1c3e,#171326)!important}
     .h-card{background:linear-gradient(175deg,#1e2538,#121622)!important;box-shadow:0 4px 12px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)!important;border-radius:11px!important;transition:transform .16s ease,box-shadow .16s ease}
     .h-card.is-sp{background:linear-gradient(175deg,#2c1b3d,#151224)!important}
     .h-card.sel{transform:translateY(-7px) scale(1.03)!important;box-shadow:0 8px 22px rgba(56,189,248,.35),0 0 0 2px #38bdf8!important}
 
-    /* Player HP Spotlight States */
     .vx-hp-plate{position:relative;border-radius:11px!important;transition:opacity .25s ease,filter .25s ease,transform .25s ease,box-shadow .25s ease,border-color .25s ease!important}
     .vx-hp-active{opacity:1!important;filter:brightness(1.08)!important;transform:translateY(-2px);border:1.5px solid var(--vx-pcolor,#38bdf8)!important;box-shadow:0 0 16px rgba(56,189,248,.32),inset 0 1px 0 rgba(255,255,255,.18)!important;background:linear-gradient(180deg,rgba(26,36,58,.96),rgba(15,21,36,.98))!important}
     .vx-hp-dim{opacity:.44!important;filter:brightness(.62) grayscale(.35)!important;transform:scale(.985);border:1px solid rgba(100,116,139,.2)!important;background:rgba(12,16,26,.85)!important}
@@ -39,13 +45,11 @@
     .vx-hp-dead{opacity:.28!important;filter:grayscale(1) brightness(.5)!important;border:1px dashed #475569!important}
     .vx-p-sub{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:800;color:#94a3b8;margin-top:4px;padding-top:3px;border-top:1px solid rgba(148,163,184,.14)}
 
-    /* Hand Dimming When Not Your Turn */
     .vx-hand-wrap{position:relative;transition:opacity .22s ease,filter .22s ease}
     .vx-hand-wrap.vx-hand-dim{opacity:.44!important;filter:brightness(.65) grayscale(.4)!important;pointer-events:none!important}
     .vx-hand-banner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(11,15,26,.92);border:1px solid rgba(56,189,248,.45);color:#e2e8f0;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:900;white-space:nowrap;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.8);pointer-events:none;display:none}
     .vx-hand-wrap.vx-hand-dim .vx-hand-banner{display:block}
 
-    /* Non-overlapping Tactical Command Bar */
     .vx-cmd-bar{position:relative;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;max-width:520px;margin:4px auto;padding:5px 10px;background:rgba(15,23,42,.85);border:1px solid rgba(56,189,248,.22);border-radius:10px;backdrop-filter:blur(8px)}
     .vx-status-inline{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11px;color:#94a3b8;min-height:20px;flex:1;overflow:hidden}
     .vx-st-pill{background:rgba(30,41,59,.92);border:1px solid #475569;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:800;color:#f8fafc;white-space:nowrap}
@@ -54,19 +58,10 @@
     .vx-badge-dot{background:#ef4444;color:#fff;font-size:9.5px;font-weight:900;padding:0 5px;border-radius:999px;display:none}
     .vx-badge-dot.show{display:inline-block}
 
-    /* Battle Log Drawer */
     .vx-log-drawer{position:fixed;bottom:186px;right:10px;width:min(320px,92vw);max-height:42vh;background:rgba(11,15,26,.96);border:1px solid rgba(56,189,248,.4);border-radius:12px;padding:10px;z-index:92;display:none;flex-direction:column;box-shadow:0 12px 32px rgba(0,0,0,.85);backdrop-filter:blur(10px)}
     .vx-log-drawer.open{display:flex}
     .vx-log-list{overflow-y:auto;font-size:11.5px;line-height:1.45;color:#cbd5e1;display:flex;flex-direction:column;gap:4px;margin-top:6px}
     .vx-log-item{background:#161d30;padding:5px 8px;border-radius:6px;border-left:3px solid #38bdf8}
-
-    /* Terrain Badges */
-    .vx-ter-badge{position:absolute;bottom:2px;left:2px;font-size:8.5px;font-weight:800;padding:1px 4px;border-radius:4px;pointer-events:none;z-index:5;line-height:1.1;box-shadow:0 1px 4px rgba(0,0,0,.8)}
-    .vx-ter-LAVA{background:rgba(234,88,12,.92);color:#fff;border:1px solid #fdba74}
-    .vx-ter-SANCTUARY{background:rgba(5,150,105,.92);color:#fff;border:1px solid #6ee7b7}
-    .vx-ter-CURSED{background:rgba(147,51,234,.92);color:#fff;border:1px solid #e9d5ff}
-    .vx-ter-OVERCHARGE{background:rgba(2,132,199,.92);color:#fff;border:1px solid #7dd3fc}
-    .vx-ter-GRAVITY{background:rgba(79,70,229,.92);color:#fff;border:1px solid #c7d2fe}
 
     @keyframes vxScreenShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-4px,3px)}40%{transform:translate(4px,-3px)}60%{transform:translate(-3px,-2px)}80%{transform:translate(3px,2px)}}
     .vx-shake{animation:vxScreenShake .28s ease}
@@ -108,6 +103,7 @@
   resize(); window.addEventListener('resize', resize);
 
   const particles = [], rings = [];
+  let activeEngRef = null;
   function getBoardEl() {
     return document.getElementById('board') || [...document.querySelectorAll('div')].find(d => d.children.length === 25 && d.offsetWidth > 180);
   }
@@ -128,6 +124,16 @@
   }
   (function loopFx() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Ambient terrain micro-motes
+    if (activeEngRef?.board && Math.random() < 0.25) {
+      const rx = Math.floor(Math.random() * 5), ry = Math.floor(Math.random() * 5);
+      const ter = activeEngRef.board[ry][rx]?.terrain;
+      if (ter) {
+        const colors = { LAVA: '#fb923c', SANCTUARY: '#34d399', CURSED: '#c084fc', OVERCHARGE: '#38bdf8', GRAVITY: '#818cf8' };
+        const { cx, cy } = getCellCenter(rx, ry);
+        particles.push({ x: cx + (Math.random()-0.5)*22, y: cy + (Math.random()-0.5)*22, vx: (Math.random()-0.5)*0.4, vy: -0.6 - Math.random()*0.6, life: 0.85, decay: 0.022, size: 1.8, color: colors[ter.type] || '#38bdf8' });
+      }
+    }
     for (let i = rings.length - 1; i >= 0; i--) {
       const rg = rings[i]; rg.r += (rg.maxR - rg.r) * 0.18; rg.alpha -= 0.045;
       if (rg.alpha <= 0) { rings.splice(i, 1); continue; }
@@ -143,7 +149,6 @@
     requestAnimationFrame(loopFx);
   })();
 
-  // Command Bar & Log Drawer
   const logs = []; let unread = 0;
   const cmdBar = document.createElement('div');
   cmdBar.className = 'vx-cmd-bar';
@@ -193,13 +198,10 @@
 
   function updateHpSpotlightAndHand(eng) {
     if (!eng || !eng.players) return;
-
-    // 1. Locate player HP plates
     let plates = [...document.querySelectorAll('#players > div, .players > div, .p-card, .player-card')];
     if (plates.length !== eng.players.length) {
       const container = [...document.querySelectorAll('div')].find(d =>
-        d.children.length === eng.players.length &&
-        [...d.children].every(ch => ch.textContent.includes('HP'))
+        d.children.length === eng.players.length && [...d.children].every(ch => ch.textContent.includes('HP'))
       );
       if (container) plates = [...container.children];
     }
@@ -211,36 +213,22 @@
       box.style.setProperty('--vx-pcolor', p.color || '#38bdf8');
       box.classList.remove('vx-hp-active', 'vx-hp-dim', 'vx-hp-all-lit', 'vx-hp-dead');
 
-      if (!p.alive) {
-        box.classList.add('vx-hp-dead');
-      } else if (eng.isRoundEndResolving) {
-        box.classList.add('vx-hp-all-lit');
-      } else if (p.id === eng.currentPlayer?.id) {
-        box.classList.add('vx-hp-active');
-      } else {
-        box.classList.add('vx-hp-dim');
-      }
+      if (!p.alive) box.classList.add('vx-hp-dead');
+      else if (eng.isRoundEndResolving) box.classList.add('vx-hp-all-lit');
+      else if (p.id === eng.currentPlayer?.id) box.classList.add('vx-hp-active');
+      else box.classList.add('vx-hp-dim');
 
       let sub = box.querySelector('.vx-p-sub');
-      if (!sub) {
-        sub = document.createElement('div');
-        sub.className = 'vx-p-sub';
-        box.appendChild(sub);
-      }
+      if (!sub) { sub = document.createElement('div'); sub.className = 'vx-p-sub'; box.appendChild(sub); }
       const pityTxt = !p.isBot && (p.pityCounter || 0) >= 3 ? ' • 🎯Sắp nổ công' : '';
       sub.innerHTML = `<span>🃏 ${p.hand.length} lá${pityTxt}</span><span>🛡 ${p.shield}${p.aegis > 0 ? ` • 💎${p.aegis}` : ''}</span>`;
     });
 
-    // 2. Dim hand tray when waiting for opponent or resolving
     const hBox = document.getElementById('hand') || document.querySelector('.hand,.hand-wrap,.cards-row');
     if (hBox) {
       hBox.classList.add('vx-hand-wrap');
       let banner = hBox.querySelector('.vx-hand-banner');
-      if (!banner) {
-        banner = document.createElement('div');
-        banner.className = 'vx-hand-banner';
-        hBox.appendChild(banner);
-      }
+      if (!banner) { banner = document.createElement('div'); banner.className = 'vx-hand-banner'; hBox.appendChild(banner); }
       const locked = !eng.gameOver && (eng.isResolving || eng.isBotActing || eng.currentPlayer?.isBot);
       if (locked) {
         hBox.classList.add('vx-hand-dim');
@@ -255,21 +243,25 @@
 
   function decorateBoardAndStatus(eng) {
     if (!eng || !eng.board) return;
+    activeEngRef = eng;
     const boardEl = getBoardEl();
-    const terLabels = { LAVA: '🌋 Nham', SANCTUARY: '⛩️ Thánh', CURSED: '🔮 Nguyền', OVERCHARGE: '⚡ SiêuDẫn', GRAVITY: '🌀 Hút' };
+    const terIcons = { LAVA: '🌋', SANCTUARY: '⛩️', CURSED: '🔮', OVERCHARGE: '⚡', GRAVITY: '🌀' };
+    const terClasses = ['vx-cell-ter-LAVA','vx-cell-ter-SANCTUARY','vx-cell-ter-CURSED','vx-cell-ter-OVERCHARGE','vx-cell-ter-GRAVITY'];
     if (boardEl) {
       for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
         const cellEl = boardEl.children[y * 5 + x];
         if (!cellEl) continue;
-        const old = cellEl.querySelector('.vx-ter-badge');
+        cellEl.classList.remove(...terClasses);
+        const old = cellEl.querySelector('.vx-ter-pip');
         if (old) old.remove();
         const ter = eng.board[y][x]?.terrain;
         if (ter) {
           if (getComputedStyle(cellEl).position === 'static') cellEl.style.position = 'relative';
-          const tag = document.createElement('span');
-          tag.className = `vx-ter-badge vx-ter-${ter.type}`;
-          tag.textContent = `${terLabels[ter.type] || ter.type} (${ter.turns})`;
-          cellEl.appendChild(tag);
+          cellEl.classList.add(`vx-cell-ter-${ter.type}`);
+          const pip = document.createElement('span');
+          pip.className = 'vx-ter-pip';
+          pip.textContent = `${terIcons[ter.type] || '❖'}${ter.turns}`;
+          cellEl.appendChild(pip);
         }
       }
     }
