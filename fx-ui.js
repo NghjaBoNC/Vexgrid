@@ -29,7 +29,7 @@
     .vx-cell-ter-GRAVITY{background:radial-gradient(circle at 50% 50%,rgba(99,102,241,.42),rgba(30,27,75,.72))!important;border:1.5px solid rgba(129,140,248,.75)!important;box-shadow:inset 0 0 16px rgba(79,70,229,.8)!important}
 
     /* Micro Corner Pip (No text clutter) */
-    .vx-ter-pip{position:absolute;bottom:2px;left:2px;font-size:9px;font-weight:900;padding:1px 4px;border-radius:999px;background:rgba(9,13,24,.78);color:#f8fafc;border:1px solid rgba(255,255,255,.22);pointer-events:none;z-index:6;line-height:1.1;backdrop-filter:blur(2px)}
+    .cell [class*="ter"]:not(.vx-ter-pip){display:none!important}.vx-ter-pip{position:absolute;bottom:2px;left:2px;font-size:9px;font-weight:900;padding:1px 4px;border-radius:999px;background:rgba(9,13,24,.78);color:#f8fafc;border:1px solid rgba(255,255,255,.22);pointer-events:none;z-index:6;line-height:1.1;backdrop-filter:blur(2px)}
 
     /* Cards & HP Spotlight */
     .b-card{background:linear-gradient(165deg,#1e263b,#121726)!important;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)!important;border-radius:8px!important}

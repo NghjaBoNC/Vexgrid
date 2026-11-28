@@ -19,13 +19,13 @@
     button,.btn{transition:transform .12s ease,box-shadow .15s ease,filter .15s ease}
     button:active,.btn:active{transform:scale(.96)}
 
-    .vx-modal-backdrop{position:fixed;inset:0;background:rgba(5,8,15,.84);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}
+    .vx-modal-backdrop{position:fixed;inset:0;background:rgba(5,8,15,.85);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}
     .vx-modal-backdrop.open{display:flex;animation:vxFadeIn .18s ease}
     @keyframes vxFadeIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
     .vx-modal-box{width:100%;max-width:480px;max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#151d30,#0c111e);border:1.5px solid rgba(56,189,248,.38);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.85);overflow:hidden}
     .vx-modal-head{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;background:rgba(15,23,42,.95);border-bottom:1px solid rgba(56,189,248,.22);font-size:14px;font-weight:900;color:#f8fafc}
     .vx-modal-close{background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:8px;width:28px;height:28px;font-weight:900;cursor:pointer}
-    .vx-modal-body{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+    .vx-modal-body{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
     .vx-modal-foot{padding:12px 16px;background:rgba(11,15,26,.95);border-top:1px solid rgba(56,189,248,.2)}
     .vx-launch-btn{width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#0284c7,#6366f1);color:#fff;font-size:14px;font-weight:900;letter-spacing:.4px;cursor:pointer;box-shadow:0 6px 20px rgba(2,132,199,.45)}
 
@@ -88,10 +88,15 @@
     const aiPackSec = document.getElementById('vxAiPackSec');
     const rootContainer = startBtn.closest('.wrap,.container,main') || document.body;
 
-    [...rootContainer.children].forEach(el => {
-      if (el === backdrop || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+    // Extract any setting row/group containing inputs or selects, even if wrapped in the same card as startBtn
+    [...rootContainer.querySelectorAll('.card,.box,.panel,.sec,.row,.field,.form-group,.grid,div')].forEach(el => {
+      if (el === backdrop || backdrop.contains(el)) return;
       if (el.contains(startBtn) || (dexBtn && el.contains(dexBtn))) return;
       if (el.matches('h1,h2,header') || el.querySelector('h1')) return;
+      if (!el.querySelector('input,select')) return;
+      if (el.parentElement && modalBody.contains(el.parentElement)) return;
+      const p = el.parentElement;
+      if (p && p !== rootContainer && !p.contains(startBtn) && !(dexBtn && p.contains(dexBtn)) && !p.querySelector('h1') && p.querySelector('input,select')) return;
       el.style.margin = '0';
       modalBody.insertBefore(el, aiPackSec);
     });
@@ -156,7 +161,7 @@
       if (origAttrOnclick) new Function(origAttrOnclick).call(startBtn);
       else if (origOnclick) origOnclick.call(startBtn, e);
       else if (origHref) location.href = origHref;
-      else location.href = 'arena.html?v=27';
+      else location.href = 'arena.html?v=28';
     };
   }
 
