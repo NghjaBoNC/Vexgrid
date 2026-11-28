@@ -1,5 +1,6 @@
 (() => {
-  if (typeof VexgridEngine === 'undefined' || !window.VexSynergyRules) return;
+  if (typeof VexgridEngine === 'undefined' || !window.VexSynergyRules || window.__vxSynEngineLoaded) return;
+  window.__vxSynEngineLoaded = true;
   const st = document.createElement('style');
   st.textContent = `
     #vxSynBanner{position:fixed;top:54px;left:50%;transform:translateX(-50%) translateY(-14px);z-index:960;max-width:92vw;padding:8px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(15,23,42,.96),rgba(30,27,75,.96));border:1.5px solid #fb923c;box-shadow:0 8px 28px rgba(251,146,60,.45);color:#fff;font:800 12px/1.35 sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s}
@@ -12,133 +13,112 @@
   `;
   document.head.appendChild(st);
 
-  let bannerTimer = null;
+  let bannerTimer = null, _syncing = false;
   function showSynergyBanner(lines) {
     let el = document.getElementById('vxSynBanner');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'vxSynBanner';
-      document.body.appendChild(el);
-    }
+    if (!el) { el = document.createElement('div'); el.id = 'vxSynBanner'; document.body.appendChild(el); }
     el.innerHTML = `<div style="font-size:10px;letter-spacing:.6px;color:#fdba74;margin-bottom:2px">⚗️ CỘNG HƯỞNG NGUYÊN TỐ</div>` + lines.join('<br>');
     el.classList.add('show');
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => el.classList.remove('show'), 3200);
   }
 
-  function tagHandElements() {
-    if (typeof eng === 'undefined' || !eng.currentPlayer?.hand) return;
-    const handBox = document.getElementById('hand');
-    if (!handBox) return;
-    [...handBox.children].forEach((el, i) => {
-      const card = eng.currentPlayer.hand[i];
-      if (!card) return;
-      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-      if (!el.querySelector('.vx-hand-el')) {
-        const els = window.VexSynergyRules.getElements(card);
-        if (els.length) {
-          const tag = document.createElement('span');
-          tag.className = 'vx-hand-el';
-          tag.textContent = els.map(k => window.VexSynergyRules.META[k]?.icon || '').join('');
-          el.appendChild(tag);
-        }
-      }
-      const oldSyn = el.querySelector('.vx-hand-syn');
-      if (oldSyn) oldSyn.remove();
-      const ready = window.VexSynergyRules.getReadyCombos?.(eng, card) || [];
-      if (ready.length) {
-        const pill = document.createElement('span');
-        pill.className = 'vx-hand-syn';
-        pill.textContent = ready[0].badge;
-        el.appendChild(pill);
-      }
-    });
-  }
-
   function syncSynergyGuide() {
-    tagHandElements();
-    if (typeof eng === 'undefined' || !window.VexSynergyRules?.getReadyCombos) return;
-    const card = (!eng.isBusy && typeof selIdx !== 'undefined' && selIdx !== null) ? eng.currentPlayer?.hand?.[selIdx] : null;
-    const combos = card ? window.VexSynergyRules.getReadyCombos(eng, card) : [];
+    if (_syncing || typeof eng === 'undefined' || !window.VexSynergyRules) return;
+    _syncing = true;
+    try {
+      const handBox = document.getElementById('hand');
+      if (handBox && eng.currentPlayer?.hand) {
+        [...handBox.children].forEach((el, i) => {
+          const card = eng.currentPlayer.hand[i];
+          if (!card) return;
+          if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+          const els = window.VexSynergyRules.getElements(card);
+          let tag = el.querySelector('.vx-hand-el');
+          const iconTxt = els.map(k => window.VexSynergyRules.META[k]?.icon || '').join('');
+          if (iconTxt) {
+            if (!tag) { tag = document.createElement('span'); tag.className = 'vx-hand-el'; el.appendChild(tag); }
+            if (tag.textContent !== iconTxt) tag.textContent = iconTxt;
+          }
+          const ready = window.VexSynergyRules.getReadyCombos?.(eng, card) || [];
+          let pill = el.querySelector('.vx-hand-syn');
+          if (ready.length) {
+            const bTxt = ready[0].badge;
+            if (!pill) { pill = document.createElement('span'); pill.className = 'vx-hand-syn'; el.appendChild(pill); }
+            if (pill.textContent !== bTxt) pill.textContent = bTxt;
+          } else if (pill) {
+            pill.remove();
+          }
+        });
+      }
 
-    let box = document.getElementById('vxSynPreview');
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'vxSynPreview';
-      const anchorEl = document.getElementById('descBar') || document.getElementById('hand');
-      if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(box, anchorEl);
+      const card = (!eng.isBusy && typeof selIdx !== 'undefined' && selIdx !== null) ? eng.currentPlayer?.hand?.[selIdx] : null;
+      const combos = card ? (window.VexSynergyRules.getReadyCombos?.(eng, card) || []) : [];
+      let box = document.getElementById('vxSynPreview');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'vxSynPreview';
+        const anchorEl = document.getElementById('descBar') || document.getElementById('hand');
+        if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(box, anchorEl);
+      }
+      if (combos.length) {
+        const html = combos.map(c => `<div><b style="color:#fdba74">⚗️ ${c.title}:</b> ${c.effect}</div>`).join('');
+        if (box.innerHTML !== html) box.innerHTML = html;
+        box.classList.add('show');
+      } else {
+        box.classList.remove('show');
+      }
+
+      const bEl = document.getElementById('board');
+      if (bEl) {
+        const targetSet = new Set();
+        combos.forEach(c => c.cells.forEach(pt => targetSet.add(pt.y * 5 + pt.x)));
+        [...bEl.children].forEach((cellEl, idx) => {
+          const has = targetSet.has(idx);
+          if (cellEl.classList.contains('vx-syn-cat') !== has) cellEl.classList.toggle('vx-syn-cat', has);
+        });
+      }
+    } finally {
+      _syncing = false;
     }
+  }
 
-    if (combos.length) {
-      box.innerHTML = combos.map(c => `<div><b style="color:#fdba74">⚗️ ${c.title}:</b> ${c.effect}</div>`).join('');
-      box.classList.add('show');
-    } else {
-      box.classList.remove('show');
+  ['drawBoard', 'drawHand', 'selectCard'].forEach(fn => {
+    if (typeof window[fn] === 'function' && !window[fn].__vxWrapped) {
+      const orig = window[fn];
+      window[fn] = function() { const r = orig.apply(this, arguments); syncSynergyGuide(); return r; };
+      window[fn].__vxWrapped = true;
     }
-
-    const bEl = document.getElementById('board');
-    if (bEl) {
-      [...bEl.children].forEach(el => el.classList.remove('vx-syn-cat'));
-      combos.forEach(c => c.cells.forEach(pt => {
-        const cellEl = bEl.children[pt.y * 5 + pt.x];
-        if (cellEl) cellEl.classList.add('vx-syn-cat');
-      }));
-    }
-  }
-
-  const hEl = document.getElementById('hand');
-  if (hEl) {
-    new MutationObserver(syncSynergyGuide).observe(hEl, { childList: true });
-    hEl.addEventListener('click', () => setTimeout(syncSynergyGuide, 20), { passive: true });
-  }
-  if (typeof window.drawBoard === 'function') {
-    const _db = window.drawBoard;
-    window.drawBoard = function() { const r = _db.apply(this, arguments); syncSynergyGuide(); return r; };
-  }
-  if (typeof window.drawHand === 'function') {
-    const _dh = window.drawHand;
-    window.drawHand = function() { const r = _dh.apply(this, arguments); syncSynergyGuide(); return r; };
-  }
+  });
   setTimeout(syncSynergyGuide, 250);
 
   const _place = VexgridEngine.prototype.placeCard;
   VexgridEngine.prototype.placeCard = async function(idx, x, y) {
-    const owner = this.currentPlayer;
-    const card = owner?.hand?.[idx] ? { ...owner.hand[idx] } : null;
-    const pv = (card && typeof getPreviewInfo === 'function')
-      ? getPreviewInfo(card, x, y, this.board, this.players, owner.id)
-      : { zones: [{ x, y }] };
-    const targets = card?.pattern === 'FULL_5x5'
-      ? Array.from({ length: 25 }, (_, i) => ({ x: i % 5, y: Math.floor(i / 5) }))
-      : (pv.zones?.length ? pv.zones : [{ x, y }]);
+    if (this._inSynPlace) return _place.apply(this, arguments);
+    this._inSynPlace = true;
+    try {
+      const owner = this.currentPlayer;
+      const card = owner?.hand?.[idx] ? { ...owner.hand[idx] } : null;
+      const pv = (card && typeof getPreviewInfo === 'function')
+        ? getPreviewInfo(card, x, y, this.board, this.players, owner.id)
+        : { zones: [{ x, y }] };
+      const targets = card?.pattern === 'FULL_5x5'
+        ? Array.from({ length: 25 }, (_, i) => ({ x: i % 5, y: Math.floor(i / 5) }))
+        : (pv.zones?.length ? pv.zones : [{ x, y }]);
 
-    const ok = await _place.apply(this, arguments);
-    if (!ok || !card) return ok;
+      const ok = await _place.apply(this, arguments);
+      if (!ok || !card) return ok;
 
-    if (owner && (window.hasVexCore?.(owner, 'core_01') || window.hasVexCore?.(owner, 'core_15'))) {
-      targets.forEach(t => {
-        const ter = this.board?.[t.y]?.[t.x]?.terrain;
-        if (!ter || ter._coreBoosted) return;
-        ter._coreBoosted = true;
-        if (ter.type === 'LAVA' && window.hasVexCore(owner, 'core_01')) ter.value = (ter.value || 25) + 15;
-        if (window.hasVexCore(owner, 'core_15')) ter.turns = (ter.turns || 3) + 1;
-      });
-    }
-
-    const synLogs = window.VexSynergyRules.evaluate(this, card, x, y, targets, owner);
-    if (synLogs.length > 0 && owner?.alive) {
-      if (window.hasVexCore?.(owner, 'core_02')) owner.shield += 15;
-      if (window.hasVexCore?.(owner, 'core_19')) { owner.hp = Math.min(owner.maxHp, owner.hp + 25); owner.shield += 15; }
-      if (window.hasVexCore?.(owner, 'core_06')) {
-        const foe = this.players.filter(p => p.alive && p.id !== owner.id)
-          .sort((a, b) => (Math.abs(a.x - x) + Math.abs(a.y - y)) - (Math.abs(b.x - x) + Math.abs(b.y - y)))[0];
-        if (foe) this.applyDamageHit(foe, 25, 'TRUE', owner);
+      const synLogs = window.VexSynergyRules.evaluate(this, card, x, y, targets, owner);
+      if (synLogs.length > 0 && owner?.alive) {
+        showSynergyBanner(synLogs);
+        synLogs.forEach(msg => this.ui?.onActionLog?.(msg));
+        this.ui?.render?.();
       }
-      showSynergyBanner(synLogs);
-      synLogs.forEach(msg => this.ui?.onActionLog?.(msg));
-      this.ui?.render?.();
+      syncSynergyGuide();
+      return ok;
+    } finally {
+      this._inSynPlace = false;
     }
-    syncSynergyGuide();
-    return ok;
   };
 })();
