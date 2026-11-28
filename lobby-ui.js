@@ -19,8 +19,7 @@
     button,.btn{transition:transform .12s ease,box-shadow .15s ease,filter .15s ease}
     button:active,.btn:active{transform:scale(.96)}
 
-    /* Setup Modal */
-    .vx-modal-backdrop{position:fixed;inset:0;background:rgba(5,8,15,.82);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}
+    .vx-modal-backdrop{position:fixed;inset:0;background:rgba(5,8,15,.84);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}
     .vx-modal-backdrop.open{display:flex;animation:vxFadeIn .18s ease}
     @keyframes vxFadeIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
     .vx-modal-box{width:100%;max-width:480px;max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#151d30,#0c111e);border:1.5px solid rgba(56,189,248,.38);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.85);overflow:hidden}
@@ -64,6 +63,7 @@
   function initSetupModal() {
     const startBtn = [...document.querySelectorAll('button,a')].find(el => /Bắt đầu|Vào trận|Chơi/i.test(el.textContent));
     if (!startBtn) return;
+    const dexBtn = [...document.querySelectorAll('button,a')].find(el => /Sổ thẻ|Wiki|Dex/i.test(el.textContent));
 
     const backdrop = document.createElement('div');
     backdrop.className = 'vx-modal-backdrop';
@@ -86,17 +86,14 @@
 
     const modalBody = document.getElementById('vxModalBody');
     const aiPackSec = document.getElementById('vxAiPackSec');
+    const rootContainer = startBtn.closest('.wrap,.container,main') || document.body;
 
-    // Move existing form/setting blocks off the main screen into the Setup Modal
-    const settingBlocks = [...document.querySelectorAll('.card,.box,.panel,.sec,div')].filter(el => {
-      if (backdrop.contains(el) || el.contains(startBtn) || el.querySelector('h1')) return false;
-      const hasInput = el.querySelector('input,select');
-      const parentHasInput = el.parentElement && el.parentElement.querySelector('input,select') && !el.parentElement.contains(startBtn) && !el.parentElement.querySelector('h1');
-      return hasInput && !parentHasInput;
-    });
-    settingBlocks.forEach(blk => {
-      blk.style.margin = '0';
-      modalBody.insertBefore(blk, aiPackSec);
+    [...rootContainer.children].forEach(el => {
+      if (el === backdrop || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+      if (el.contains(startBtn) || (dexBtn && el.contains(dexBtn))) return;
+      if (el.matches('h1,h2,header') || el.querySelector('h1')) return;
+      el.style.margin = '0';
+      modalBody.insertBefore(el, aiPackSec);
     });
 
     let diff = localStorage.getItem('vx_bot_diff') || 'NORMAL';
@@ -136,10 +133,12 @@
     }
     renderAiAndPacks();
 
-    // Intercept Start button to open modal instead of jumping immediately
     const origHref = startBtn.tagName === 'A' ? startBtn.getAttribute('href') : null;
     const origOnclick = startBtn.onclick;
+    const origAttrOnclick = startBtn.getAttribute('onclick');
     if (origHref) startBtn.removeAttribute('href');
+    if (origAttrOnclick) startBtn.removeAttribute('onclick');
+
     startBtn.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -154,9 +153,10 @@
 
     document.getElementById('vxConfirmStart').onclick = (e) => {
       backdrop.classList.remove('open');
-      if (origOnclick) origOnclick.call(startBtn, e);
+      if (origAttrOnclick) new Function(origAttrOnclick).call(startBtn);
+      else if (origOnclick) origOnclick.call(startBtn, e);
       else if (origHref) location.href = origHref;
-      else location.href = 'arena.html?v=26';
+      else location.href = 'arena.html?v=27';
     };
   }
 
