@@ -198,6 +198,7 @@ const CardUI = {
   }
 };
 
+
 CardUI.isSynergyReady = function(c) {
   const list = (typeof eng !== 'undefined' && window.VexSynergyRules?.getReadyCombos) ? window.VexSynergyRules.getReadyCombos(eng, c) : [];
   c._synBadge = list.length ? list[0].badge + (list.length > 1 ? ` +${list.length - 1}` : '') : '';
@@ -206,6 +207,6 @@ CardUI.isSynergyReady = function(c) {
 const _origRHC = CardUI.renderHandCard.bind(CardUI);
 CardUI.renderHandCard = function(c, idx, isSel) {
   let html = _origRHC(c, idx, isSel);
-  if (c._synBadge) html = html.replace('⚗️COMBO', c._synBadge);
+  if (c._synBadge) html = html.replace(/<span class="vx-syn-tag">[^<]*<\/span>/, `<span class="vx-syn-tag">${c._synBadge}</span>`);
   return html;
 };
