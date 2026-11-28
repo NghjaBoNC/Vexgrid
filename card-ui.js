@@ -105,7 +105,7 @@ const CardUI = {
     const clr = this._getTint(c);
     return `<svg class="vx-svg-ico" style="color:${clr}" viewBox="0 0 24 24" ${isFill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}><path d="${d}"/></svg>`;
   },
-  isSynergyReady(c) {
+  getReadyBadges(c) { return (typeof eng !== "undefined" && window.VexSynergyRules?.getReadyCombos) ? window.VexSynergyRules.getReadyCombos(eng, c).map(x => x.badge) : []; },
     if (typeof eng === 'undefined' || !eng?.board || !window.VexSynergyRules) return false;
     const els = window.VexSynergyRules.getElements(c);
     if (!els.length) return false;
@@ -176,9 +176,9 @@ const CardUI = {
     const sp = isSpecialCard(c), rColor = (typeof RARITY_META !== 'undefined' && RARITY_META[c.rarity]?.color) || '#94a3b8';
     const trigMap = { ON_PLACE: '⚡Đặt', ON_ADJACENT: '🧲Cạnh', ON_TURN_END: '⏳Vòng' };
     const dur = c.durability === Infinity ? '∞' : c.durability;
-    const synReady = this.isSynergyReady(c);
+    const synBadges = this.getReadyBadges(c), synReady = synBadges.length > 0;
     return `<div class="h-card ${isSel ? 'sel' : ''} ${sp ? 'is-sp' : ''} ${synReady ? 'vx-syn-ready' : ''}" style="border-color:${rColor}" onclick="pick(${idx})">
-      ${synReady ? '<span class="vx-syn-tag">⚗️COMBO</span>' : ''}
+      ${synReady ? '<span class="vx-syn-tag">${synBadges[0]}${synBadges.length > 1 ? ' +' + (synBadges.length - 1) : ''}</span>' : ''}
       <div class="hc-top"><span class="hc-trig">${trigMap[c.trigger] || ''}</span><span class="hc-dur">⚡${dur}</span></div>
       <div class="hc-art ${sp ? 'sp-art' : 'norm-art'}"><span class="hc-emblem ${sp ? 'sp-ico' : 'norm-ico'}">${this.getIcon(c)}</span>${this.getRadarHtml(c)}</div>
       <div class="hc-name" style="color:${rColor}">${c.name}</div>
