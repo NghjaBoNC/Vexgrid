@@ -12,15 +12,19 @@ window.VexSynergyRules = (() => {
   function getElements(c) {
     if (!c) return [];
     const tags = new Set(Array.isArray(c.elements) ? c.elements : []);
-    const tp = c.effect?.type || '', ter = c.effect?.terrain || '';
+    const tp = String(c.effect?.type || '').toUpperCase();
+    const ter = String(c.effect?.terrain || '').toUpperCase();
     const txt = `${c.name || ''} ${c.desc || ''}`;
-    if (ter === 'LAVA' || ['BURN', 'URANIUM_BLAST', 'GENESIS_FIELD'].includes(tp) || /lửa|hỏa|dung nham|nham thạch|thiêu|cháy|bỏng|rèn|fire|lava|flame|burn|magma/i.test(txt)) tags.add('FIRE');
-    if (['KNOCKBACK', 'PULL', 'PULL_TERRAIN', 'DASH', 'TELEPORT_STEP', 'SCATTER', 'SWAP_POS'].includes(tp) || /gió|phong|bão|lốc|thổi|đẩy|kéo|lướt|xoáy|wind|gust|gale|cyclone|tornado/i.test(txt)) tags.add('WIND');
-    if (ter === 'OVERCHARGE' || ['EMP_STORM', 'CORE_REACTOR'].includes(tp) || /sét|lôi|điện|siêu dẫn|xung|sấm|lightning|thunder|shock|emp|volt/i.test(txt)) tags.add('LIGHTNING');
-    if (['POISON', 'VENOM_SNARE', 'PLAGUE_SPREAD', 'LEECH_POISON', 'BLACK_PLAGUE', 'DETONATE_DOT'].includes(tp) || /độc|nước|thủy|băng|sương|mưa|axit|dịch|poison|venom|toxic|water|frost|plague/i.test(txt)) tags.add('WATER');
-    if (ter === 'GRAVITY' || ['CRUSH_COL', 'DETONATE_TERRAIN', 'HARVEST_TERRAIN', 'TERRAIN_NUKE'].includes(tp) || /đất|địa|đá|trọng trường|núi|chấn|earth|gravity|stone|quake|geo/i.test(txt)) tags.add('EARTH');
-    if (ter === 'SANCTUARY' || ['SANCTUARY_AEGIS', 'CONVERT_SANCTUARY', 'CLEAR_TERRAIN', 'REGEN'].includes(tp) || /thánh|quang|hồi|thanh tẩy|ánh sáng|thiên|holy|sanctuary|light|heal|purify/i.test(txt)) tags.add('HOLY');
-    if (ter === 'CURSED' || ['CURSED_STATUE', 'VOID_LIBRARY', 'BLOOD_PACT', 'NIGHTMARE_HAND'].includes(tp) || /nguyền|hư vô|bóng tối|ám|hắc|tử|ma|cursed|void|shadow|dark|hex|curse/i.test(txt)) tags.add('SHADOW');
+
+    if (ter === 'LAVA' || ['BURN', 'URANIUM_BLAST', 'GENESIS_FIELD', 'SHIELD_BURN', 'DETONATE_TERRAIN', 'DMG', 'AOE_DMG', 'SNIPE', 'BOMB'].includes(tp) || /lửa|hỏa|dung nham|nham thạch|thiêu|cháy|bỏng|rèn|pháo|nổ|đạn|nhiệt|fire|lava|flame|burn|magma|blast/i.test(txt)) tags.add('FIRE');
+    if (['KNOCKBACK', 'PULL', 'PULL_TERRAIN', 'DASH', 'TELEPORT_STEP', 'SCATTER', 'SWAP_POS', 'SWAP_MIRROR', 'SWAP_RANDOM_BOARD', 'ROTATE_3X3', 'TIME_REWIND', 'DRAW', 'HASTE'].includes(tp) || /gió|phong|bão|lốc|thổi|đẩy|kéo|lướt|xoáy|thời gian|dịch chuyển|đảo|tua|wind|gust|gale|cyclone|tornado|time|warp|swap/i.test(txt)) tags.add('WIND');
+    if (ter === 'OVERCHARGE' || ['EMP_STORM', 'CORE_REACTOR', 'TRIGGER_CELLS', 'ECHO_CAST', 'DOUBLE_ECHO', 'MULTI_HIT', 'HIT_DRAW', 'RECHARGE', 'ENERGY', 'STUN'].includes(tp) || /sét|lôi|điện|siêu dẫn|xung|sấm|kích nổ|vành đai|tín hiệu|lượng tử|năng lượng|lightning|thunder|shock|emp|volt|pulse|quantum/i.test(txt)) tags.add('LIGHTNING');
+    if (['POISON', 'VENOM_SNARE', 'PLAGUE_SPREAD', 'LEECH_POISON', 'BLACK_PLAGUE', 'DETONATE_DOT', 'SLOW', 'FREEZE'].includes(tp) || /độc|nước|thủy|băng|sương|mưa|axit|dịch|nhiễm|poison|venom|toxic|water|frost|plague|acid/i.test(txt)) tags.add('WATER');
+    if (ter === 'GRAVITY' || ['CRUSH_COL', 'HARVEST_TERRAIN', 'TERRAIN_NUKE', 'SHIELD', 'AEGIS', 'AEGIS_SHIELD', 'SHIELD_BASH', 'FORTIFY', 'SINGULARITY', 'SET_TERRAIN'].includes(tp) || /đất|địa|đá|trọng trường|núi|chấn|hố sụt|lỗ đen|khiên|giáp|màng|tường|earth|gravity|stone|quake|geo|shield|aegis|void/i.test(txt)) tags.add('EARTH');
+    if (ter === 'SANCTUARY' || ['SANCTUARY_AEGIS', 'CONVERT_SANCTUARY', 'CLEAR_TERRAIN', 'REGEN', 'HEAL', 'SHIELD_HEAL', 'CLEANSE', 'CLEANSE_SHIELD', 'BUFF_ATK'].includes(tp) || /thánh|quang|hồi|thanh tẩy|ánh sáng|thiên|ban phước|sinh mệnh|holy|sanctuary|light|heal|purify|bless/i.test(txt)) tags.add('HOLY');
+    if (ter === 'CURSED' || ['CURSED_STATUE', 'VOID_LIBRARY', 'BLOOD_PACT', 'NIGHTMARE_HAND', 'PIERCE', 'EXECUTION', 'LIFESTEAL', 'DRAIN', 'DEBUFF', 'WEAKEN', 'VEX_APOCALYPSE'].includes(tp) || /nguyền|hư vô|bóng tối|ám|hắc|tử|ma|xuyên|hút|kết liễu|cursed|void|shadow|dark|hex|curse|pierce|execute/i.test(txt)) tags.add('SHADOW');
+
+    if (!tags.size) tags.add('LIGHTNING');
     return [...tags];
   }
 

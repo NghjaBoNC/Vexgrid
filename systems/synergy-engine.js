@@ -4,7 +4,11 @@
   st.textContent = `
     #vxSynBanner{position:fixed;top:54px;left:50%;transform:translateX(-50%) translateY(-14px);z-index:960;max-width:92vw;padding:8px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(15,23,42,.96),rgba(30,27,75,.96));border:1.5px solid #fb923c;box-shadow:0 8px 28px rgba(251,146,60,.45);color:#fff;font:800 12px/1.35 sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s}
     #vxSynBanner.show{opacity:1;transform:translateX(-50%) translateY(0)}
-    .vx-hand-el{position:absolute;top:2px;right:3px;font-size:10px;background:rgba(9,13,24,.82);padding:0 4px;border-radius:6px;pointer-events:none;z-index:4}
+    .vx-hand-el{position:absolute;top:2px;right:3px;font-size:10px;background:rgba(9,13,24,.88);padding:1px 4px;border-radius:6px;pointer-events:none;z-index:4;border:1px solid rgba(251,146,60,.4)}
+    .vx-hand-syn{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font:900 9px/1.1 sans-serif;background:linear-gradient(90deg,#ea580c,#d97706);color:#fff;padding:2px 6px;border-radius:999px;white-space:nowrap;pointer-events:none;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.8)}
+    #vxSynPreview{display:none;width:100%;max-width:520px;margin:3px auto;padding:6px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(67,20,7,.94),rgba(30,27,75,.94));border:1px solid #fb923c;color:#ffedd5;font:600 11px/1.35 sans-serif;box-sizing:border-box}
+    #vxSynPreview.show{display:block}
+    .cell.vx-syn-cat{box-shadow:inset 0 0 0 2.5px #fb923c,0 0 12px rgba(251,146,60,.8)!important}
   `;
   document.head.appendChild(st);
 
@@ -28,20 +32,74 @@
     if (!handBox) return;
     [...handBox.children].forEach((el, i) => {
       const card = eng.currentPlayer.hand[i];
-      if (!card || el.querySelector('.vx-hand-el')) return;
-      const els = window.VexSynergyRules.getElements(card);
-      if (!els.length) return;
+      if (!card) return;
       if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-      const tag = document.createElement('span');
-      tag.className = 'vx-hand-el';
-      tag.textContent = els.map(k => window.VexSynergyRules.META[k]?.icon || '').join('');
-      el.appendChild(tag);
+      if (!el.querySelector('.vx-hand-el')) {
+        const els = window.VexSynergyRules.getElements(card);
+        if (els.length) {
+          const tag = document.createElement('span');
+          tag.className = 'vx-hand-el';
+          tag.textContent = els.map(k => window.VexSynergyRules.META[k]?.icon || '').join('');
+          el.appendChild(tag);
+        }
+      }
+      const oldSyn = el.querySelector('.vx-hand-syn');
+      if (oldSyn) oldSyn.remove();
+      const ready = window.VexSynergyRules.getReadyCombos?.(eng, card) || [];
+      if (ready.length) {
+        const pill = document.createElement('span');
+        pill.className = 'vx-hand-syn';
+        pill.textContent = ready[0].badge;
+        el.appendChild(pill);
+      }
     });
   }
 
+  function syncSynergyGuide() {
+    tagHandElements();
+    if (typeof eng === 'undefined' || !window.VexSynergyRules?.getReadyCombos) return;
+    const card = (!eng.isBusy && typeof selIdx !== 'undefined' && selIdx !== null) ? eng.currentPlayer?.hand?.[selIdx] : null;
+    const combos = card ? window.VexSynergyRules.getReadyCombos(eng, card) : [];
+
+    let box = document.getElementById('vxSynPreview');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'vxSynPreview';
+      const anchorEl = document.getElementById('descBar') || document.getElementById('hand');
+      if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(box, anchorEl);
+    }
+
+    if (combos.length) {
+      box.innerHTML = combos.map(c => `<div><b style="color:#fdba74">⚗️ ${c.title}:</b> ${c.effect}</div>`).join('');
+      box.classList.add('show');
+    } else {
+      box.classList.remove('show');
+    }
+
+    const bEl = document.getElementById('board');
+    if (bEl) {
+      [...bEl.children].forEach(el => el.classList.remove('vx-syn-cat'));
+      combos.forEach(c => c.cells.forEach(pt => {
+        const cellEl = bEl.children[pt.y * 5 + pt.x];
+        if (cellEl) cellEl.classList.add('vx-syn-cat');
+      }));
+    }
+  }
+
   const hEl = document.getElementById('hand');
-  if (hEl) new MutationObserver(tagHandElements).observe(hEl, { childList: true });
-  setTimeout(tagHandElements, 200);
+  if (hEl) {
+    new MutationObserver(syncSynergyGuide).observe(hEl, { childList: true });
+    hEl.addEventListener('click', () => setTimeout(syncSynergyGuide, 20), { passive: true });
+  }
+  if (typeof window.drawBoard === 'function') {
+    const _db = window.drawBoard;
+    window.drawBoard = function() { const r = _db.apply(this, arguments); syncSynergyGuide(); return r; };
+  }
+  if (typeof window.drawHand === 'function') {
+    const _dh = window.drawHand;
+    window.drawHand = function() { const r = _dh.apply(this, arguments); syncSynergyGuide(); return r; };
+  }
+  setTimeout(syncSynergyGuide, 250);
 
   const _place = VexgridEngine.prototype.placeCard;
   VexgridEngine.prototype.placeCard = async function(idx, x, y) {
@@ -80,56 +138,7 @@
       synLogs.forEach(msg => this.ui?.onActionLog?.(msg));
       this.ui?.render?.();
     }
-    tagHandElements();
+    syncSynergyGuide();
     return ok;
   };
-})();
-
-(() => {
-  const st = document.createElement('style');
-  st.textContent = `
-    #vxSynPreview{display:none;width:100%;max-width:520px;margin:3px auto;padding:6px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(67,20,7,.92),rgba(30,27,75,.92));border:1px solid #fb923c;color:#ffedd5;font:600 11px/1.35 sans-serif;box-sizing:border-box}
-    #vxSynPreview.show{display:block}
-    .cell.vx-syn-cat{box-shadow:inset 0 0 0 2.5px #fb923c,0 0 12px rgba(251,146,60,.75)!important}
-  `;
-  document.head.appendChild(st);
-
-  function syncSynergyGuide() {
-    if (typeof eng === 'undefined' || !window.VexSynergyRules?.getReadyCombos) return;
-    const card = (!eng.isBusy && typeof selIdx !== 'undefined' && selIdx !== null) ? eng.currentPlayer?.hand?.[selIdx] : null;
-    const combos = card ? window.VexSynergyRules.getReadyCombos(eng, card) : [];
-
-    let box = document.getElementById('vxSynPreview');
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'vxSynPreview';
-      const anchorEl = document.getElementById('descBar') || document.getElementById('hand');
-      if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(box, anchorEl);
-    }
-
-    if (combos.length) {
-      box.innerHTML = combos.map(c => `<div><b style="color:#fdba74">⚗️ ${c.title}:</b> ${c.effect}</div>`).join('');
-      box.classList.add('show');
-    } else {
-      box.classList.remove('show');
-    }
-
-    const bEl = document.getElementById('board');
-    if (bEl) {
-      [...bEl.children].forEach(el => el.classList.remove('vx-syn-cat'));
-      combos.forEach(c => c.cells.forEach(pt => {
-        const cellEl = bEl.children[pt.y * 5 + pt.x];
-        if (cellEl) cellEl.classList.add('vx-syn-cat');
-      }));
-    }
-  }
-
-  if (typeof window.drawBoard === 'function') {
-    const _db = window.drawBoard;
-    window.drawBoard = function() {
-      const r = _db.apply(this, arguments);
-      syncSynergyGuide();
-      return r;
-    };
-  }
 })();
