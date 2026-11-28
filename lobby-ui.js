@@ -24,25 +24,28 @@
     button,.btn{transition:transform .12s ease,box-shadow .15s ease,filter .15s ease}
     button:active,.btn:active{transform:scale(.96)}
 
+    /* Dex Pack Filter Strip */
     .vx-dex-packs{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 10px;margin:4px 0 8px;scrollbar-width:none}
     .vx-dex-packs::-webkit-scrollbar{display:none}
     .vx-dchip{background:#0f172a;color:#94a3b8;border:1px solid #334155;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:800;white-space:nowrap;cursor:pointer;user-select:none;transition:all .15s}
     .vx-dchip.on{background:linear-gradient(135deg,rgba(14,165,233,.28),rgba(168,85,247,.28));color:#f8fafc;border-color:#38bdf8;box-shadow:0 0 10px rgba(56,189,248,.25)}
 
-    .vx-modal-backdrop{position:fixed;inset:0;background:rgba(5,8,15,.85);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}
+    /* Setup Modal */
+    .vx-modal-backdrop{position:fixed;inset:0;background:rgba(5,8,15,.86);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}
     .vx-modal-backdrop.open{display:flex;animation:vxFadeIn .18s ease}
     @keyframes vxFadeIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
     .vx-modal-box{width:100%;max-width:480px;max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#151d30,#0c111e);border:1.5px solid rgba(56,189,248,.38);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.85);overflow:hidden}
     .vx-modal-head{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;background:rgba(15,23,42,.95);border-bottom:1px solid rgba(56,189,248,.22);font-size:14px;font-weight:900;color:#f8fafc}
     .vx-modal-close{background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:8px;width:28px;height:28px;font-weight:900;cursor:pointer}
     .vx-modal-body{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+    .vx-modal-body > *{display:block!important;visibility:visible!important;opacity:1!important;margin:0!important}
     .vx-modal-foot{padding:12px 16px;background:rgba(11,15,26,.95);border-top:1px solid rgba(56,189,248,.2)}
     .vx-launch-btn{width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#0284c7,#6366f1);color:#fff;font-size:14px;font-weight:900;letter-spacing:.4px;cursor:pointer;box-shadow:0 6px 20px rgba(2,132,199,.45)}
 
-    .vx-sec-card{background:rgba(15,23,42,.75);border:1px solid rgba(56,189,248,.2);border-radius:12px;padding:10px 12px}
+    .vx-sec-card{background:rgba(15,23,42,.78);border:1px solid rgba(56,189,248,.22);border-radius:12px;padding:10px 12px}
     .vx-mod-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#e2e8f0;margin-bottom:8px}
     .vx-diff-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-    .vx-diff-btn{background:#0f172a;color:#94a3b8;border:1px solid #334155;border-radius:9px;padding:8px 5px;font-size:11.5px;font-weight:900;text-align:center;cursor:pointer;transition:all .15s}
+    .vx-diff-btn{background:#0f172a;color:#94a3b8;border:1px solid #334155;border-radius:9px;padding:9px 5px;font-size:11.5px;font-weight:900;text-align:center;cursor:pointer;transition:all .15s}
     .vx-diff-btn.on{background:linear-gradient(135deg,#0284c7,#6366f1);color:#fff;border-color:#7dd3fc;box-shadow:0 4px 12px rgba(2,132,199,.35)}
     .vx-chip-grid{display:flex;flex-wrap:wrap;gap:6px}
     .vx-chip{background:#0f172a;color:#94a3b8;border:1px solid #334155;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;user-select:none;transition:all .15s}
@@ -140,20 +143,43 @@
     const aiPackSec = document.getElementById('vxAiPackSec');
     const rootContainer = startBtn.closest('.wrap,.container,main') || document.body;
 
+    // 1. Find & remove standalone Setting buttons from the main lobby screen
+    const settingBtns = [...document.querySelectorAll('button,a,[role="button"]')].filter(el => {
+      if (backdrop.contains(el) || el === startBtn || el.contains(startBtn)) return false;
+      const txt = el.textContent.replace(/\s+/g, ' ').trim();
+      const idCls = `${el.id} ${el.className}`;
+      return /^(⚙️\s*)?(setting|settings|cài đặt|thiết lập|tùy chỉnh)$/i.test(txt) || /setting/i.test(idCls);
+    });
+
     const isProtected = el =>
       el === backdrop || backdrop.contains(el) ||
       el.contains(startBtn) || el.matches('h1,h2,header,a') ||
       !!el.querySelector('h1,a[href*="dex"]');
 
+    // 2. Capture explicit setting panels (even if hidden behind a Setting toggle)
+    const explicitPanels = [...document.querySelectorAll('[id*="setting" i],[class*="setting" i],[id*="setup" i],[class*="setup" i],[id*="config" i]')].filter(el =>
+      el.tagName !== 'BUTTON' && el.tagName !== 'A' && !isProtected(el) && el.children.length > 0
+    );
+    explicitPanels.forEach(panel => {
+      panel.classList.remove('hidden', 'hide', 'd-none');
+      panel.style.display = 'block';
+      modalBody.insertBefore(panel, aiPackSec);
+    });
+
+    // 3. Also capture any remaining form/option rows on the lobby screen
     [...rootContainer.querySelectorAll('.card,.box,.panel,.sec,.row,.field,.form-group,.grid,div')].forEach(el => {
-      if (isProtected(el)) return;
-      if (!el.querySelector('input,select')) return;
-      if (el.parentElement && modalBody.contains(el.parentElement)) return;
+      if (isProtected(el) || modalBody.contains(el)) return;
+      const hasControl = el.querySelector('input,select') || (el.querySelectorAll('button').length >= 2 && /HP|Người|Bot|Chế độ|Lượt/i.test(el.textContent));
+      if (!hasControl) return;
       const p = el.parentElement;
-      if (p && p !== rootContainer && !isProtected(p) && p.querySelector('input,select')) return;
-      el.style.margin = '0';
+      if (p && p !== rootContainer && !isProtected(p) && (p.querySelector('input,select') || p.querySelectorAll('button').length >= 2)) return;
+      el.classList.remove('hidden', 'hide', 'd-none');
+      el.style.display = 'block';
       modalBody.insertBefore(el, aiPackSec);
     });
+
+    // Remove the standalone Setting buttons from the lobby
+    settingBtns.forEach(btn => btn.remove());
 
     let diff = localStorage.getItem('vx_bot_diff') || 'NORMAL';
     let enabled = getSavedPacks();
@@ -215,7 +241,7 @@
       if (origAttrOnclick) new Function(origAttrOnclick).call(startBtn);
       else if (origOnclick) origOnclick.call(startBtn, e);
       else if (origHref) location.href = origHref;
-      else location.href = 'arena.html?v=30';
+      else location.href = 'arena.html?v=31';
     };
   });
 })();

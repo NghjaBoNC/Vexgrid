@@ -1,5 +1,7 @@
 (() => {
   const APP_VERSION = 'Beta - 1.27';
+  const ready = fn => (document.body ? fn() : document.addEventListener('DOMContentLoaded', fn));
+
   const style = document.createElement('style');
   style.textContent = `
     body{background:radial-gradient(circle at 50% 18%,#182238 0%,#0b0e17 58%,#07090f 100%)!important;color:#f1f5f9;margin:0}
@@ -18,25 +20,29 @@
     button{transition:transform .12s ease,box-shadow .15s ease,filter .15s ease}
     button:active{transform:scale(.95)}
 
-    /* 5x5 Board & Terrain Tile Shaders */
+    /* 5x5 Board & Elemental Terrain Shaders */
     .board,#board{background:linear-gradient(160deg,rgba(15,23,42,.92),rgba(9,13,24,.96))!important;border:1.5px solid rgba(56,189,248,.32)!important;border-radius:14px!important;padding:6px!important;box-shadow:0 0 28px rgba(56,189,248,.12),inset 0 0 18px rgba(0,0,0,.75)!important;transition:box-shadow .25s ease,border-color .25s ease}
     .board.vx-chain-glow,#board.vx-chain-glow{border-color:#e879f9!important;box-shadow:0 0 34px rgba(232,121,249,.45),inset 0 0 18px rgba(232,121,249,.2)!important}
     .cell[class="cell"]:not([style*="background"]){background:linear-gradient(180deg,#171d2e,#111624);border:1px solid rgba(148,163,184,.18)}
     .cell[class="cell"]:hover{border-color:rgba(56,189,248,.55)}
-    .cell{border-radius:9px!important;transition:border-color .15s,box-shadow .15s,transform .12s}
+    .cell{border-radius:9px!important;overflow:hidden;transition:border-color .15s,box-shadow .15s,transform .12s}
 
-    @keyframes vxTerPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22)}}
-    .vx-cell-ter-LAVA{background:radial-gradient(circle at 50% 60%,rgba(234,88,12,.38),rgba(124,45,18,.62))!important;border:1.5px solid rgba(251,146,60,.75)!important;box-shadow:inset 0 0 14px rgba(234,88,12,.75)!important;animation:vxTerPulse 2.4s infinite}
-    .vx-cell-ter-SANCTUARY{background:radial-gradient(circle at 50% 50%,rgba(16,185,129,.34),rgba(6,78,59,.58))!important;border:1.5px solid rgba(52,211,153,.75)!important;box-shadow:inset 0 0 14px rgba(16,185,129,.7)!important;animation:vxTerPulse 2.8s infinite}
-    .vx-cell-ter-CURSED{background:radial-gradient(circle at 50% 50%,rgba(147,51,234,.38),rgba(59,7,100,.66))!important;border:1.5px solid rgba(192,132,252,.75)!important;box-shadow:inset 0 0 15px rgba(147,51,234,.75)!important;animation:vxTerPulse 2.5s infinite}
-    .vx-cell-ter-OVERCHARGE{background:radial-gradient(circle at 50% 50%,rgba(14,165,233,.36),rgba(12,74,110,.62))!important;border:1.5px solid rgba(56,189,248,.8)!important;box-shadow:inset 0 0 14px rgba(14,165,233,.72)!important;animation:vxTerPulse 2s infinite}
-    .vx-cell-ter-GRAVITY{background:radial-gradient(circle at 50% 50%,rgba(99,102,241,.42),rgba(30,27,75,.72))!important;border:1.5px solid rgba(129,140,248,.75)!important;box-shadow:inset 0 0 16px rgba(79,70,229,.8)!important}
+    @keyframes vxTerPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.24)}}
+    .vx-ter-LAVA{background:radial-gradient(circle at 50% 65%,rgba(249,115,22,.46),rgba(124,45,18,.74))!important;border:1.5px solid rgba(251,146,60,.85)!important;box-shadow:inset 0 0 16px rgba(234,88,12,.85)!important;animation:vxTerPulse 2.3s infinite}
+    .vx-ter-CURSED{background:radial-gradient(circle at 50% 50%,rgba(168,85,247,.44),rgba(59,7,100,.76))!important;border:1.5px solid rgba(192,132,252,.85)!important;box-shadow:inset 0 0 16px rgba(147,51,234,.85)!important;animation:vxTerPulse 2.5s infinite}
+    .vx-ter-POISON{background:radial-gradient(circle at 50% 60%,rgba(34,197,94,.42),rgba(5,46,22,.76))!important;border:1.5px solid rgba(74,222,128,.82)!important;box-shadow:inset 0 0 16px rgba(22,163,74,.82)!important;animation:vxTerPulse 2.4s infinite}
+    .vx-ter-SANCTUARY{background:radial-gradient(circle at 50% 50%,rgba(16,185,129,.42),rgba(6,78,59,.72))!important;border:1.5px solid rgba(52,211,153,.85)!important;box-shadow:inset 0 0 16px rgba(16,185,129,.8)!important;animation:vxTerPulse 2.8s infinite}
+    .vx-ter-OVERCHARGE{background:radial-gradient(circle at 50% 50%,rgba(14,165,233,.44),rgba(12,74,110,.74))!important;border:1.5px solid rgba(56,189,248,.88)!important;box-shadow:inset 0 0 16px rgba(14,165,233,.82)!important;animation:vxTerPulse 1.9s infinite}
+    .vx-ter-GRAVITY{background:radial-gradient(circle at 50% 50%,rgba(99,102,241,.48),rgba(30,27,75,.8))!important;border:1.5px solid rgba(129,140,248,.85)!important;box-shadow:inset 0 0 18px rgba(79,70,229,.88)!important}
 
-    .cell [class*="ter"]:not(.vx-ter-pip){display:none!important}
-    .vx-ter-pip{position:absolute;bottom:2px;left:2px;font-size:9px;font-weight:900;padding:1px 4px;border-radius:999px;background:rgba(9,13,24,.78);color:#f8fafc;border:1px solid rgba(255,255,255,.22);pointer-events:none;z-index:6;line-height:1.1;backdrop-filter:blur(2px)}
+    .vx-hidden-ter-txt{display:none!important}
+    .vx-ter-watermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1;opacity:.48}
+    .vx-ter-watermark svg{width:64%;height:64%;filter:drop-shadow(0 0 6px currentColor)}
+    .vx-ter-pip{position:absolute;bottom:2px;left:2px;display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:900;padding:1px 5px;border-radius:999px;background:rgba(9,13,24,.84);color:#f8fafc;border:1px solid rgba(255,255,255,.26);pointer-events:none;z-index:7;line-height:1.15;backdrop-filter:blur(2px)}
+    .vx-ter-pip svg{width:9px;height:9px}
 
     /* Cards & HP Spotlight */
-    .b-card{background:linear-gradient(165deg,#1e263b,#121726)!important;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)!important;border-radius:8px!important}
+    .b-card{position:relative;z-index:3;background:linear-gradient(165deg,#1e263b,#121726)!important;box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)!important;border-radius:8px!important}
     .b-card.sp-board{background:linear-gradient(165deg,#2d1c3e,#171326)!important}
     .h-card{background:linear-gradient(175deg,#1e2538,#121622)!important;box-shadow:0 4px 12px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)!important;border-radius:11px!important;transition:transform .16s ease,box-shadow .16s ease}
     .h-card.is-sp{background:linear-gradient(175deg,#2c1b3d,#151224)!important}
@@ -72,10 +78,43 @@
   `;
   document.head.appendChild(style);
 
-  const verArena = document.createElement('div');
-  verArena.className = 'vx-ver-arena';
-  verArena.textContent = APP_VERSION;
-  document.body.appendChild(verArena);
+  const TER_SVG = {
+    LAVA: {
+      color: '#fb923c',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.5 3.2-1.2 5.3-3 7.2-1.6 1.7-3 3.4-3 6.1A6 6 0 0 0 12 21a6 6 0 0 0 6-5.7c0-2.5-1.3-4.6-2.8-6.4-.4 1.5-1.3 2.5-2.3 2.8.4-2.8-.2-6.5-.9-9.7z"/></svg>'
+    },
+    CURSED: {
+      color: '#c084fc',
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polygon points="12,4 19,17 5,17"/><circle cx="12" cy="13" r="2" fill="currentColor"/></svg>'
+    },
+    POISON: {
+      color: '#4ade80',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5C12 2.5 5.5 9.6 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 9.6 12 2.5 12 2.5zm-2 13a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4.5-1a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>'
+    },
+    SANCTUARY: {
+      color: '#34d399',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6L12 2z"/></svg>'
+    },
+    OVERCHARGE: {
+      color: '#38bdf8',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>'
+    },
+    GRAVITY: {
+      color: '#818cf8',
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7a5 5 0 1 0 5 5"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>'
+    }
+  };
+
+  function normTerType(raw) {
+    const s = String(raw || '').toUpperCase();
+    if (/LAVA|FIRE|BURN|DUNG NHAM|LỬA/.test(s)) return 'LAVA';
+    if (/CURSE|HEX|NGUYỀN/.test(s)) return 'CURSED';
+    if (/POISON|TOXIC|VENOM|ĐỘC/.test(s)) return 'POISON';
+    if (/SANC|HEAL|HOLY|THÁNH/.test(s)) return 'SANCTUARY';
+    if (/OVER|ELEC|SHOCK|SIÊU DẪN|SẤM|ĐIỆN/.test(s)) return 'OVERCHARGE';
+    if (/GRAV|VOID|VORTEX|TRỌNG/.test(s)) return 'GRAVITY';
+    return 'OVERCHARGE';
+  }
 
   const SFX = {
     ctx: null, muted: localStorage.getItem('vx_muted') === '1',
@@ -106,15 +145,9 @@
   };
   ['pointerdown', 'touchstart', 'click'].forEach(ev => window.addEventListener(ev, () => SFX.unlock(), { once: true }));
 
-  const canvas = document.createElement('canvas');
-  canvas.id = 'vxFxCanvas';
-  document.body.appendChild(canvas);
-  const ctx = canvas.getContext('2d');
-  const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
-  resize(); window.addEventListener('resize', resize);
-
   const particles = [], rings = [];
-  let activeEngRef = null;
+  let activeEngRef = null, canvas = null, ctx = null;
+
   function getBoardEl() {
     return document.getElementById('board') || [...document.querySelectorAll('div')].find(d => d.children.length === 25 && d.offsetWidth > 180);
   }
@@ -133,73 +166,16 @@
       particles.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, decay: 0.028 + Math.random() * 0.025, size: 2.2 + Math.random() * 2.8, color });
     }
   }
-  (function loopFx() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (activeEngRef?.board && Math.random() < 0.25) {
-      const rx = Math.floor(Math.random() * 5), ry = Math.floor(Math.random() * 5);
-      const ter = activeEngRef.board[ry][rx]?.terrain;
-      if (ter) {
-        const colors = { LAVA: '#fb923c', SANCTUARY: '#34d399', CURSED: '#c084fc', OVERCHARGE: '#38bdf8', GRAVITY: '#818cf8' };
-        const { cx, cy } = getCellCenter(rx, ry);
-        particles.push({ x: cx + (Math.random()-0.5)*22, y: cy + (Math.random()-0.5)*22, vx: (Math.random()-0.5)*0.4, vy: -0.6 - Math.random()*0.6, life: 0.85, decay: 0.022, size: 1.8, color: colors[ter.type] || '#38bdf8' });
-      }
-    }
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const rg = rings[i]; rg.r += (rg.maxR - rg.r) * 0.18; rg.alpha -= 0.045;
-      if (rg.alpha <= 0) { rings.splice(i, 1); continue; }
-      ctx.save(); ctx.strokeStyle = rg.color; ctx.globalAlpha = rg.alpha; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-    }
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.vx *= 0.94; pt.vy *= 0.94; pt.life -= pt.decay;
-      if (pt.life <= 0) { particles.splice(i, 1); continue; }
-      ctx.save(); ctx.fillStyle = pt.color; ctx.globalAlpha = pt.life;
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    }
-    requestAnimationFrame(loopFx);
-  })();
 
   const logs = []; let unread = 0;
-  const cmdBar = document.createElement('div');
-  cmdBar.className = 'vx-cmd-bar';
-  cmdBar.innerHTML = `
-    <div class="vx-status-inline" id="vxStatusInline"><span>⚔️ Sẵn sàng tác chiến</span></div>
-    <div class="vx-tools-inline">
-      <button class="vx-mini-btn" id="vxMuteBtn">${SFX.muted ? '🔇' : '🔊'}</button>
-      <button class="vx-mini-btn" id="vxLogBtn">📜 Nhật ký <span class="vx-badge-dot" id="vxUnread">0</span></button>
-    </div>
-  `;
-  const handEl = document.getElementById('hand') || document.querySelector('.hand,.hand-wrap,.cards-row');
-  if (handEl && handEl.parentNode) handEl.parentNode.insertBefore(cmdBar, handEl);
-  else document.body.appendChild(cmdBar);
-
-  const drawer = document.createElement('div');
-  drawer.className = 'vx-log-drawer';
-  drawer.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#fff"><span>📜 Nhật ký chiến đấu</span><span style="cursor:pointer;color:#94a3b8;padding:2px 6px" onclick="this.closest('.vx-log-drawer').classList.remove('open')">✕</span></div><div class="vx-log-list" id="vxLogList"></div>`;
-  document.body.appendChild(drawer);
-
-  document.getElementById('vxMuteBtn').onclick = (e) => {
-    SFX.muted = !SFX.muted;
-    localStorage.setItem('vx_muted', SFX.muted ? '1' : '0');
-    e.currentTarget.textContent = SFX.muted ? '🔇' : '🔊';
-    if (!SFX.muted) SFX.buff();
-  };
-  document.getElementById('vxLogBtn').onclick = () => {
-    drawer.classList.toggle('open');
-    if (drawer.classList.contains('open')) {
-      unread = 0;
-      const dot = document.getElementById('vxUnread');
-      if (dot) dot.classList.remove('show');
-    }
-  };
-
   function pushLog(msg, color = '#38bdf8') {
     if (!msg) return;
     logs.unshift({ msg, color });
     if (logs.length > 40) logs.pop();
     const listEl = document.getElementById('vxLogList');
     if (listEl) listEl.innerHTML = logs.map(l => `<div class="vx-log-item" style="border-left-color:${l.color}">${l.msg}</div>`).join('');
-    if (!drawer.classList.contains('open')) {
+    const drawer = document.querySelector('.vx-log-drawer');
+    if (drawer && !drawer.classList.contains('open')) {
       unread++;
       const dot = document.getElementById('vxUnread');
       if (dot) { dot.textContent = unread > 9 ? '9+' : unread; dot.classList.add('show'); }
@@ -251,27 +227,59 @@
     }
   }
 
+  function applyTerrainVisual(cellEl, kind, turns) {
+    if (!cellEl) return;
+    const terClasses = ['vx-ter-LAVA','vx-ter-CURSED','vx-ter-POISON','vx-ter-SANCTUARY','vx-ter-OVERCHARGE','vx-ter-GRAVITY'];
+    cellEl.classList.remove(...terClasses);
+    cellEl.querySelectorAll('.vx-ter-watermark,.vx-ter-pip').forEach(n => n.remove());
+    if (!kind) return;
+
+    if (getComputedStyle(cellEl).position === 'static') cellEl.style.position = 'relative';
+    const meta = TER_SVG[kind] || TER_SVG.OVERCHARGE;
+    cellEl.classList.add(`vx-ter-${kind}`);
+
+    // Hide any raw native terrain text nodes or labels inside the cell
+    [...cellEl.childNodes].forEach(node => {
+      if (node.nodeType === 3 && /dung nham|nguyền|độc|thánh|siêu dẫn|trọng|lava|cursed|poison|sanctuary|overcharge|gravity/i.test(node.textContent)) {
+        node.textContent = '';
+      } else if (node.nodeType === 1 && !node.classList.contains('b-card') && !node.classList.contains('vx-ter-watermark') && !node.classList.contains('vx-ter-pip')) {
+        const cls = `${node.id} ${node.className}`;
+        const txt = node.textContent.trim();
+        if (/ter|env|hazard/i.test(cls) || /^(🌋|🔥|🔮|☠️|⛩️|⚡|🌀)?\s*(dung nham|nguyền rủa|độc|thánh địa|siêu dẫn|trọng trường|lava|cursed|poison|sanctuary|overcharge|gravity)(\s*\(?\d+\)?)?$/i.test(txt)) {
+          node.classList.add('vx-hidden-ter-txt');
+        }
+      }
+    });
+
+    const wm = document.createElement('div');
+    wm.className = 'vx-ter-watermark';
+    wm.style.color = meta.color;
+    wm.innerHTML = meta.svg;
+    cellEl.appendChild(wm);
+
+    const pip = document.createElement('span');
+    pip.className = 'vx-ter-pip';
+    pip.style.borderColor = meta.color;
+    pip.style.color = meta.color;
+    pip.innerHTML = `${meta.svg}${turns ? `<span>${turns}</span>` : ''}`;
+    cellEl.appendChild(pip);
+  }
+
   function decorateBoardAndStatus(eng) {
     if (!eng || !eng.board) return;
     activeEngRef = eng;
     const boardEl = getBoardEl();
-    const terIcons = { LAVA: '🌋', SANCTUARY: '⛩️', CURSED: '🔮', OVERCHARGE: '⚡', GRAVITY: '🌀' };
-    const terClasses = ['vx-cell-ter-LAVA','vx-cell-ter-SANCTUARY','vx-cell-ter-CURSED','vx-cell-ter-OVERCHARGE','vx-cell-ter-GRAVITY'];
     if (boardEl) {
       for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
         const cellEl = boardEl.children[y * 5 + x];
-        if (!cellEl) continue;
-        cellEl.classList.remove(...terClasses);
-        const old = cellEl.querySelector('.vx-ter-pip');
-        if (old) old.remove();
-        const ter = eng.board[y][x]?.terrain;
+        const cellData = eng.board[y][x];
+        const ter = cellData?.terrain || cellData?.env;
         if (ter) {
-          if (getComputedStyle(cellEl).position === 'static') cellEl.style.position = 'relative';
-          cellEl.classList.add(`vx-cell-ter-${ter.type}`);
-          const pip = document.createElement('span');
-          pip.className = 'vx-ter-pip';
-          pip.textContent = `${terIcons[ter.type] || '❖'}${ter.turns}`;
-          cellEl.appendChild(pip);
+          const rawType = typeof ter === 'string' ? ter : (ter.type || ter.id || ter.name);
+          const turns = typeof ter === 'object' ? (ter.turns ?? ter.duration ?? '') : '';
+          applyTerrainVisual(cellEl, normTerType(rawType), turns);
+        } else {
+          applyTerrainVisual(cellEl, null, '');
         }
       }
     }
@@ -288,11 +296,100 @@
     const stEl = document.getElementById('vxStatusInline');
     if (stEl) {
       const cur = eng.currentPlayer;
+      const diffBadge = { EASY: '🌱Dễ', NORMAL: '⚔️Thường', NIGHTMARE: '💀Ác Mộng' }[localStorage.getItem('vx_bot_diff') || 'NORMAL'] || '';
       const pityInfo = cur && !cur.isBot ? ` • 🎯Pity ${cur.pityCounter || 0}/3` : '';
-      stEl.innerHTML = pills.length ? pills.join('') : `<span>⚡ Vòng ${eng.round}${pityInfo}</span>`;
+      stEl.innerHTML = pills.length ? pills.join('') : `<span>⚡ Vòng ${eng.round}${pityInfo} • ${diffBadge}</span>`;
     }
     updateHpSpotlightAndHand(eng);
   }
+
+  ready(() => {
+    const verArena = document.createElement('div');
+    verArena.className = 'vx-ver-arena';
+    verArena.textContent = APP_VERSION;
+    document.body.appendChild(verArena);
+
+    canvas = document.createElement('canvas');
+    canvas.id = 'vxFxCanvas';
+    document.body.appendChild(canvas);
+    ctx = canvas.getContext('2d');
+    const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+    resize(); window.addEventListener('resize', resize);
+
+    (function loopFx() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (activeEngRef?.board && Math.random() < 0.28) {
+        const rx = Math.floor(Math.random() * 5), ry = Math.floor(Math.random() * 5);
+        const ter = activeEngRef.board[ry][rx]?.terrain || activeEngRef.board[ry][rx]?.env;
+        if (ter) {
+          const kind = normTerType(typeof ter === 'string' ? ter : (ter.type || ter.id || ter.name));
+          const { cx, cy } = getCellCenter(rx, ry);
+          particles.push({ x: cx + (Math.random()-0.5)*22, y: cy + (Math.random()-0.5)*22, vx: (Math.random()-0.5)*0.4, vy: -0.6 - Math.random()*0.6, life: 0.85, decay: 0.022, size: 1.9, color: TER_SVG[kind]?.color || '#38bdf8' });
+        }
+      }
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const rg = rings[i]; rg.r += (rg.maxR - rg.r) * 0.18; rg.alpha -= 0.045;
+        if (rg.alpha <= 0) { rings.splice(i, 1); continue; }
+        ctx.save(); ctx.strokeStyle = rg.color; ctx.globalAlpha = rg.alpha; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.vx *= 0.94; pt.vy *= 0.94; pt.life -= pt.decay;
+        if (pt.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.save(); ctx.fillStyle = pt.color; ctx.globalAlpha = pt.life;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      requestAnimationFrame(loopFx);
+    })();
+
+    const cmdBar = document.createElement('div');
+    cmdBar.className = 'vx-cmd-bar';
+    cmdBar.innerHTML = `
+      <div class="vx-status-inline" id="vxStatusInline"><span>⚔️ Sẵn sàng tác chiến</span></div>
+      <div class="vx-tools-inline">
+        <button class="vx-mini-btn" id="vxMuteBtn">${SFX.muted ? '🔇' : '🔊'}</button>
+        <button class="vx-mini-btn" id="vxLogBtn">📜 Nhật ký <span class="vx-badge-dot" id="vxUnread">0</span></button>
+      </div>
+    `;
+    const handEl = document.getElementById('hand') || document.querySelector('.hand,.hand-wrap,.cards-row');
+    if (handEl && handEl.parentNode) handEl.parentNode.insertBefore(cmdBar, handEl);
+    else document.body.appendChild(cmdBar);
+
+    const drawer = document.createElement('div');
+    drawer.className = 'vx-log-drawer';
+    drawer.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#fff"><span>📜 Nhật ký chiến đấu</span><span style="cursor:pointer;color:#94a3b8;padding:2px 6px" onclick="this.closest('.vx-log-drawer').classList.remove('open')">✕</span></div><div class="vx-log-list" id="vxLogList"></div>`;
+    document.body.appendChild(drawer);
+
+    document.getElementById('vxMuteBtn').onclick = (e) => {
+      SFX.muted = !SFX.muted;
+      localStorage.setItem('vx_muted', SFX.muted ? '1' : '0');
+      e.currentTarget.textContent = SFX.muted ? '🔇' : '🔊';
+      if (!SFX.muted) SFX.buff();
+    };
+    document.getElementById('vxLogBtn').onclick = () => {
+      drawer.classList.toggle('open');
+      if (drawer.classList.contains('open')) {
+        unread = 0;
+        const dot = document.getElementById('vxUnread');
+        if (dot) dot.classList.remove('show');
+      }
+    };
+
+    // Fallback DOM observer in case board updates before engine hook attaches
+    const bEl = getBoardEl();
+    if (bEl) {
+      new MutationObserver(() => {
+        if (activeEngRef) return;
+        [...bEl.children].forEach(c => {
+          const txt = c.textContent;
+          if (/dung nham|nguyền|độc|thánh|siêu dẫn|trọng|lava|cursed|poison|sanctuary|overcharge|gravity/i.test(txt)) {
+            const m = txt.match(/\d+/);
+            applyTerrainVisual(c, normTerType(txt), m ? m[0] : '');
+          }
+        });
+      }).observe(bEl, { childList: true, subtree: true });
+    }
+  });
 
   if (typeof VexgridEngine !== 'undefined') {
     const origPlace = VexgridEngine.prototype.placeCard;
@@ -337,13 +434,33 @@
       return res;
     };
     const origBatch = VexgridEngine.prototype.resolveBatch;
-    VexgridEngine.prototype.resolveBatch = async function(cards, depth, opts) {
-      if (depth >= 2) {
-        const bEl = getBoardEl();
-        if (bEl) { bEl.classList.add('vx-chain-glow'); setTimeout(() => bEl.classList.remove('vx-chain-glow'), 550); }
-      }
-      return await origBatch.apply(this, arguments);
-    };
+    if (origBatch) {
+      VexgridEngine.prototype.resolveBatch = async function(cards, depth, opts) {
+        if (depth >= 2) {
+          const bEl = getBoardEl();
+          if (bEl) { bEl.classList.add('vx-chain-glow'); setTimeout(() => bEl.classList.remove('vx-chain-glow'), 550); }
+        }
+        return await origBatch.apply(this, arguments);
+      };
+    }
+    const origBot = VexgridEngine.prototype.takeBotTurn || VexgridEngine.prototype.runBotTurn;
+    if (origBot) {
+      const fnName = VexgridEngine.prototype.takeBotTurn ? 'takeBotTurn' : 'runBotTurn';
+      VexgridEngine.prototype[fnName] = async function() {
+        const diff = localStorage.getItem('vx_bot_diff') || 'NORMAL';
+        this.botDifficulty = diff;
+        if (diff === 'EASY' && this.currentPlayer?.isBot && Math.random() < 0.45 && this.currentPlayer.hand?.length) {
+          const rIdx = Math.floor(Math.random() * this.currentPlayer.hand.length);
+          const empties = [];
+          for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) if (!this.board[y][x]?.card) empties.push({ x, y });
+          if (empties.length) {
+            const spot = empties[Math.floor(Math.random() * empties.length)];
+            if (await this.placeCard(rIdx, spot.x, spot.y)) return;
+          }
+        }
+        return await origBot.apply(this, arguments);
+      };
+    }
   }
 
   function hookUi(eng) {
