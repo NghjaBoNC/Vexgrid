@@ -835,6 +835,39 @@ if (typeof VexgridEngine !== 'undefined') {
     }
   };
 
+  const _origApplyHit = VexgridEngine.prototype.applyDamageHit;
+  if (_origApplyHit) {
+    VexgridEngine.prototype.applyDamageHit = function(p, rawDmg, mode, attacker, isThorns) {
+      if (p && p.alive && rawDmg > 0 && this.board?.[p.y]?.[p.x]?.terrain?.type === 'CURSED') {
+        const bonus = this.board[p.y][p.x].terrain.value || 40;
+        rawDmg = Math.round(rawDmg * (1 + bonus / 100));
+      }
+      return _origApplyHit.call(this, p, rawDmg, mode, attacker, isThorns);
+    };
+  }
+
+  const _origGetMoves = VexgridEngine.prototype.getValidMoves;
+  if (_origGetMoves) {
+    VexgridEngine.prototype.getValidMoves = function() {
+      const p = this.currentPlayer;
+      if (p && this.board?.[p.y]?.[p.x]?.terrain?.type === 'GRAVITY') return [];
+      return _origGetMoves.apply(this, arguments);
+    };
+  }
+
+  const _origPlaceCard = VexgridEngine.prototype.placeCard;
+  if (_origPlaceCard) {
+    VexgridEngine.prototype.placeCard = async function(idx, x, y) {
+      const p = this.currentPlayer;
+      const ter = this.board?.[y]?.[x]?.terrain;
+      if (p && p.hand?.[idx] && ter?.type === 'OVERCHARGE' && typeof p.hand[idx].effect?.value === 'number') {
+        const c = p.hand[idx];
+        p.hand[idx] = { ...c, effect: { ...c.effect, value: c.effect.value + (ter.value || 40) } };
+      }
+      return await _origPlaceCard.apply(this, arguments);
+    };
+  }
+
   const _origEndTurn = VexgridEngine.prototype.endTurn;
   VexgridEngine.prototype.endTurn = async function() {
     let nextIdx = this.turnIndex + 1;
@@ -845,7 +878,30 @@ if (typeof VexgridEngine !== 'undefined') {
       this.ui.render?.();
     }
     try {
-      return await _origEndTurn.apply(this, arguments);
+      const res = await _origEndTurn.apply(this, arguments);
+      if (willResolveRoundEnd && !this.gameOver && this.board) {
+        for (let y = 0; y < 5; y++) {
+          for (let x = 0; x < 5; x++) {
+            const ter = this.board[y][x]?.terrain;
+            if (!ter) continue;
+            this.players.forEach(p => {
+              if (!p.alive || p.x !== x || p.y !== y || this.gameOver) return;
+              if (ter.type === 'LAVA') {
+                const dmg = ter.value || 25;
+                this.applyDamageHit(p, dmg, 'STANDARD');
+                this.ui.showFloatFx?.(x, y, `🔥 -${dmg}`, '#fb923c');
+              } else if (ter.type === 'SANCTUARY') {
+                const heal = ter.value || 35;
+                p.hp = Math.min(p.maxHp, p.hp + heal);
+                this.ui.showFloatFx?.(x, y, `✨ +${heal}`, '#34d399');
+              }
+            });
+            ter.turns = (typeof ter.turns === 'number' ? ter.turns : 1) - 1;
+            if (ter.turns <= 0) this.board[y][x].terrain = null;
+          }
+        }
+      }
+      return res;
     } finally {
       this.isRoundEndResolving = false;
       this.ui.render?.();
