@@ -76,34 +76,33 @@
 
     if (isDex) {
       const grid = document.getElementById('dexGrid') || document.querySelector('.dex-grid,.grid');
-      if (!grid) return;
+      if (!grid || typeof CARD_REGISTRY === 'undefined') return;
       const nameToPack = new Map();
-      if (typeof CARD_REGISTRY !== 'undefined') {
-        CARD_REGISTRY.forEach(c => {
-          const pk = PACKS.find(p => p.test(c.id));
-          if (pk) nameToPack.set(c.name.trim(), pk.key);
-        });
-      }
+      CARD_REGISTRY.forEach(c => {
+        const pk = PACKS.find(p => p.test(c.id));
+        if (pk) nameToPack.set(c.name.trim(), pk.key);
+      });
+
       let activePack = 'ALL';
       const bar = document.createElement('div');
       bar.className = 'vx-dex-packs';
       bar.innerHTML = [
-        `<span class="vx-dchip on" data-pk="ALL">🌐 Tất cả gói (200)</span>`,
+        `<span class="vx-dchip on" data-pk="ALL">🌐 Tất cả gói (${CARD_REGISTRY.length})</span>`,
         ...PACKS.map(p => `<span class="vx-dchip" data-pk="${p.key}">${p.label} (${p.count})</span>`)
       ].join('');
       grid.parentNode.insertBefore(bar, grid);
 
       const applyPackFilter = () => {
-        const cards = [...grid.querySelectorAll('.h-card')];
+        const cards = [...grid.children];
         let visible = 0;
         cards.forEach(cardEl => {
           if (activePack === 'ALL') { cardEl.style.display = ''; visible++; return; }
-          const nm = cardEl.querySelector('.hc-name')?.textContent?.trim() || '';
+          const nm = (cardEl.querySelector('.hc-name,b,strong,.name')?.textContent || cardEl.textContent.split('\n')[0] || '').trim();
           if (nameToPack.get(nm) === activePack) { cardEl.style.display = ''; visible++; }
           else cardEl.style.display = 'none';
         });
         const countEl = [...document.querySelectorAll('div,span')].find(el => el.children.length === 0 && /Hiển thị:\s*\d+\s*\/\s*\d+\s*thẻ/.test(el.textContent));
-        if (countEl && typeof CARD_REGISTRY !== 'undefined') countEl.textContent = `Hiển thị: ${visible} / ${CARD_REGISTRY.length} thẻ`;
+        if (countEl) countEl.textContent = `Hiển thị: ${visible} / ${CARD_REGISTRY.length} thẻ`;
       };
 
       bar.querySelectorAll('.vx-dchip').forEach(chip => chip.onclick = () => {
@@ -112,13 +111,11 @@
         applyPackFilter();
       });
       new MutationObserver(applyPackFilter).observe(grid, { childList: true });
-      applyPackFilter();
       return;
     }
 
     const startBtn = [...document.querySelectorAll('button,a')].find(el => /Bắt đầu|Vào trận|Chơi|Start/i.test(el.textContent));
     if (!startBtn) return;
-    const dexBtn = [...document.querySelectorAll('button,a')].find(el => /Sổ thẻ|Wiki|Dex/i.test(el.textContent));
 
     const backdrop = document.createElement('div');
     backdrop.className = 'vx-modal-backdrop';
@@ -143,14 +140,17 @@
     const aiPackSec = document.getElementById('vxAiPackSec');
     const rootContainer = startBtn.closest('.wrap,.container,main') || document.body;
 
+    const isProtected = el =>
+      el === backdrop || backdrop.contains(el) ||
+      el.contains(startBtn) || el.matches('h1,h2,header,a') ||
+      !!el.querySelector('h1,a[href*="dex"]');
+
     [...rootContainer.querySelectorAll('.card,.box,.panel,.sec,.row,.field,.form-group,.grid,div')].forEach(el => {
-      if (el === backdrop || backdrop.contains(el)) return;
-      if (el.contains(startBtn) || (dexBtn && el.contains(dexBtn))) return;
-      if (el.matches('h1,h2,header') || el.querySelector('h1')) return;
+      if (isProtected(el)) return;
       if (!el.querySelector('input,select')) return;
       if (el.parentElement && modalBody.contains(el.parentElement)) return;
       const p = el.parentElement;
-      if (p && p !== rootContainer && !p.contains(startBtn) && !(dexBtn && p.contains(dexBtn)) && !p.querySelector('h1') && p.querySelector('input,select')) return;
+      if (p && p !== rootContainer && !isProtected(p) && p.querySelector('input,select')) return;
       el.style.margin = '0';
       modalBody.insertBefore(el, aiPackSec);
     });
@@ -215,7 +215,7 @@
       if (origAttrOnclick) new Function(origAttrOnclick).call(startBtn);
       else if (origOnclick) origOnclick.call(startBtn, e);
       else if (origHref) location.href = origHref;
-      else location.href = 'arena.html?v=29';
+      else location.href = 'arena.html?v=30';
     };
   });
 })();
