@@ -202,3 +202,72 @@ window.VexSynergyRules.getReadyCombos = function(eng, card) {
 
   return combos;
 };
+
+window.VexSynergyRules.getReadyCombos = function(eng, card) {
+  if (!eng?.board || !card) return [];
+  const els = this.getElements(card);
+  if (!els.length) return [];
+  const ownerId = eng.currentPlayer?.id;
+  const combos = [];
+
+  const findTiles = types => {
+    const out = [];
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+      const t = eng.board[y][x]?.terrain;
+      if (t && types.includes(t.type)) out.push({ x, y, turns: t.turns || 0 });
+    }
+    return out;
+  };
+
+  if (els.includes('WIND')) {
+    const lavas = findTiles(['LAVA']).filter(t => t.turns > 1);
+    if (lavas.length) combos.push({
+      badge: '🌪️+🔥 Lan Lửa',
+      title: 'Hỏa Phong Bão (🌪️ Phong + 🔥 Dung Nham)',
+      effect: 'Đặt vào hoặc cạnh ô Dung Nham để thổi lửa lan sang ô kề (-1 vòng tồn tại).',
+      cells: lavas
+    });
+    const darks = findTiles(['CURSED', 'POISON']).filter(t => t.turns > 1);
+    if (darks.length) combos.push({
+      badge: '🌪️+🔮 Lan Ám',
+      title: 'Lốc Xoáy Ám Khí (🌪️ Phong + 🔮 Nguyền/Độc)',
+      effect: 'Thổi lan vùng Nguyền Rủa hoặc Độc sang ô trống bên cạnh (-1 vòng).',
+      cells: darks
+    });
+  }
+
+  if (els.includes('LIGHTNING')) {
+    const pCells = findTiles(['POISON']);
+    (eng.players || []).forEach(p => {
+      if (p.alive && p.id !== ownerId && p.poison > 0) pCells.push({ x: p.x, y: p.y });
+    });
+    if (pCells.length) combos.push({
+      badge: '⚡+🧪 Điện Độc',
+      title: 'Siêu Dẫn Điện Độc (⚡ Lôi + 🧪 Độc)',
+      effect: 'Đánh trúng địch đang dính Độc hoặc đứng trên ô Độc: +30 xuyên giáp & +10 Độc.',
+      cells: pCells
+    });
+  }
+
+  if (els.includes('EARTH')) {
+    const lavas = findTiles(['LAVA']);
+    if (lavas.length) combos.push({
+      badge: '🪨+🔥 Nổ Nham',
+      title: 'Địa Chấn Dung Nham (🪨 Địa + 🔥 Dung Nham)',
+      effect: 'Đánh trúng ô Dung Nham để kích nổ 35 sát thương cho địch đứng kề.',
+      cells: lavas
+    });
+  }
+
+  if (els.includes('HOLY')) {
+    const bads = findTiles(['CURSED', 'POISON']);
+    if (bads.length) combos.push({
+      badge: '✨+🔮 Thanh Tẩy',
+      title: 'Thánh Hỏa Thanh Tẩy (✨ Thánh + 🔮 Nguyền/Độc)',
+      effect: 'Chuyển hóa ô Nguyền/Độc trong vùng thành Thánh Địa (2 vòng) & +25 Giáp.',
+      cells: bads
+    });
+  }
+
+  return combos;
+};

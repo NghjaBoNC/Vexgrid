@@ -133,3 +133,52 @@
     };
   }
 })();
+
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `
+    #vxSynPreview{display:none;width:100%;max-width:520px;margin:3px auto;padding:6px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(67,20,7,.92),rgba(30,27,75,.92));border:1px solid #fb923c;color:#ffedd5;font:600 11px/1.35 sans-serif;box-sizing:border-box}
+    #vxSynPreview.show{display:block}
+    .cell.vx-syn-cat{box-shadow:inset 0 0 0 2.5px #fb923c,0 0 12px rgba(251,146,60,.75)!important}
+  `;
+  document.head.appendChild(st);
+
+  function syncSynergyGuide() {
+    if (typeof eng === 'undefined' || !window.VexSynergyRules?.getReadyCombos) return;
+    const card = (!eng.isBusy && typeof selIdx !== 'undefined' && selIdx !== null) ? eng.currentPlayer?.hand?.[selIdx] : null;
+    const combos = card ? window.VexSynergyRules.getReadyCombos(eng, card) : [];
+
+    let box = document.getElementById('vxSynPreview');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'vxSynPreview';
+      const anchorEl = document.getElementById('descBar') || document.getElementById('hand');
+      if (anchorEl?.parentNode) anchorEl.parentNode.insertBefore(box, anchorEl);
+    }
+
+    if (combos.length) {
+      box.innerHTML = combos.map(c => `<div><b style="color:#fdba74">⚗️ ${c.title}:</b> ${c.effect}</div>`).join('');
+      box.classList.add('show');
+    } else {
+      box.classList.remove('show');
+    }
+
+    const bEl = document.getElementById('board');
+    if (bEl) {
+      [...bEl.children].forEach(el => el.classList.remove('vx-syn-cat'));
+      combos.forEach(c => c.cells.forEach(pt => {
+        const cellEl = bEl.children[pt.y * 5 + pt.x];
+        if (cellEl) cellEl.classList.add('vx-syn-cat');
+      }));
+    }
+  }
+
+  if (typeof window.drawBoard === 'function') {
+    const _db = window.drawBoard;
+    window.drawBoard = function() {
+      const r = _db.apply(this, arguments);
+      syncSynergyGuide();
+      return r;
+    };
+  }
+})();
