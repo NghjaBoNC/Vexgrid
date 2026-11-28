@@ -24,78 +24,166 @@ p{font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.4}
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>❖ VEXGRID</h1>
-  <p>Đấu trường thẻ bài lưới 5×5.<br>Chạm 1 lần xem vùng ảnh hưởng, chạm 2 lần xác nhận đặt.</p>
-  <div class="sec">Đấu với Bot AI (Alpha)</div>
-  <a class="btn b1" href="arena.html?v=33&players=2&bots=1">🤖 Solo 1 vs 1 Bot</a>
-  <a class="btn b3" href="arena.html?v=33&players=4&bots=3">🤖 Hỗn chiến 1 vs 3 Bot</a>
-  <div class="sec">Chơi chung máy (Pass & Play)</div>
-  <a class="btn p2" href="arena.html?v=33&players=2">⚔️ 2 Người (5×5)</a>
-  <a class="btn p4" href="arena.html?v=33&players=4">🔥 4 Người (5×5)</a>
-
-  <button class="cfg-toggle" id="togBtn" onclick="cfgBox.classList.toggle('open')">⚙️ Luật đấu</button>
-  <div class="cfg-box" id="cfgBox">
-    <div class="cfg-row"><label>Máu cơ bản (HP)</label><input type="number" id="inHp" min="50" max="9999" step="50"></div>
-    <div class="cfg-row"><label>Số bài đầu trận</label><input type="number" id="inStart" min="1" max="20"></div>
-    <div class="cfg-row"><label>Bài rút mỗi vòng</label><input type="number" id="inDraw" min="0" max="10"></div>
-    <div class="cfg-row"><label>Giới hạn bài trên tay</label><input type="number" id="inMaxHand" min="5" max="30"></div>
-    <div class="cfg-row"><label>Số thẻ đặt / lượt</label><input type="number" id="inPlay" min="1" max="10"></div>
-    <div class="cfg-row"><label>Chu kỳ Sự kiện</label>
-      <select id="inEvent">
-        <option value="0">Tắt sự kiện</option>
-        <option value="1">Mỗi vòng</option>
-        <option value="2">2 vòng / lần</option>
-        <option value="3">3 vòng / lần</option>
-        <option value="4">4 vòng / lần</option>
-        <option value="5">5 vòng / lần</option>
-      </select>
-    </div>
-    <div class="cfg-row"><label>Nhịp nổ hiệu ứng</label>
-      <select id="inSpeed">
-        <option value="350">Nhanh (0.35s)</option>
-        <option value="650">Chuẩn (0.65s)</option>
-        <option value="950">Chậm (0.95s)</option>
-      </select>
-    </div>
-    <button class="cfg-reset" onclick="resetCfg()">↺ Khôi phục mặc định</button>
+  <div class="card">
+    <h1>❖ VEXGRID</h1>
+    <p>Đấu trường thẻ bài lưới 5×5.<br>Chạm 1 lần xem vùng ảnh hưởng, chạm 2 lần xác nhận đặt.</p>
+    <div class="sec">Đấu với Bot AI (Alpha)</div>
+    <a class="btn b1" href="arena.html?v=34&players=2&bots=1">🤖 Solo 1 vs 1 Bot</a>
+    <a class="btn b3" href="arena.html?v=34&players=4&bots=3">🤖 Hỗn chiến 1 vs 3 Bot</a>
+    <div class="sec">Chơi chung máy (Pass & Play)</div>
+    <a class="btn p2" href="arena.html?v=34&players=2">⚔️ 2 Người (5×5)</a>
+    <a class="btn p4" href="arena.html?v=34&players=4">🔥 4 Người (5×5)</a>
   </div>
-</div>
-<script src="config.js"></script>
-<script>
-let cfg = loadVexConfig();
-function syncUI() {
-  inHp.value = cfg.maxHp;
-  inStart.value = cfg.startHand;
-  inDraw.value = cfg.drawPerRound;
-  inMaxHand.value = cfg.maxHand;
-  inPlay.value = cfg.maxCardsPerTurn;
-  inEvent.value = cfg.eventInterval ?? 3;
-  inSpeed.value = cfg.animDelay;
-  const evTxt = cfg.eventInterval > 0 ? `Event ${cfg.eventInterval}v` : 'Tắt Event';
-  togBtn.textContent = `⚙️ ${cfg.maxHp}HP • ${cfg.startHand} Bài • Rút ${cfg.drawPerRound} • ${evTxt}`;
-}
-function updateCfg() {
-  cfg = {
-    maxHp: Math.max(50, parseInt(inHp.value) || 500),
-    startHand: Math.max(1, Math.min(20, parseInt(inStart.value) || 10)),
-    drawPerRound: Math.max(0, Math.min(10, parseInt(inDraw.value) || 2)),
-    maxHand: Math.max(5, Math.min(30, parseInt(inMaxHand.value) || 15)),
-    maxCardsPerTurn: Math.max(1, Math.min(10, parseInt(inPlay.value) || 2)),
-    eventInterval: parseInt(inEvent.value) ?? 3,
-    animDelay: parseInt(inSpeed.value) || 650
-  };
-  if (cfg.maxHand < cfg.startHand) cfg.maxHand = cfg.startHand;
-  saveVexConfig(cfg);
-  syncUI();
-}
-function resetCfg() {
-  cfg = { ...DEFAULT_CFG };
-  saveVexConfig(cfg);
-  syncUI();
-}
-[inHp, inStart, inDraw, inMaxHand, inPlay, inEvent, inSpeed].forEach(el => el.onchange = updateCfg);
-syncUI();
-</script>
-<div style="position:fixed;bottom:14px;right:14px;z-index:50"><a href="dex.html?v=33" style="display:inline-flex;align-items:center;gap:6px;background:#1e1b4b;color:#f5d0fe;border:1.5px solid #e879f9;border-radius:999px;padding:10px 16px;font-family:system-ui,sans-serif;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.6)">📖 Sổ Thẻ (200)</a></div><script src="lobby-ui.js?v=33"></script></body>
+
+  <div class="vx-modal" id="vxModal">
+    <div class="vx-mbox">
+      <div class="vx-mhd">
+        <span id="vxMTitle">⚙️ THIẾT LẬP TRẬN ĐẤU</span>
+        <button type="button" id="vxCloseBtn" style="background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:8px;width:28px;height:28px;font-weight:900;cursor:pointer">✕</button>
+      </div>
+      <div class="vx-mbd">
+        <div class="vx-sec" id="vxBotBox">
+          <div style="font-size:12px;font-weight:900;color:#e2e8f0;margin-bottom:6px">🤖 Độ khó AI Bot</div>
+          <div class="vx-drow" id="vxDiffRow">
+            <div class="vx-dbtn" data-d="EASY">🌱 Bot Dễ</div>
+            <div class="vx-dbtn" data-d="NORMAL">⚔️ Bot Thường</div>
+            <div class="vx-dbtn" data-d="NIGHTMARE">💀 Ác Mộng</div>
+          </div>
+        </div>
+        <div class="vx-sec">
+          <div style="font-size:12px;font-weight:900;color:#e2e8f0;margin-bottom:6px" id="vxPackTitle">📦 Gói thẻ tham chiến</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px" id="vxPackChips"></div>
+        </div>
+        <div class="cfg-row"><label>Máu cơ bản (HP)</label><input type="number" id="inHp" min="50" max="9999" step="50"></div>
+        <div class="cfg-row"><label>Số bài đầu trận</label><input type="number" id="inStart" min="1" max="20"></div>
+        <div class="cfg-row"><label>Bài rút mỗi vòng</label><input type="number" id="inDraw" min="0" max="10"></div>
+        <div class="cfg-row"><label>Giới hạn bài trên tay</label><input type="number" id="inMaxHand" min="5" max="30"></div>
+        <div class="cfg-row"><label>Số thẻ đặt / lượt</label><input type="number" id="inPlay" min="1" max="10"></div>
+        <div class="cfg-row"><label>Chu kỳ Sự kiện</label>
+          <select id="inEvent">
+            <option value="0">Tắt sự kiện</option>
+            <option value="1">Mỗi vòng</option>
+            <option value="2">2 vòng / lần</option>
+            <option value="3">3 vòng / lần</option>
+            <option value="4">4 vòng / lần</option>
+            <option value="5">5 vòng / lần</option>
+          </select>
+        </div>
+        <div class="cfg-row"><label>Nhịp nổ hiệu ứng</label>
+          <select id="inSpeed">
+            <option value="350">Nhanh (0.35s)</option>
+            <option value="650">Chuẩn (0.65s)</option>
+            <option value="950">Chậm (0.95s)</option>
+          </select>
+        </div>
+        <button type="button" class="cfg-reset" onclick="resetCfg()" style="width:100%;padding:8px;border-radius:9px;background:#1e293b;color:#94a3b8;border:1px solid #334155;font-weight:800;cursor:pointer">↺ Khôi phục mặc định</button>
+      </div>
+      <div class="vx-mft">
+        <button type="button" class="vx-go" id="vxGoBtn">🚀 VÀO TRẬN NGAY</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:fixed;bottom:8px;left:10px;z-index:950;font:800 11px monospace;color:#7dd3fc;background:rgba(11,15,26,.85);border:1px solid rgba(56,189,248,.35);padding:3px 9px;border-radius:7px;pointer-events:none">Beta - 1.27</div>
+  <div style="position:fixed;bottom:14px;right:14px;z-index:50"><a href="dex.html?v=34" style="display:inline-flex;align-items:center;gap:6px;background:#1e1b4b;color:#f5d0fe;border:1.5px solid #e879f9;border-radius:999px;padding:10px 16px;font-family:system-ui,sans-serif;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.6)">📖 Sổ Thẻ (200)</a></div>
+
+  <style>
+    .vx-modal{position:fixed;inset:0;background:rgba(5,8,15,.88);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}
+    .vx-modal.open{display:flex}
+    .vx-mbox{width:100%;max-width:440px;max-height:88vh;display:flex;flex-direction:column;background:#111827;border:1.5px solid rgba(56,189,248,.45);border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.85)}
+    .vx-mhd{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#0f172a;border-bottom:1px solid rgba(56,189,248,.22);font-weight:900;font-size:14px;color:#f8fafc}
+    .vx-mbd{padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;text-align:left}
+    .vx-mft{padding:12px 14px;background:#0b0f1a;border-top:1px solid rgba(56,189,248,.2)}
+    .vx-go{width:100%;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#0284c7,#6366f1);color:#fff;font-size:14px;font-weight:900;cursor:pointer}
+    .vx-sec{background:rgba(15,23,42,.85);border:1px solid rgba(56,189,248,.22);border-radius:11px;padding:9px 11px}
+    .vx-drow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .vx-dbtn{background:#0f172a;color:#94a3b8;border:1px solid #334155;border-radius:8px;padding:8px 4px;font-size:11.5px;font-weight:900;text-align:center;cursor:pointer}
+    .vx-dbtn.on{background:linear-gradient(135deg,#0284c7,#6366f1);color:#fff;border-color:#7dd3fc}
+    .vx-chip{background:#0f172a;color:#94a3b8;border:1px solid #334155;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;cursor:pointer}
+    .vx-chip.on{background:rgba(56,189,248,.22);color:#f8fafc;border-color:#38bdf8}
+    .cfg-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;background:rgba(15,23,42,.8);border:1px solid rgba(56,189,248,.18);border-radius:9px;font-size:12.5px;color:#e2e8f0}
+    .cfg-row input,.cfg-row select{width:110px;padding:5px 8px;background:#0f172a;color:#fff;border:1px solid #38bdf8;border-radius:7px;font-weight:700}
+  </style>
+
+  <script src="config.js"></script>
+  <script>
+    let cfg = loadVexConfig();
+    function syncUI() {
+      inHp.value = cfg.maxHp;
+      inStart.value = cfg.startHand;
+      inDraw.value = cfg.drawPerRound;
+      inMaxHand.value = cfg.maxHand;
+      inPlay.value = cfg.maxCardsPerTurn;
+      inEvent.value = cfg.eventInterval ?? 3;
+      inSpeed.value = cfg.animDelay;
+    }
+    function updateCfg() {
+      cfg = {
+        maxHp: Math.max(50, parseInt(inHp.value) || 500),
+        startHand: Math.max(1, Math.min(20, parseInt(inStart.value) || 10)),
+        drawPerRound: Math.max(0, Math.min(10, parseInt(inDraw.value) || 2)),
+        maxHand: Math.max(5, Math.min(30, parseInt(inMaxHand.value) || 15)),
+        maxCardsPerTurn: Math.max(1, Math.min(10, parseInt(inPlay.value) || 2)),
+        eventInterval: parseInt(inEvent.value) ?? 3,
+        animDelay: parseInt(inSpeed.value) || 650
+      };
+      if (cfg.maxHand < cfg.startHand) cfg.maxHand = cfg.startHand;
+      saveVexConfig(cfg);
+      syncUI();
+    }
+    function resetCfg() {
+      cfg = { ...DEFAULT_CFG };
+      saveVexConfig(cfg);
+      syncUI();
+    }
+    [inHp, inStart, inDraw, inMaxHand, inPlay, inEvent, inSpeed].forEach(el => el.onchange = updateCfg);
+    syncUI();
+
+    const PACKS = [
+      { key: 'CORE', label: '⚔️ Cơ bản', count: 60 },
+      { key: 'ASSAULT', label: '⚡ Xung Kích', count: 20 },
+      { key: 'CHAOS', label: '🌀 Hỗn Loạn', count: 20 },
+      { key: 'TERRAIN', label: '🌋 Địa Hình', count: 25 },
+      { key: 'ALCHEMY', label: '🧪 Độc Dược', count: 25 },
+      { key: 'TRICKSTER', label: '🎭 Ảo Thuật', count: 25 },
+      { key: 'OMEGA', label: '🌌 Omega', count: 25 }
+    ];
+    let diff = localStorage.getItem('vx_bot_diff') || 'NORMAL';
+    let enabled = JSON.parse(localStorage.getItem('vx_enabled_packs') || 'null') || PACKS.map(p => p.key);
+    let targetHref = 'arena.html?v=34&players=2&bots=1';
+
+    function renderModalOpts() {
+      document.querySelectorAll('#vxDiffRow .vx-dbtn').forEach(b => {
+        b.classList.toggle('on', b.dataset.d === diff);
+        b.onclick = () => { diff = b.dataset.d; localStorage.setItem('vx_bot_diff', diff); renderModalOpts(); };
+      });
+      const tot = PACKS.filter(p => enabled.includes(p.key)).reduce((s, p) => s + p.count, 0);
+      vxPackTitle.textContent = `📦 Gói thẻ tham chiến (${tot}/200 thẻ)`;
+      vxPackChips.innerHTML = PACKS.map(p => `<span class="vx-chip ${enabled.includes(p.key)?'on':''}" data-k="${p.key}">${p.label}</span>`).join('');
+      vxPackChips.querySelectorAll('.vx-chip').forEach(c => c.onclick = () => {
+        const k = c.dataset.k;
+        enabled = enabled.includes(k) ? (enabled.length > 1 ? enabled.filter(x => x !== k) : enabled) : [...enabled, k];
+        localStorage.setItem('vx_enabled_packs', JSON.stringify(enabled));
+        renderModalOpts();
+      });
+    }
+
+    document.querySelectorAll('.card a.btn').forEach(btn => {
+      btn.onclick = e => {
+        e.preventDefault();
+        targetHref = btn.getAttribute('href');
+        vxMTitle.textContent = '⚙️ ' + btn.textContent.trim();
+        vxBotBox.style.display = targetHref.includes('bots=') ? 'block' : 'none';
+        renderModalOpts();
+        vxModal.classList.add('open');
+      };
+    });
+    vxCloseBtn.onclick = () => vxModal.classList.remove('open');
+    vxModal.onclick = e => { if (e.target === vxModal) vxModal.classList.remove('open'); };
+    vxGoBtn.onclick = () => {
+      updateCfg();
+      location.href = targetHref + (targetHref.includes('bots=') ? `&diff=${diff}` : '');
+    };
+  </script>
+</body>
 </html>
