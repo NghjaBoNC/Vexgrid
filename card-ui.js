@@ -1,21 +1,124 @@
 function isSpecialCard(c) {
   return /^(ag|mh|ec|dr|ds|sw|ter|alc|trk|omg)_/.test(c?.id || '');
 }
+
+(() => {
+  const st = document.createElement('style');
+  st.textContent = `
+    .h-card{background:linear-gradient(175deg,#1b2438 0%,#0f1422 100%)!important;border-width:1.5px!important;box-shadow:0 5px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15)!important;border-radius:12px!important;position:relative;overflow:hidden}
+    .h-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(255,255,255,.08),transparent 65%);pointer-events:none}
+    .h-card.is-sp{background:linear-gradient(175deg,#28183b 0%,#120f24 100%)!important}
+    .h-card.vx-syn-ready{box-shadow:0 0 16px rgba(251,146,60,.65),0 0 0 1.5px #fb923c!important}
+    .hc-art{background:radial-gradient(circle at 28% 50%,rgba(56,189,248,.14),rgba(8,12,22,.88))!important;border:1px solid rgba(148,163,184,.18)!important;border-radius:9px!important;padding:4px 6px!important}
+    .hc-emblem{display:inline-flex!important;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.12)}
+    .vx-svg-ico{width:21px;height:21px;filter:drop-shadow(0 0 5px currentColor)}
+    .bc-icon{display:flex!important;align-items:center;justify-content:center;margin:1px auto}
+    .bc-icon .vx-svg-ico{width:16px;height:16px}
+    .b-card{background:linear-gradient(165deg,#1d263b,#101524)!important;border-radius:8px!important;box-shadow:0 3px 9px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14)!important}
+    .vx-syn-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:900;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;padding:0 5px;border-radius:999px;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}
+  `;
+  document.head.appendChild(st);
+})();
+
 const CardUI = {
-  getIcon(c) {
-    const map = {
-      DAMAGE:'⚔️', PIERCE:'🗡️', SHATTER:'🔨', PERCENT_DMG:'🩸', DRAIN:'🧛', SHIELD_BURN:'🔥', KNOCKBACK:'💨', PULL:'🧲', MULTI_HIT:'🏹', SELF_DMG_NUKE:'☢️',
-      HAND_NUKE:'🃏', VOID_LIBRARY:'🌌', CRUSH_COL:'🏛️', MIRROR_STRIKE:'🎯', APOCALYPSE:'☄️', CONSUME_BLAST:'🌑', HIT_DRAW:'⚡',
-      SHIELD:'🛡️', HEAL:'💚', SHIELD_HEAL:'🔰', AEGIS:'💎', AEGIS_SHIELD:'💠', BUFF_DMG:'🔆', PRESERVE_ZONE:'♾️', ETERNAL_CORE:'⚛️', RECHARGE:'🔋', SIPHON_DUR:'🧪',
-      DURABILITY_DRAIN:'🪫', DASH:'🏃', TELEPORT_STEP:'🌀', DRAW:'📥', DRAW_PLAY:'🎴', FILL_HAND:'📚', MILL_DRAW:'🗑️', SALVAGE_DRAW:'♻️',
-      DESTROY_ONE:'💥', DESTROY_ALL:'💣', EAT_CARDS_HEAL:'🍽️', CLEANSE_SHIELD:'✨', DUEL_DESTROY:'⚖️', SWAP_MIRROR:'🔁', SHUFFLE_ZONE:'🔀',
-      DROP_ON_ENEMY:'🦅', SWAP_RANDOM_BOARD:'🎲', ROTATE_3x3:'🔄', MIRROR_BOARD:'🪞', WARP_TO_BUFF:'🧭', TRIGGER_CELLS:'⛓️', ECHO_CAST:'📡', DOUBLE_ECHO:'♾️',
-      SET_TERRAIN:'🗺️', DETONATE_TERRAIN:'🌋', HARVEST_TERRAIN:'⛩️', CONVERT_SANCTUARY:'✨', CLEAR_TERRAIN:'🧹', PULL_TERRAIN:'🌀', SANCTUARY_AEGIS:'🏛️', TERRAIN_NUKE:'💥', GENESIS_FIELD:'🌍',
-      POISON:'☠️', BURN:'🔥', REGEN:'🌿', THORNS:'🌵', CLEANSE_STATUS:'🧪', DETONATE_DOT:'💥', MUTAGEN:'🧬', PHOENIX_BREW:'🔥', VENOM_SNARE:'🕸️', THORNS_SHIELD:'🛡️', RANDOM_BREW:'⚗️', LEECH_POISON:'🧛', TRANSMUTE_HP:'💊', BLACK_PLAGUE:'☣️', PLAGUE_SPREAD:'🦠',
-      STEAL_CARD:'🤏', CLONE_HAND:'🪞', MORPH_WEAK:'🐑', UPGRADE_CARD:'⬆️', MIMIC_ADJ:'🎭', ENEMY_HAND_NUKE:'📜', GAMBLE_BOX:'🎁', STEAL_DUR:'🔋', REDRAW_HAND:'🔄', DISCARD_ENEMY:'🗑️', DECOY_BLAST:'💣', TELEPORT_ALL:'🌀', SPAWN_COPY:'📋', STEAL_OWNER:'🏴', TRICK_DRAW:'🃏', GOLDEN_MORPH:'👑', NIGHTMARE_HAND:'👻', GRAND_TRICK:'🎩',
-      EXECUTE:'💀', SWAP_SHIELD:'🔄', CONVERT_SHIELD_AEGIS:'💎', NEEDLE_STORM:'📍', VIPER_FANG:'🐍', PHANTOM_CLOAK:'🧣', ORBITAL_HIGH_HP:'🛰️', TIME_REWIND:'⏳', EQUALIZE_HP:'⚖️', URANIUM_BLAST:'☢️', CURSED_STATUE:'🗿', CORE_REACTOR:'⚛️', EXECUTE_ALL:'⚰️', ANTIMATTER_SHIELD:'💠', SINGULARITY:'🕳️', BLOOD_PACT:'🩸', IMMORTAL_RELIC:'🏆', EMP_STORM:'⚡', INFINITY_BLADE:'🗡️', VEX_APOCALYPSE:'🌌'
+  _PATHS: {
+    laser: ['M2 12h13M18 12h4M14 7l5 5-5 5M11 9l3 3-3 3', 0],
+    bullet: ['M4 15l6-6 5-1 5-4-4 5-1 5-6 6-2-3-3-2z', 1],
+    cannon: ['M3 16l4-6 9-5 3 3-5 9-6 4-5-5zm13-11l4-2 1 1-2 4', 1],
+    arrow: ['M4 20L19 5M13 5h6v6M4 16l4 4', 0],
+    hammer: ['M14 4l6 6-3 3-2-2-7 7-3-3 7-7-2-2 4-2z', 1],
+    blade: ['M19 3L6 16l-3 5 5-3L21 5l-2-2zm-5 11l3 3', 1],
+    spear: ['M12 2l3 6-2 1v13h-2V9L9 8l3-6z', 1],
+    bomb: ['M12 7a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm0-4v3m4-2l-2 2', 0],
+    bolt: ['M13 2L4 14h6l-1 8 9-12h-6l1-8z', 1],
+    flame: ['M12 2c.5 3.2-1.2 5.3-3 7.2-1.6 1.7-3 3.4-3 6.1A6 6 0 0 0 12 21a6 6 0 0 0 6-5.7c0-2.5-1.3-4.6-2.8-6.4-.4 1.5-1.3 2.5-2.3 2.8.4-2.8-.2-6.5-.9-9.7z', 1],
+    wind: ['M4 9h11a3 3 0 1 0-3-3M3 13h14a2.5 2.5 0 1 1-2.5 2.5M6 17h6', 0],
+    shield: ['M12 2L4 6v6c0 5.5 3.8 10.7 8 12 4.2-1.3 8-6.5 8-12V6l-8-4z', 1],
+    heal: ['M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7V3z', 1],
+    poison: ['M9 3h6v2l-1 2 4 6v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6l4-6-1-2V3z', 1],
+    skull: ['M12 3a7 7 0 0 0-7 7c0 2.6 1.4 4.8 3.5 6v3h7v-3c2.1-1.2 3.5-3.4 3.5-6a7 7 0 0 0-7-7zm-2.5 8a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z', 1],
+    vortex: ['M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1', 0],
+    cards: ['M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 4h6m-6 4h6m-6 4h4', 0],
+    crown: ['M3 18h18l-2-10-4 4-3-6-3 6-4-4-2 10z', 1],
+    terrain: ['M3 19l6-10 4 6 3-4 5 8H3z', 1],
+    eye: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 0]
+  },
+  _pickKey(c) {
+    const nm = (c?.name || '').toLowerCase();
+    const tp = c?.effect?.type || '';
+    if (/laser|tia\s|quang|beam/.test(nm)) return 'laser';
+    if (/đạn|súng|rail|shot/.test(nm)) return 'bullet';
+    if (/pháo|đại bác|oanh tạc|nã|cannon/.test(nm)) return 'cannon';
+    if (/tên|cung|tiễn|xạ|arrow/.test(nm)) return 'arrow';
+    if (/búa|đập|nghiền|trọng|crush/.test(nm)) return 'hammer';
+    if (/kiếm|đao|chém|trảm|lưỡi|blade/.test(nm)) return 'blade';
+    if (/thương|giáo|xiên|đâm|mũi nhọn|spear/.test(nm)) return 'spear';
+    if (/bom|nổ|mìn|hạt nhân|uranium|tận thế/.test(nm)) return 'bomb';
+    if (/sét|lôi|điện|sấm|siêu dẫn|emp|xung/.test(nm)) return 'bolt';
+    if (/lửa|hỏa|dung nham|nham|thiêu|bỏng|rèn/.test(nm)) return 'flame';
+    if (/gió|phong|bão|lốc|xoáy|thổi/.test(nm)) return 'wind';
+    if (/khiên|giáp|phòng|thành|bất khả|aegis/.test(nm)) return 'shield';
+    if (/hồi|máu|thánh|sinh|suối|thanh tẩy/.test(nm)) return 'heal';
+    if (/độc|dịch|xà|rắn|axit|nhện|dược|thuốc/.test(nm)) return 'poison';
+    if (/tử|nguyền|ám|ma|hư vô|hắc|kết liễu|đoạt/.test(nm)) return 'skull';
+    if (/dịch chuyển|đảo|hoán|không gian|gương|xoay|hố/.test(nm)) return 'vortex';
+    if (/rút|bài|sao|trộm|thẻ|sách|ảo thuật/.test(nm)) return 'cards';
+    if (/vương miện|hoàng kim|bất tử|omega|thần/.test(nm)) return 'crown';
+    if (/địa|đền|trạm|mạch|vùng|lãnh địa/.test(nm)) return 'terrain';
+
+    const fb = {
+      DAMAGE:'blade', PIERCE:'spear', SHATTER:'hammer', PERCENT_DMG:'skull', DRAIN:'skull', SHIELD_BURN:'flame',
+      KNOCKBACK:'wind', PULL:'vortex', MULTI_HIT:'arrow', SELF_DMG_NUKE:'bomb', HAND_NUKE:'cards', VOID_LIBRARY:'vortex',
+      CRUSH_COL:'hammer', MIRROR_STRIKE:'laser', APOCALYPSE:'bomb', CONSUME_BLAST:'bomb', HIT_DRAW:'bolt',
+      SHIELD:'shield', HEAL:'heal', SHIELD_HEAL:'shield', AEGIS:'shield', AEGIS_SHIELD:'shield', BUFF_DMG:'flame',
+      PRESERVE_ZONE:'crown', ETERNAL_CORE:'bolt', RECHARGE:'bolt', SIPHON_DUR:'poison', DURABILITY_DRAIN:'poison',
+      DASH:'wind', TELEPORT_STEP:'vortex', DRAW:'cards', DRAW_PLAY:'cards', FILL_HAND:'cards', MILL_DRAW:'cards', SALVAGE_DRAW:'cards',
+      DESTROY_ONE:'bomb', DESTROY_ALL:'bomb', EAT_CARDS_HEAL:'heal', CLEANSE_SHIELD:'shield', DUEL_DESTROY:'blade',
+      SWAP_MIRROR:'vortex', SHUFFLE_ZONE:'vortex', DROP_ON_ENEMY:'arrow', SWAP_RANDOM_BOARD:'vortex', ROTATE_3x3:'vortex',
+      MIRROR_BOARD:'eye', WARP_TO_BUFF:'vortex', TRIGGER_CELLS:'bolt', ECHO_CAST:'bolt', DOUBLE_ECHO:'bolt',
+      SET_TERRAIN:'terrain', DETONATE_TERRAIN:'bomb', HARVEST_TERRAIN:'terrain', CONVERT_SANCTUARY:'heal', CLEAR_TERRAIN:'wind',
+      PULL_TERRAIN:'vortex', SANCTUARY_AEGIS:'shield', TERRAIN_NUKE:'bomb', GENESIS_FIELD:'crown',
+      POISON:'poison', BURN:'flame', REGEN:'heal', THORNS:'shield', CLEANSE_STATUS:'heal', DETONATE_DOT:'bomb',
+      MUTAGEN:'poison', PHOENIX_BREW:'flame', VENOM_SNARE:'poison', THORNS_SHIELD:'shield', RANDOM_BREW:'poison',
+      LEECH_POISON:'poison', TRANSMUTE_HP:'heal', BLACK_PLAGUE:'skull', PLAGUE_SPREAD:'poison',
+      STEAL_CARD:'cards', CLONE_HAND:'cards', MORPH_WEAK:'eye', UPGRADE_CARD:'crown', MIMIC_ADJ:'eye',
+      ENEMY_HAND_NUKE:'bomb', GAMBLE_BOX:'crown', STEAL_DUR:'bolt', REDRAW_HAND:'cards', DISCARD_ENEMY:'skull',
+      DECOY_BLAST:'bomb', TELEPORT_ALL:'vortex', SPAWN_COPY:'cards', STEAL_OWNER:'crown', TRICK_DRAW:'cards',
+      GOLDEN_MORPH:'crown', NIGHTMARE_HAND:'skull', GRAND_TRICK:'crown',
+      EXECUTE:'skull', SWAP_SHIELD:'shield', CONVERT_SHIELD_AEGIS:'shield', NEEDLE_STORM:'arrow', VIPER_FANG:'poison',
+      PHANTOM_CLOAK:'eye', ORBITAL_HIGH_HP:'laser', TIME_REWIND:'vortex', EQUALIZE_HP:'shield', URANIUM_BLAST:'bomb',
+      CURSED_STATUE:'skull', CORE_REACTOR:'bolt', EXECUTE_ALL:'skull', ANTIMATTER_SHIELD:'shield', SINGULARITY:'vortex',
+      BLOOD_PACT:'skull', IMMORTAL_RELIC:'crown', EMP_STORM:'bolt', INFINITY_BLADE:'blade', VEX_APOCALYPSE:'crown'
     };
-    return map[c.effect?.type] || '❖';
+    return fb[tp] || 'bolt';
+  },
+  _getTint(c) {
+    const els = window.VexSynergyRules?.getElements?.(c) || [];
+    if (els.length && window.VexSynergyRules?.META?.[els[0]]?.color) {
+      return window.VexSynergyRules.META[els[0]].color;
+    }
+    return (typeof RARITY_META !== 'undefined' && RARITY_META[c?.rarity]?.color) || '#38bdf8';
+  },
+  getIcon(c) {
+    const key = this._pickKey(c);
+    const [d, isFill] = this._PATHS[key] || this._PATHS.bolt;
+    const clr = this._getTint(c);
+    return `<svg class="vx-svg-ico" style="color:${clr}" viewBox="0 0 24 24" ${isFill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}><path d="${d}"/></svg>`;
+  },
+  isSynergyReady(c) {
+    if (typeof eng === 'undefined' || !eng?.board || !window.VexSynergyRules) return false;
+    const els = window.VexSynergyRules.getElements(c);
+    if (!els.length) return false;
+    const ters = new Set();
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+      const t = eng.board[y][x]?.terrain?.type;
+      if (t) ters.add(t);
+    }
+    if (els.includes('WIND') && (ters.has('LAVA') || ters.has('CURSED') || ters.has('POISON'))) return true;
+    if (els.includes('EARTH') && ters.has('LAVA')) return true;
+    if (els.includes('HOLY') && (ters.has('CURSED') || ters.has('POISON'))) return true;
+    if (els.includes('LIGHTNING') && (ters.has('POISON') || eng.players?.some(p => p.alive && p.id !== eng.currentPlayer?.id && p.poison > 0))) return true;
+    return false;
   },
   getStatText(c) {
     const e = c.effect || {}, tp = e.type;
@@ -73,7 +176,9 @@ const CardUI = {
     const sp = isSpecialCard(c), rColor = (typeof RARITY_META !== 'undefined' && RARITY_META[c.rarity]?.color) || '#94a3b8';
     const trigMap = { ON_PLACE: '⚡Đặt', ON_ADJACENT: '🧲Cạnh', ON_TURN_END: '⏳Vòng' };
     const dur = c.durability === Infinity ? '∞' : c.durability;
-    return `<div class="h-card ${isSel ? 'sel' : ''} ${sp ? 'is-sp' : ''}" style="border-color:${rColor}" onclick="pick(${idx})">
+    const synReady = this.isSynergyReady(c);
+    return `<div class="h-card ${isSel ? 'sel' : ''} ${sp ? 'is-sp' : ''} ${synReady ? 'vx-syn-ready' : ''}" style="border-color:${rColor}" onclick="pick(${idx})">
+      ${synReady ? '<span class="vx-syn-tag">⚗️COMBO</span>' : ''}
       <div class="hc-top"><span class="hc-trig">${trigMap[c.trigger] || ''}</span><span class="hc-dur">⚡${dur}</span></div>
       <div class="hc-art ${sp ? 'sp-art' : 'norm-art'}"><span class="hc-emblem ${sp ? 'sp-ico' : 'norm-ico'}">${this.getIcon(c)}</span>${this.getRadarHtml(c)}</div>
       <div class="hc-name" style="color:${rColor}">${c.name}</div>
