@@ -128,6 +128,48 @@ window.VexSynergyRules = (() => {
       }
     }
 
+    if (els.includes("LIGHTNING")) {
+      const gravCells = targets.filter(t => {
+        const ter = eng.board?.[t.y]?.[t.x]?.terrain;
+        const tp = String(ter?.type || ter || "").toUpperCase();
+        return tp.includes("GRAV") || tp.includes("OVER");
+      });
+      if (gravCells.length) {
+        eng.players.forEach(pl => {
+          if (!pl.alive || pl.id === owner.id) return;
+          if (gravCells.some(c => Math.abs(c.x - pl.x) + Math.abs(c.y - pl.y) <= 1)) {
+            eng.applyDamageHit(pl, 30, "TRUE", owner);
+          }
+        });
+        logs.push("⚡+🌀 Đoản Mạch Trọng Trường: +30 sát thương chuẩn vùng từ trường!");
+      }
+    }
+    if (els.includes("WATER") || els.includes("POISON")) {
+      const lavaCells = targets.filter(t => {
+        const ter = eng.board?.[t.y]?.[t.x]?.terrain;
+        return String(ter?.type || ter || "").toUpperCase().includes("LAVA");
+      });
+      if (lavaCells.length) {
+        eng.players.forEach(pl => {
+          if (!pl.alive || pl.id === owner.id) return;
+          if (lavaCells.some(c => c.x === pl.x && c.y === pl.y)) {
+            eng.applyDamageHit(pl, 25, "MAGIC", owner);
+            pl.poison = (pl.poison || 0) + 10;
+          }
+        });
+        logs.push("💧+🔥 Dập Nham Hóa Độc: -25 máu & +10 Độc mục tiêu trên Dung Nham!");
+      }
+    }
+    if (els.includes("HOLY")) {
+      const curseCells = targets.filter(t => {
+        const ter = eng.board?.[t.y]?.[t.x]?.terrain;
+        return String(ter?.type || ter || "").toUpperCase().includes("CURS");
+      });
+      if (curseCells.length && owner?.alive) {
+        owner.shield = (owner.shield || 0) + 20;
+        logs.push("✨+🔮 Thánh Trận Phá Nguyền: +20 Giáp khi đánh vào Vùng Nguyền!");
+      }
+    }
     return logs;
   }
 
@@ -200,6 +242,33 @@ window.VexSynergyRules.getReadyCombos = function(eng, card) {
     });
   }
 
+  if (els.includes("LIGHTNING")) {
+    const gCells = findTiles(["GRAVITY", "OVERCHARGE"]);
+    if (gCells.length) combos.push({
+      badge: "⚡+🌀 Đoản Mạch",
+      title: "Đoản Mạch Trọng Trường (⚡ Lôi + 🌀 Trọng Trường/Siêu Dẫn)",
+      effect: "Đánh trúng vùng có Trọng Trường/Siêu Dẫn: gây 30 sát thương chuẩn cho địch lân cận.",
+      cells: gCells
+    });
+  }
+  if (els.includes("WATER") || els.includes("POISON")) {
+    const lCells = findTiles(["LAVA"]);
+    if (lCells.length) combos.push({
+      badge: "💧+🔥 Dập Nham",
+      title: "Dập Nham Hóa Độc (💧/🧪 Thủy/Độc + 🔥 Dung Nham)",
+      effect: "Đánh trúng ô Dung Nham: gây 25 sát thương & +10 Độc cho địch đứng trên đó.",
+      cells: lCells
+    });
+  }
+  if (els.includes("HOLY")) {
+    const cCells = findTiles(["CURSED"]);
+    if (cCells.length) combos.push({
+      badge: "✨+🔮 Phá Nguyền",
+      title: "Thánh Trận Phá Nguyền (✨ Thánh + 🔮 Vùng Nguyền)",
+      effect: "Đánh trúng Vùng Nguyền: nhận +20 Giáp bảo hộ cho bản thân.",
+      cells: cCells
+    });
+  }
   return combos;
 };
 
