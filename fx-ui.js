@@ -2,7 +2,6 @@
   const st = document.createElement('style');
   st.textContent = `
     #vxFx{position:fixed;inset:0;pointer-events:none;z-index:85}
-    .vx-ver{position:fixed;bottom:3px;right:8px;z-index:42;font:800 10px monospace;color:rgba(148,163,184,.58);pointer-events:none}
     .cell{position:relative;overflow:hidden;border-radius:9px!important}
     .b-card{position:relative;z-index:3}
     .pawn{z-index:5!important}
@@ -42,8 +41,6 @@
   };
 
   const ver = document.createElement('div');
-  ver.className = 'vx-ver';
-  ver.textContent = 'Beta - 1.27';
   document.body.appendChild(ver);
 
   const cv = document.createElement('canvas');
