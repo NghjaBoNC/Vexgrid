@@ -28,11 +28,11 @@ p{font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.4}
     <h1>❖ VEXGRID</h1>
     <p>Đấu trường thẻ bài lưới 5×5.<br>Chạm 1 lần xem vùng ảnh hưởng, chạm 2 lần xác nhận đặt.</p>
     <div class="sec">Đấu với Bot AI (Alpha)</div>
-    <a class="btn b1" href="arena.html?v=47&players=2&bots=1">🤖 Solo 1 vs 1 Bot</a>
-    <a class="btn b3" href="arena.html?v=47&players=4&bots=3">🤖 Hỗn chiến 1 vs 3 Bot</a>
+    <a class="btn b1" href="arena.html?v=48&players=2&bots=1">🤖 Solo 1 vs 1 Bot</a>
+    <a class="btn b3" href="arena.html?v=48&players=4&bots=3">🤖 Hỗn chiến 1 vs 3 Bot</a>
     <div class="sec">Chơi chung máy (Pass & Play)</div>
-    <a class="btn p2" href="arena.html?v=47&players=2">⚔️ 2 Người (5×5)</a>
-    <a class="btn p4" href="arena.html?v=47&players=4">🔥 4 Người (5×5)</a>
+    <a class="btn p2" href="arena.html?v=48&players=2">⚔️ 2 Người (5×5)</a>
+    <a class="btn p4" href="arena.html?v=48&players=4">🔥 4 Người (5×5)</a>
   </div>
 
   <div class="vx-modal" id="vxModal">
@@ -84,7 +84,7 @@ p{font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.4}
     </div>
   </div>
 
-  <div style="position:fixed;bottom:14px;right:14px;z-index:50"><a href="dex.html?v=47" style="display:inline-flex;align-items:center;gap:6px;background:#1e1b4b;color:#f5d0fe;border:1.5px solid #e879f9;border-radius:999px;padding:10px 16px;font-family:system-ui,sans-serif;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.6)">📖 Sổ Thẻ (200)</a></div>
+  <div style="position:fixed;bottom:14px;right:14px;z-index:50"><a href="dex.html?v=48" style="display:inline-flex;align-items:center;gap:6px;background:#1e1b4b;color:#f5d0fe;border:1.5px solid #e879f9;border-radius:999px;padding:10px 16px;font-family:system-ui,sans-serif;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.6)">📖 Sổ Thẻ (200)</a></div>
 
   <style>
     .vx-modal{position:fixed;inset:0;background:rgba(5,8,15,.88);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}
@@ -149,7 +149,7 @@ p{font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.4}
     ];
     let diff = localStorage.getItem('vx_bot_diff') || 'NORMAL';
     let enabled = JSON.parse(localStorage.getItem('vx_enabled_packs') || 'null') || PACKS.map(p => p.key);
-    let targetHref = 'arena.html?v=47&players=2&bots=1';
+    let targetHref = 'arena.html?v=48&players=2&bots=1';
 
     function renderModalOpts() {
       document.querySelectorAll('#vxDiffRow .vx-dbtn').forEach(b => {
