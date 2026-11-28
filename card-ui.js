@@ -15,7 +15,7 @@ function isSpecialCard(c) {
     .bc-icon{display:flex!important;align-items:center;justify-content:center;margin:1px auto}
     .bc-icon .vx-svg-ico{width:16px;height:16px}
     .b-card{background:linear-gradient(165deg,#1d263b,#101524)!important;border-radius:8px!important;box-shadow:0 3px 9px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14)!important}
-    .vx-syn-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:900;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;padding:0 5px;border-radius:999px;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}
+    .vx-syn-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:900;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;padding:0 5px;border-radius:999px;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
   `;
   document.head.appendChild(st);
 })();
@@ -105,20 +105,10 @@ const CardUI = {
     const clr = this._getTint(c);
     return `<svg class="vx-svg-ico" style="color:${clr}" viewBox="0 0 24 24" ${isFill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}><path d="${d}"/></svg>`;
   },
-  getReadyBadges(c) { return (typeof eng !== "undefined" && window.VexSynergyRules?.getReadyCombos) ? window.VexSynergyRules.getReadyCombos(eng, c).map(x => x.badge) : []; },
-    if (typeof eng === 'undefined' || !eng?.board || !window.VexSynergyRules) return false;
-    const els = window.VexSynergyRules.getElements(c);
-    if (!els.length) return false;
-    const ters = new Set();
-    for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
-      const t = eng.board[y][x]?.terrain?.type;
-      if (t) ters.add(t);
-    }
-    if (els.includes('WIND') && (ters.has('LAVA') || ters.has('CURSED') || ters.has('POISON'))) return true;
-    if (els.includes('EARTH') && ters.has('LAVA')) return true;
-    if (els.includes('HOLY') && (ters.has('CURSED') || ters.has('POISON'))) return true;
-    if (els.includes('LIGHTNING') && (ters.has('POISON') || eng.players?.some(p => p.alive && p.id !== eng.currentPlayer?.id && p.poison > 0))) return true;
-    return false;
+  getSynBadge(c) {
+    if (typeof eng === 'undefined' || !window.VexSynergyRules?.getReadyCombos) return '';
+    const list = window.VexSynergyRules.getReadyCombos(eng, c);
+    return list.length ? list[0].badge + (list.length > 1 ? ` +${list.length - 1}` : '') : '';
   },
   getStatText(c) {
     const e = c.effect || {}, tp = e.type;
@@ -176,9 +166,9 @@ const CardUI = {
     const sp = isSpecialCard(c), rColor = (typeof RARITY_META !== 'undefined' && RARITY_META[c.rarity]?.color) || '#94a3b8';
     const trigMap = { ON_PLACE: '⚡Đặt', ON_ADJACENT: '🧲Cạnh', ON_TURN_END: '⏳Vòng' };
     const dur = c.durability === Infinity ? '∞' : c.durability;
-    const synBadges = this.getReadyBadges(c), synReady = synBadges.length > 0;
-    return `<div class="h-card ${isSel ? 'sel' : ''} ${sp ? 'is-sp' : ''} ${synReady ? 'vx-syn-ready' : ''}" style="border-color:${rColor}" onclick="pick(${idx})">
-      ${synReady ? '<span class="vx-syn-tag">${synBadges[0]}${synBadges.length > 1 ? ' +' + (synBadges.length - 1) : ''}</span>' : ''}
+    const badge = this.getSynBadge(c);
+    return `<div class="h-card ${isSel ? 'sel' : ''} ${sp ? 'is-sp' : ''} ${badge ? 'vx-syn-ready' : ''}" style="border-color:${rColor}" onclick="pick(${idx})">
+      ${badge ? `<span class="vx-syn-tag">${badge}</span>` : ''}
       <div class="hc-top"><span class="hc-trig">${trigMap[c.trigger] || ''}</span><span class="hc-dur">⚡${dur}</span></div>
       <div class="hc-art ${sp ? 'sp-art' : 'norm-art'}"><span class="hc-emblem ${sp ? 'sp-ico' : 'norm-ico'}">${this.getIcon(c)}</span>${this.getRadarHtml(c)}</div>
       <div class="hc-name" style="color:${rColor}">${c.name}</div>
@@ -196,17 +186,4 @@ const CardUI = {
       <div class="bc-foot"><span>${this.getStatText(c)}</span><span>⚡${dur}</span></div>
     </div>`;
   }
-};
-
-
-CardUI.isSynergyReady = function(c) {
-  const list = (typeof eng !== 'undefined' && window.VexSynergyRules?.getReadyCombos) ? window.VexSynergyRules.getReadyCombos(eng, c) : [];
-  c._synBadge = list.length ? list[0].badge + (list.length > 1 ? ` +${list.length - 1}` : '') : '';
-  return list.length > 0;
-};
-const _origRHC = CardUI.renderHandCard.bind(CardUI);
-CardUI.renderHandCard = function(c, idx, isSel) {
-  let html = _origRHC(c, idx, isSel);
-  if (c._synBadge) html = html.replace(/<span class="vx-syn-tag">[^<]*<\/span>/, `<span class="vx-syn-tag">${c._synBadge}</span>`);
-  return html;
 };
