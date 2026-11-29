@@ -350,8 +350,9 @@ class VexgridEngine {
     if (p.hp === 0) p.alive = false;
     return true;
   }
-  async resolveBatch(cards, depth, opts = {}) {
+  async resolveBatch(cards, depth, opts = {}, visited = new Set()) {
     if (depth > MAX_CHAIN_DEPTH || !cards.length) return;
+    const nextVisited = new Set(visited);
     const aliveBefore = this.players.filter(p => p.alive).map(p => p.id);
     if (depth === 1) {
       for (let y=0; y<5; y++) for (let x=0; x<5; x++) {
@@ -364,7 +365,8 @@ class VexgridEngine {
     for (const tier of [1, 2, 3]) {
       const group = cards.filter(c => c.priority === tier && c.durability > 0);
       for (const c of group) {
-        if (this.gameOver || c.durability <= 0) continue;
+        if (this.gameOver || c.durability <= 0 || (c.uid && nextVisited.has(c.uid))) continue;
+        if (c.uid) nextVisited.add(c.uid);
         const cx = c.x, cy = c.y;
         if (!this.board[cy][cx].card || this.board[cy][cx].card.uid !== c.uid) continue;
 
@@ -378,7 +380,8 @@ class VexgridEngine {
 
         const val = Math.round((c.effect.value || 0) * mult);
         const buff = this.board[cy][cx].dmgBuff || 0;
-        const owner = this.players.find(pl => pl.id === c.ownerId); if (typeof applyNewCardLogic === 'function' && applyNewCardLogic(this, c, cx, cy, targets, owner, val, buff, mult)) { this.ui.render?.(); continue; }
+        const owner = this.players.find(pl => pl.id === c.ownerId);
+        if (typeof applyNewCardLogic === 'function' && applyNewCardLogic(this, c, cx, cy, targets, owner, val, buff, mult)) { this.ui.render?.(); continue; }
         let acted = false;
 
         if (tp === 'SHIELD') {
@@ -548,8 +551,8 @@ class VexgridEngine {
           if (chainNext.length) {
             acted = true;
             this.ui.onActionLog?.(`⚡ [${c.name}] kích hoạt ${chainNext.length} thẻ trong tầm!`);
-            await this.resolveBatch(chainNext, depth + 1, { freeDur: tp !== 'TRIGGER_CELLS', scale: c.effect.value || 1 });
-            if (tp === 'DOUBLE_ECHO') await this.resolveBatch(chainNext, depth + 2, { freeDur: false, scale: 1 });
+            await this.resolveBatch(chainNext, depth + 1, { freeDur: tp !== 'TRIGGER_CELLS', scale: c.effect.value || 1 }, nextVisited);
+            if (tp === 'DOUBLE_ECHO') await this.resolveBatch(chainNext, depth + 2, { freeDur: false, scale: 1 }, nextVisited);
           } else {
             this.ui.showFloatFx?.(cx, cy, '⚠️ Trống mục tiêu', '#94a3b8');
             this.ui.onActionLog?.(`⚠️ [${c.name}] không tìm thấy thẻ trong tầm để kích hoạt!`);
