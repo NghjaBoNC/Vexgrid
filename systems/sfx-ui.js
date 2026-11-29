@@ -1,17 +1,25 @@
 (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
-  let ctx = null, muted = localStorage.getItem('vx_sfx_mute') === '1';
+  let ctx = null, noiseBuf = null, muted = localStorage.getItem('vx_sfx_mute') === '1';
   const lastAt = {};
-  const ensureCtx = () => { if (!ctx) ctx = new AC(); if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; };
+  const ensureCtx = () => {
+    if (!ctx) ctx = new AC();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (!noiseBuf) {
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return ctx;
+  };
   function noiseBurst(dur = 0.14, freq = 1000, type = 'bandpass', vol = 0.16) {
     if (muted) return;
-    const c = ensureCtx(), now = c.currentTime, buf = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const src = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain();
-    src.buffer = buf; flt.type = type; flt.frequency.setValueAtTime(freq, now);
+    const c = ensureCtx(), now = c.currentTime, src = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = noiseBuf; flt.type = type; flt.frequency.setValueAtTime(freq, now);
     g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    src.connect(flt); flt.connect(g); g.connect(c.destination); src.start(now); src.stop(now + dur);
+    src.connect(flt); flt.connect(g); g.connect(c.destination);
+    src.start(now, Math.random() * 0.5, dur);
   }
   function tone(f1, f2, dur = 0.16, wave = 'sine', vol = 0.15, delay = 0) {
     if (muted) return;

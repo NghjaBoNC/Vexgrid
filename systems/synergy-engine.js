@@ -55,12 +55,16 @@
       } else box.classList.remove('show');
       const bEl = document.getElementById('board');
       if (bEl) {
-        const targetSet = new Set();
-        combos.forEach(c => c.cells.forEach(pt => targetSet.add(pt.y * 5 + pt.x)));
-        [...bEl.children].forEach((cellEl, idx) => {
-          const has = targetSet.has(idx);
-          if (cellEl.classList.contains('vx-syn-cat') !== has) cellEl.classList.toggle('vx-syn-cat', has);
-        });
+        if (!combos.length) {
+          bEl.querySelectorAll('.vx-syn-cat').forEach(cellEl => cellEl.classList.remove('vx-syn-cat'));
+        } else {
+          const targetSet = new Set();
+          combos.forEach(c => c.cells.forEach(pt => targetSet.add(pt.y * 5 + pt.x)));
+          [...bEl.children].forEach((cellEl, idx) => {
+            const has = targetSet.has(idx);
+            if (cellEl.classList.contains('vx-syn-cat') !== has) cellEl.classList.toggle('vx-syn-cat', has);
+          });
+        }
       }
     } finally { _syncing = false; }
   }
@@ -71,7 +75,6 @@
       window[fn].__vxWrapped = true;
     }
   });
-  setTimeout(syncSynergyGuide, 250);
   const _place = VexgridEngine.prototype.placeCard;
   VexgridEngine.prototype.placeCard = async function(idx, x, y) {
     if (this._inSynPlace) return _place.apply(this, arguments);
