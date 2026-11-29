@@ -18,6 +18,7 @@
     el.innerHTML = `<div style="font-size:10px;letter-spacing:.6px;color:#fdba74;margin-bottom:2px">⚗️ CỘNG HƯỞNG NGUYÊN TỐ</div>` + lines.join('<br>');
     el.classList.add('show');
     window.VexSfx?.play?.('SYNERGY');
+    window.onVexSynergyFx?.();
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => el.classList.remove('show'), 3200);
   }

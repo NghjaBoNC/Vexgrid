@@ -92,6 +92,12 @@
     bEl.classList.add('vx-shake');
   }
 
+  window.onVexSynergyFx = () => {
+    flashVignette('syn');
+    triggerScreenShake();
+    try { navigator.vibrate?.([25, 30, 40]); } catch (_) {}
+  };
+
   function pickCardFxStyle(c) {
     if (!c) return { style: 'SQUARE_PULSE', color: '#38bdf8' };
     const tp = c.effect?.type || '';
@@ -197,7 +203,8 @@
           const bc = cellEl.querySelector('.b-card');
           if (bc) bc.classList.add('vx-new');
           const fx = pickCardFxStyle(cd);
-          spawnRichFx(x, y, fx.style, fx.color); window.VexSfx?.play(fx.style);
+          spawnRichFx(x, y, fx.style, fx.color);
+          window.VexSfx?.play(fx.style);
         }
       }
       const t = eng.board[y][x]?.terrain;
@@ -228,123 +235,55 @@
         pts.push({ x: r.left + r.width * (.2 + Math.random() * .6), y: r.top + r.height * .72, vx: (Math.random() - .5) * .35, vy: -0.6 - Math.random() * 0.7, a: 0.95, sz: 2.3, c: COLORS[k] || '#38bdf8' });
       }
     }
-
-    // 1. Expanding Squares
     for (let i = squares.length - 1; i >= 0; i--) {
       const q = squares[i];
       q.sz += (q.max - q.sz) * 0.21;
       q.a -= 0.032;
       if (q.a <= 0) { squares.splice(i, 1); continue; }
-      ctx.save();
-      ctx.translate(q.x, q.y);
-      ctx.rotate(q.rot);
-      ctx.globalAlpha = q.a;
-      ctx.strokeStyle = q.c;
-      ctx.lineWidth = 2.8;
-      ctx.strokeRect(-q.sz / 2, -q.sz / 2, q.sz, q.sz);
-      ctx.restore();
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.globalAlpha = q.a; ctx.strokeStyle = q.c; ctx.lineWidth = 2.8;
+      ctx.strokeRect(-q.sz / 2, -q.sz / 2, q.sz, q.sz); ctx.restore();
     }
-
-    // 2. Concentric Ripples
     for (let i = rings.length - 1; i >= 0; i--) {
       const g = rings[i];
       if (g.delay > 0) { g.delay--; continue; }
-      g.rad += (g.max - g.rad) * 0.19;
-      g.a -= 0.03;
+      g.rad += (g.max - g.rad) * 0.19; g.a -= 0.03;
       if (g.a <= 0) { rings.splice(i, 1); continue; }
-      ctx.globalAlpha = g.a;
-      ctx.strokeStyle = g.c;
-      ctx.lineWidth = 2.6;
+      ctx.globalAlpha = g.a; ctx.strokeStyle = g.c; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.arc(g.x, g.y, g.rad, 0, 6.28); ctx.stroke();
     }
-
-    // 3. Cross Slashes
     for (let i = slashes.length - 1; i >= 0; i--) {
-      const s = slashes[i];
-      s.a -= 0.055;
+      const s = slashes[i]; s.a -= 0.055;
       if (s.a <= 0) { slashes.splice(i, 1); continue; }
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.ang);
-      ctx.globalAlpha = s.a;
-      ctx.fillStyle = s.c;
-      ctx.beginPath();
-      ctx.moveTo(-s.len / 2, 0);
-      ctx.quadraticCurveTo(0, -4.5 * s.a, s.len / 2, 0);
-      ctx.quadraticCurveTo(0, 4.5 * s.a, -s.len / 2, 0);
-      ctx.fill();
-      ctx.restore();
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.ang); ctx.globalAlpha = s.a; ctx.fillStyle = s.c;
+      ctx.beginPath(); ctx.moveTo(-s.len / 2, 0); ctx.quadraticCurveTo(0, -4.5 * s.a, s.len / 2, 0); ctx.quadraticCurveTo(0, 4.5 * s.a, -s.len / 2, 0); ctx.fill(); ctx.restore();
     }
-
-    // 4. Lightning Arcs
     for (let i = bolts.length - 1; i >= 0; i--) {
-      const b = bolts[i];
-      b.a -= 0.065;
+      const b = bolts[i]; b.a -= 0.065;
       if (b.a <= 0) { bolts.splice(i, 1); continue; }
-      ctx.globalAlpha = b.a;
-      ctx.strokeStyle = b.c;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      b.segs.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-      ctx.stroke();
+      ctx.globalAlpha = b.a; ctx.strokeStyle = b.c; ctx.lineWidth = 2.4;
+      ctx.beginPath(); b.segs.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)); ctx.stroke();
     }
-
-    // 5. Vortex Spirals
     for (let i = spirals.length - 1; i >= 0; i--) {
-      const sp = spirals[i];
-      sp.rot += 0.26;
-      sp.rad *= 0.93;
-      sp.a -= 0.034;
+      const sp = spirals[i]; sp.rot += 0.26; sp.rad *= 0.93; sp.a -= 0.034;
       if (sp.a <= 0) { spirals.splice(i, 1); continue; }
-      ctx.save();
-      ctx.translate(sp.x, sp.y);
-      ctx.rotate(sp.rot);
-      ctx.globalAlpha = sp.a;
-      ctx.strokeStyle = sp.c;
-      ctx.lineWidth = 2.6;
-      for (let arm = 0; arm < 3; arm++) {
-        ctx.rotate(2.094);
-        ctx.beginPath();
-        ctx.arc(0, 0, sp.rad, 0, 1.45);
-        ctx.stroke();
-      }
+      ctx.save(); ctx.translate(sp.x, sp.y); ctx.rotate(sp.rot); ctx.globalAlpha = sp.a; ctx.strokeStyle = sp.c; ctx.lineWidth = 2.6;
+      for (let arm = 0; arm < 3; arm++) { ctx.rotate(2.094); ctx.beginPath(); ctx.arc(0, 0, sp.rad, 0, 1.45); ctx.stroke(); }
       ctx.restore();
     }
-
-    // 6. Hex Runes
     for (let i = runes.length - 1; i >= 0; i--) {
-      const rn = runes[i];
-      rn.rad += (rn.max - rn.rad) * 0.2;
-      rn.rot += 0.06;
-      rn.a -= 0.03;
+      const rn = runes[i]; rn.rad += (rn.max - rn.rad) * 0.2; rn.rot += 0.06; rn.a -= 0.03;
       if (rn.a <= 0) { runes.splice(i, 1); continue; }
-      ctx.save();
-      ctx.translate(rn.x, rn.y);
-      ctx.rotate(rn.rot);
-      ctx.globalAlpha = rn.a;
-      ctx.strokeStyle = rn.c;
-      ctx.lineWidth = 2.5;
+      ctx.save(); ctx.translate(rn.x, rn.y); ctx.rotate(rn.rot); ctx.globalAlpha = rn.a; ctx.strokeStyle = rn.c; ctx.lineWidth = 2.5;
       ctx.beginPath();
-      for (let k = 0; k <= 6; k++) {
-        const a = (Math.PI / 3) * k;
-        const px = Math.cos(a) * rn.rad, py = Math.sin(a) * rn.rad;
-        k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-      ctx.restore();
+      for (let k = 0; k <= 6; k++) { const a = (Math.PI / 3) * k, px = Math.cos(a) * rn.rad, py = Math.sin(a) * rn.rad; k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+      ctx.stroke(); ctx.restore();
     }
-
-    // 7. Particles
     for (let i = pts.length - 1; i >= 0; i--) {
-      const p = pts[i];
-      p.x += (p.vx || 0); p.y += p.vy; p.a -= 0.025;
+      const p = pts[i]; p.x += (p.vx || 0); p.y += p.vy; p.a -= 0.025;
       if (p.a <= 0) { pts.splice(i, 1); continue; }
       ctx.globalAlpha = p.a; ctx.fillStyle = p.c;
-      if (p.shape === 'sq') {
-        ctx.fillRect(p.x - p.sz, p.y - p.sz, p.sz * 2, p.sz * 2);
-      } else {
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.sz || 2.5, 0, 6.28); ctx.fill();
-      }
+      if (p.shape === 'sq') ctx.fillRect(p.x - p.sz, p.y - p.sz, p.sz * 2, p.sz * 2);
+      else { ctx.beginPath(); ctx.arc(p.x, p.y, p.sz || 2.5, 0, 6.28); ctx.fill(); }
     }
     ctx.globalAlpha = 1;
     requestAnimationFrame(loop);
@@ -355,15 +294,6 @@
       try { navigator.vibrate?.(15); } catch (_) {}
     }
   }, { passive: true });
-
-  new MutationObserver(() => {
-    const sb = document.getElementById('vxSynBanner');
-    if (sb?.classList.contains('show')) {
-      flashVignette('syn');
-      triggerScreenShake();
-      try { navigator.vibrate?.([25, 30, 40]); } catch (_) {}
-    }
-  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 
   const prevHp = new Map();
   if (typeof window.drawPlayers === 'function') {
@@ -426,7 +356,8 @@
         else if (/🛡|💎|Chặn/.test(tStr)) fStyle = 'SQUARE_PULSE';
         else if (/🔥|💥|Nổ/.test(tStr)) fStyle = 'FIRE_NOVA';
         else if (/🌪️|🌀|Đảo|Đẩy/.test(tStr)) fStyle = 'VORTEX_SPIRAL';
-        spawnRichFx(x, y, fStyle, color); window.VexSfx?.play(fStyle);
+        spawnRichFx(x, y, fStyle, color);
+        window.VexSfx?.play(fStyle);
         if (/[-−]\d{2,}|🔥|⚡|💥/.test(tStr)) {
           triggerScreenShake();
           flashVignette('hit');
@@ -452,7 +383,8 @@
       const ok = await _origPlaceFx.apply(this, arguments);
       if (ok && cardObj && cardObj.durability === 1) {
         const fx = pickCardFxStyle(cardObj);
-        spawnRichFx(x, y, fx.style, fx.color); window.VexSfx?.play(fx.style);
+        spawnRichFx(x, y, fx.style, fx.color);
+        window.VexSfx?.play(fx.style);
       }
       return ok;
     };
