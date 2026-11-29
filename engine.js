@@ -381,7 +381,7 @@ class VexgridEngine {
         const val = Math.round((c.effect.value || 0) * mult);
         const buff = this.board[cy][cx].dmgBuff || 0;
         const owner = this.players.find(pl => pl.id === c.ownerId);
-        if (typeof applyNewCardLogic === 'function' && applyNewCardLogic(this, c, cx, cy, targets, owner, val, buff, mult)) { this.ui.render?.(); continue; }
+        if (typeof applyNewCardLogic === 'function' && applyNewCardLogic(this, c, cx, cy, targets, owner, val, buff, mult)) { this.ui.render?.(); this.checkEnd(aliveBefore); continue; }
         let acted = false;
 
         if (tp === 'SHIELD') {

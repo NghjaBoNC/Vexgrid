@@ -5,7 +5,7 @@
   st.textContent = `
     #vxSynBanner{position:fixed;top:54px;left:50%;transform:translateX(-50%) translateY(-14px);z-index:960;max-width:92vw;padding:8px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(15,23,42,.96),rgba(30,27,75,.96));border:1.5px solid #fb923c;box-shadow:0 8px 28px rgba(251,146,60,.45);color:#fff;font:800 12px/1.35 sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s}
     #vxSynBanner.show{opacity:1;transform:translateX(-50%) translateY(0)}
-    .vx-hand-el{position:absolute;top:2px;right:3px;font-size:10px;background:rgba(9,13,24,.88);padding:1px 4px;border-radius:6px;pointer-events:none;z-index:4;border:1px solid rgba(251,146,60,.4)}
+    .vx-hand-el{position:absolute;top:2px;right:3px;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;background:rgba(9,13,24,.88);padding:1px 4px;border-radius:6px;pointer-events:none;z-index:4;border:1px solid rgba(251,146,60,.4)}
     #vxSynPreview{display:none;width:100%;max-width:520px;margin:3px auto;padding:6px 10px;border-radius:10px;background:linear-gradient(135deg,rgba(67,20,7,.94),rgba(30,27,75,.94));border:1px solid #fb923c;color:#ffedd5;font:600 11px/1.35 sans-serif;box-sizing:border-box}
     #vxSynPreview.show{display:block}
     .cell.vx-syn-cat{box-shadow:inset 0 0 0 2.5px #fb923c,0 0 12px rgba(251,146,60,.8)!important}
@@ -81,6 +81,7 @@
     this._inSynPlace = true;
     try {
       const owner = this.currentPlayer;
+      const aliveBefore = this.players.filter(p => p.alive).map(p => p.id);
       const card = owner?.hand?.[idx] ? { ...owner.hand[idx] } : null;
       const pv = (card && typeof getPreviewInfo === 'function') ? getPreviewInfo(card, x, y, this.board, this.players, owner.id) : { zones: [{ x, y }] };
       const targets = card?.pattern === 'FULL_5x5' ? Array.from({ length: 25 }, (_, i) => ({ x: i % 5, y: Math.floor(i / 5) })) : (pv.zones?.length ? pv.zones : [{ x, y }]);
@@ -90,7 +91,9 @@
       if (synLogs.length > 0 && owner?.alive) {
         showSynergyBanner(synLogs);
         synLogs.forEach(msg => this.ui?.onActionLog?.(msg));
+        this.ui?.render?.();
       }
+      this.checkEnd?.(aliveBefore);
       setTimeout(syncSynergyGuide, 40);
       return ok;
     } finally { this._inSynPlace = false; }
