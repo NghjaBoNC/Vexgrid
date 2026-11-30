@@ -5,6 +5,7 @@
 
   const PEER_PREFIX = 'vxgrid-p2p-';
   const PEER_CDN = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  const AVATARS = ['', '💀', '🐉', '⚡', '👑', '🦊', '🐺', '⚔️', '🔮', '🔥'];
   const st = document.createElement('style');
   st.textContent = `
     #vxNetModal{position:fixed;inset:0;background:rgba(4,7,14,.94);backdrop-filter:blur(10px);z-index:1050;display:flex;align-items:center;justify-content:center;padding:14px}
@@ -18,6 +19,9 @@
     .vx-nbtn.ok{background:#10b981;color:#052e16}
     .vx-nbtn:disabled{opacity:.45;cursor:not-allowed}
     .vx-ninp{width:100%;padding:10px 12px;background:#090d16;border:1.5px solid #38bdf8;border-radius:10px;color:#fff;font:800 15px sans-serif;text-align:center;box-sizing:border-box}
+    .vx-avrow{display:flex;gap:4px;overflow-x:auto;padding:6px 2px 2px;justify-content:space-between}
+    .vx-avchip{flex:0 0 32px;height:32px;border-radius:8px;background:#0f172a;border:1.5px solid #334155;color:#f8fafc;font:800 13px sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .vx-avchip.on{border-color:#38bdf8;background:rgba(56,189,248,.24)}
     .vx-plist{display:flex;flex-direction:column;gap:6px;margin:10px 0}
     .vx-pitem{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:9px;font-size:12.5px;font-weight:700}
     .hand-wait{opacity:.62;filter:grayscale(.2)}
@@ -31,6 +35,20 @@
 
   let peer = null, hostConn = null, guestConns = [], lobbySlots = [], roomCode = '', matchStarted = false, syncTimer = null, lobbySyncT = null;
   const getNick = fb => (localStorage.getItem('vx_nick') || '').trim() || fb;
+  const getAv = () => (localStorage.getItem('vx_avatar') || '').trim();
+
+  function renderAvStrip(boxId, nameFn, onPick) {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    const cur = getAv();
+    const mono = window.vxGetSymbol ? window.vxGetSymbol(nameFn(), '', false, 0) : 'AA';
+    box.innerHTML = AVATARS.map(av => `<button type="button" class="vx-avchip ${cur === av ? 'on' : ''}" data-av="${av}">${av || mono}</button>`).join('');
+    box.querySelectorAll('.vx-avchip').forEach(b => b.onclick = () => {
+      localStorage.setItem('vx_avatar', b.dataset.av);
+      renderAvStrip(boxId, nameFn, onPick);
+      onPick(b.dataset.av);
+    });
+  }
 
   function genCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -218,11 +236,14 @@
   }
 
   function renderSlotList(slots, isHostView) {
-    return slots.map((s, i) => `
+    return slots.map((s, i) => {
+      const sym = window.vxGetSymbol ? window.vxGetSymbol(s.name, s.avatar || '', !!s.isBot, i) : '◆';
+      return `
       <div class="vx-pitem">
-        <span id="${i === 0 ? 'vxHostSlotLbl' : ''}">${PLAYER_PRESETS[i]?.symbol || '◆'} ${s.name} ${i === 0 && isHostView ? '(Bạn)' : s.isBot ? '🤖' : '🌐'}</span>
+        <span id="${i === 0 ? 'vxHostSlotLbl' : ''}">[${sym}] ${s.name} ${i === 0 && isHostView ? '(Bạn)' : s.isBot ? '🤖' : '🌐'}</span>
         ${isHostView && i > 0 && s.isBot ? `<button type="button" data-rm="${i}" style="background:#334155;color:#f87171;border:none;border-radius:6px;padding:2px 7px;font-weight:800;cursor:pointer">✕</button>` : `<span style="color:#34d399;font-size:11px">Sẵn sàng</span>`}
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
 
   function renderHostLobby(statusTxt = 'Đang khởi tạo phòng P2P...') {
@@ -239,25 +260,33 @@
       </div>
       <div style="margin-top:8px">
         <input class="vx-ninp" id="vxNickInp" maxlength="14" placeholder="Tên nhân vật của bạn..." value="${lobbySlots[0]?.name || getNick('Chủ phòng')}">
+        <div class="vx-avrow" id="vxHostAvStrip"></div>
       </div>
       <div class="vx-plist" id="vxSlotBox">${renderSlotList(lobbySlots, true)}</div>
       <div class="vx-nrow">
         <button type="button" class="vx-nbtn sec" id="vxAddBot" ${lobbySlots.length >= 4 ? 'disabled' : ''}>+ Thêm Bot</button>
-        <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=70'">← Sảnh</button>
+        <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=71'">← Sảnh</button>
       </div>
       <div class="vx-nrow">
         <button type="button" class="vx-nbtn ok" id="vxStartNet" ${canStart ? '' : 'disabled'}>⚔️ BẮT ĐẦU (${lobbySlots.length}/4)</button>
       </div>
     `;
+    const updateHostSlot = () => {
+      const box = document.getElementById('vxSlotBox');
+      if (box) box.innerHTML = renderSlotList(lobbySlots, true);
+      clearTimeout(lobbySyncT);
+      lobbySyncT = setTimeout(broadcastLobby, 150);
+    };
+    renderAvStrip('vxHostAvStrip', () => lobbySlots[0]?.name || 'Chủ phòng', av => {
+      lobbySlots[0].avatar = av;
+      updateHostSlot();
+    });
     document.getElementById('vxNickInp').oninput = e => {
       const raw = e.target.value.trim();
       localStorage.setItem('vx_nick', raw);
-      const name = raw || 'Chủ phòng';
-      lobbySlots[0].name = name;
-      const lbl = document.getElementById('vxHostSlotLbl');
-      if (lbl) lbl.textContent = `${PLAYER_PRESETS[0]?.symbol || '▲'} ${name} (Bạn)`;
-      clearTimeout(lobbySyncT);
-      lobbySyncT = setTimeout(broadcastLobby, 160);
+      lobbySlots[0].name = raw || 'Chủ phòng';
+      renderAvStrip('vxHostAvStrip', () => lobbySlots[0].name, av => { lobbySlots[0].avatar = av; updateHostSlot(); });
+      updateHostSlot();
     };
     document.getElementById('vxCopyCode').onclick = () => {
       if (navigator.clipboard) navigator.clipboard.writeText(roomCode).catch(() => prompt('Copy mã phòng:', roomCode));
@@ -265,7 +294,7 @@
       document.getElementById('vxCopyCode').textContent = '✅ Đã copy mã!';
     };
     document.getElementById('vxCopyLink').onclick = () => {
-      const url = `${location.origin}${location.pathname}?v=70&online=join&room=${roomCode}`;
+      const url = `${location.origin}${location.pathname}?v=71&online=join&room=${roomCode}`;
       if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => prompt('Copy link mời:', url));
       else prompt('Copy link mời:', url);
       document.getElementById('vxCopyLink').textContent = '✅ Đã copy link!';
@@ -287,7 +316,7 @@
   }
 
   function broadcastLobby() {
-    broadcast({ type: 'LOBBY', roomCode, slots: lobbySlots.map(s => ({ name: s.name, isBot: !!s.isBot })) });
+    broadcast({ type: 'LOBBY', roomCode, slots: lobbySlots.map(s => ({ name: s.name, avatar: s.avatar || '', isBot: !!s.isBot })) });
   }
 
   function startOnlineMatch() {
@@ -298,6 +327,7 @@
 
     const pool = lobbySlots.map((slot, idx) => ({
       name: slot.name,
+      avatar: slot.avatar || '',
       isBot: !!slot.isBot,
       isHost: idx === 0,
       peerId: slot.peerId || null
@@ -320,8 +350,10 @@
 
     eng.players = pool.map((slot, i) => {
       const preset = PLAYER_PRESETS[i];
+      const pName = slot.isBot ? `Bot ${i + 1}` : slot.name;
+      const sym = window.vxGetSymbol ? window.vxGetSymbol(pName, slot.avatar, slot.isBot, i) : preset.symbol;
       const p = {
-        ...preset, isBot: slot.isBot, name: slot.isBot ? `Bot ${i + 1}` : slot.name,
+        ...preset, isBot: slot.isBot, name: pName, symbol: sym,
         hp: baseHp, maxHp: baseHp, shield: 0, aegis: 0, alive: true,
         x: coords[i].x, y: coords[i].y, movesLeft: 0, moveType: 'STEP', hand: [],
         cores: [], draftedMarks: {}
@@ -349,7 +381,7 @@
 
   async function initHost() {
     roomCode = genCode();
-    lobbySlots = [{ name: getNick('Chủ phòng'), isBot: false }];
+    lobbySlots = [{ name: getNick('Chủ phòng'), avatar: getAv(), isBot: false }];
     renderHostLobby('Đang kết nối máy chủ P2P...');
     await loadPeerScript();
     peer = new Peer(PEER_PREFIX + roomCode);
@@ -364,7 +396,7 @@
         }
         const gObj = { conn, playerIdx: lobbySlots.length };
         guestConns.push(gObj);
-        lobbySlots.push({ name: `Khách ${lobbySlots.length + 1}`, isBot: false, peerId: conn.peer });
+        lobbySlots.push({ name: `Khách ${lobbySlots.length + 1}`, avatar: '', isBot: false, peerId: conn.peer });
         broadcastLobby();
         renderHostLobby(`Đã có ${lobbySlots.length}/4 người trong phòng!`);
       });
@@ -372,7 +404,10 @@
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'HELLO') {
           const slot = lobbySlots.find(s => s.peerId === conn.peer);
-          if (slot && msg.name) slot.name = String(msg.name).trim().slice(0, 14) || slot.name;
+          if (slot) {
+            if (msg.name) slot.name = String(msg.name).trim().slice(0, 14) || slot.name;
+            if (typeof msg.avatar === 'string') slot.avatar = msg.avatar.slice(0, 4);
+          }
           broadcastLobby();
           if (!matchStarted) {
             const box = document.getElementById('vxSlotBox');
@@ -432,29 +467,35 @@
       <div id="vxGuestStatus" style="font-size:11.5px;color:#94a3b8;text-align:center;margin-top:4px">${statusTxt}</div>
       <div style="margin-top:10px">
         <input class="vx-ninp" id="vxGuestNick" maxlength="14" placeholder="Tên nhân vật của bạn..." value="${curNick}">
+        <div class="vx-avrow" id="vxGuestAvStrip"></div>
       </div>
       ${connectedSlots ? `
         <div class="vx-ncode">${roomCode}</div>
         <div class="vx-plist" id="vxGuestSlotBox">${renderSlotList(connectedSlots, false)}</div>
-        <div class="vx-nrow"><button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=70'">← Rời phòng</button></div>
+        <div class="vx-nrow"><button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=71'">← Rời phòng</button></div>
       ` : `
         <div style="margin-top:8px">
           <input class="vx-ninp" id="vxRoomInp" maxlength="4" style="font:900 22px monospace;letter-spacing:5px;text-transform:uppercase" placeholder="MÃ PHÒNG" value="${preRoom}">
         </div>
         <div class="vx-nrow">
-          <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=70'">← Sảnh</button>
+          <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=71'">← Sảnh</button>
           <button type="button" class="vx-nbtn pri" id="vxJoinBtn">🚀 KẾT NỐI</button>
         </div>
       `}
     `;
     const gInp = document.getElementById('vxGuestNick');
+    const syncHello = () => {
+      if (hostConn?.open) {
+        clearTimeout(lobbySyncT);
+        lobbySyncT = setTimeout(() => sendPacket(hostConn, { type: 'HELLO', name: gInp.value.trim() || 'Người chơi', avatar: getAv() }), 160);
+      }
+    };
+    renderAvStrip('vxGuestAvStrip', () => gInp.value.trim() || 'Người chơi', () => syncHello());
     gInp.oninput = e => {
       const raw = e.target.value.trim();
       localStorage.setItem('vx_nick', raw);
-      if (hostConn?.open) {
-        clearTimeout(lobbySyncT);
-        lobbySyncT = setTimeout(() => sendPacket(hostConn, { type: 'HELLO', name: raw || 'Người chơi' }), 180);
-      }
+      renderAvStrip('vxGuestAvStrip', () => raw || 'Người chơi', () => syncHello());
+      syncHello();
     };
     if (!connectedSlots) {
       const doJoin = () => {
@@ -481,8 +522,8 @@
     peer.on('open', () => {
       hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
       hostConn.on('open', () => {
-        sendPacket(hostConn, { type: 'HELLO', name: nick });
-        renderGuestLobby('Đã vào phòng! Đang chờ chủ phòng bấm Bắt đầu...', [{ name: 'Chủ phòng' }, { name: nick }]);
+        sendPacket(hostConn, { type: 'HELLO', name: nick, avatar: getAv() });
+        renderGuestLobby('Đã vào phòng! Đang chờ chủ phòng bấm Bắt đầu...', [{ name: 'Chủ phòng' }, { name: nick, avatar: getAv() }]);
       });
       hostConn.on('data', msg => {
         if (!msg || typeof msg !== 'object') return;
@@ -539,7 +580,7 @@
   const syncDrawerNet = () => {
     const code = document.querySelector('.vx-ncode')?.textContent?.trim() || roomParam || 'P2P';
     const plist = (typeof eng !== 'undefined' && eng.players)
-      ? eng.players.map((p, i) => `${i + 1}. ${p.symbol} ${p.name} (${p.alive ? p.hp + 'HP' : 'Bị loại'})`).join('<br>')
+      ? eng.players.map((p, i) => `${i + 1}. [${p.symbol}] ${p.name} (${p.alive ? p.hp + 'HP' : 'Bị loại'})`).join('<br>')
       : '';
     info.innerHTML = `<div style="margin-bottom:5px">Mã phòng: <b style="color:#fde047;letter-spacing:2px">${code}</b></div><div>${plist}</div>`;
   };
