@@ -1,3 +1,13 @@
+window.vxGetSymbol = function(name, av, isBot, idx = 0) {
+  if (isBot) return ['⚙️', '🦾', '👾', '💠'][idx % 4];
+  if (av && String(av).trim()) return String(av).trim();
+  const clean = String(name || 'P').trim();
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+  const caps = clean.replace(/[^A-ZÀ-Ỹ]/g, '');
+  if (caps.length >= 2) return caps.slice(0, 2);
+  return clean.slice(0, 2).toUpperCase() || 'P1';
+};
 const GRID_SIZE = 5, MAX_CHAIN_DEPTH = 10;
 const PLAYER_PRESETS = [
   { id: 0, name: 'P1', color: '#ef4444', symbol: '▲' },
@@ -188,6 +198,7 @@ class VexgridEngine {
     coords.sort(() => Math.random() - 0.5);
 
     const myNick = (typeof localStorage !== 'undefined' && localStorage.getItem('vx_nick')?.trim()) || 'Bạn';
+    const myAv = (typeof localStorage !== 'undefined' && localStorage.getItem('vx_avatar')?.trim()) || '';
     const roster = [];
     for (let i=0; i<this.playerCount; i++) {
       const isBot = i >= 1 && i <= bots;
@@ -205,7 +216,7 @@ class VexgridEngine {
       const pName = slot.isBot ? `Bot ${i + 1}` : (bots > 0 ? myNick : PLAYER_PRESETS[slot.baseIdx].name);
       const p = {
         ...preset, isBot: slot.isBot,
-        name: pName,
+        name: pName, symbol: window.vxGetSymbol(pName, slot.isLocalHuman ? myAv : '', slot.isBot, i),
         hp: baseHp, maxHp: baseHp, shield: 0, aegis: 0, alive: true,
         x: coords[i].x, y: coords[i].y, movesLeft: 0, moveType: 'STEP', hand: []
       };
