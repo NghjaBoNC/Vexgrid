@@ -1,8 +1,12 @@
 (() => {
   const st = document.createElement('style');
   st.textContent = `
-.cell:has(.pawn){z-index:60!important}
-.pawn{position:absolute;z-index:95!important;pointer-events:none;
+#pawnLayer{position:absolute;z-index:200!important;
+  pointer-events:none;display:grid;
+  grid-template-columns:repeat(5,1fr);
+  grid-template-rows:repeat(5,1fr)}
+.p-slot{position:relative;width:100%;height:100%}
+.pawn{position:absolute;pointer-events:none;
   clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
   background:var(--p-clr);padding:2px;display:flex;
   align-items:center;justify-content:center;
@@ -50,11 +54,43 @@
   ];
   const prevCd = {}, animMap = {};
 
+  function syncLayer() {
+    const b = document.getElementById('board');
+    if (!b) return null;
+    const host = b.offsetParent || b.parentElement;
+    if (getComputedStyle(host).position === 'static') {
+      host.style.position = 'relative';
+    }
+    let ly = document.getElementById('pawnLayer');
+    if (!ly) {
+      ly = document.createElement('div');
+      ly.id = 'pawnLayer';
+      host.appendChild(ly);
+    }
+    ly.style.top = b.offsetTop + 'px';
+    ly.style.left = b.offsetLeft + 'px';
+    ly.style.width = b.offsetWidth + 'px';
+    ly.style.height = b.offsetHeight + 'px';
+    ly.style.gap = getComputedStyle(b).gap;
+    return ly;
+  }
+
   window.renderHexPawn = function(pw, cd, eng, hitSet) {
+    const ly = syncLayer();
+    if (!ly) return '';
+    const aliveIds = new Set(
+      eng.players.filter(p => p.alive).map(p => String(p.id))
+    );
+    ly.querySelectorAll('.p-slot').forEach(el => {
+      if (!aliveIds.has(el.dataset.pid)) el.remove();
+    });
     const had = prevCd[pw.id], has = !!cd;
     prevCd[pw.id] = has;
     if (had !== undefined && had !== has) {
-      animMap[pw.id] = { cls: has ? 'to-corner' : 'to-solo', until: Date.now() + 340 };
+      animMap[pw.id] = {
+        cls: has ? 'to-corner' : 'to-solo',
+        until: Date.now() + 340
+      };
     }
     const a = animMap[pw.id];
     const tr = (a && Date.now() < a.until) ? a.cls : '';
@@ -62,7 +98,21 @@
     const pos = has ? 'corner' : 'solo';
     const hit = hitSet.has(pw.id) ? 'hit' : '';
     const idx = Math.max(0, eng.players.indexOf(pw)) % 4;
-    const svg = `<svg class="pawn-svg" viewBox="0 0 24 24" fill="none" stroke="var(--p-clr)" stroke-width="2.3" stroke-linejoin="round">${GLYPHS[idx]}</svg>`;
-    return `<div class="pawn ${pos} ${tr} ${turn}" style="--p-clr:${pw.color}"><div class="pawn-in ${hit}">${svg}</div></div>`;
+    const svg = `<svg class="pawn-svg" viewBox="0 0 24 24" ` +
+      `fill="none" stroke="var(--p-clr)" stroke-width="2.3" ` +
+      `stroke-linejoin="round">${GLYPHS[idx]}</svg>`;
+    let slot = ly.querySelector(`.p-slot[data-pid="${pw.id}"]`);
+    if (!slot) {
+      slot = document.createElement('div');
+      slot.className = 'p-slot';
+      slot.dataset.pid = String(pw.id);
+      ly.appendChild(slot);
+    }
+    slot.style.gridColumn = String(pw.x + 1);
+    slot.style.gridRow = String(pw.y + 1);
+    slot.innerHTML = `<div class="pawn ${pos} ${tr} ${turn}" ` +
+      `style="--p-clr:${pw.color}">` +
+      `<div class="pawn-in ${hit}">${svg}</div></div>`;
+    return '';
   };
 })();
