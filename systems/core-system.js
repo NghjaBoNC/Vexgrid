@@ -109,13 +109,20 @@
   }
   window.openRemoteCoreChoice = showChoiceModal;
 
+  function kickOpeningBot(eng) {
+    if (!eng.gameOver && eng.round === 1 && eng.turnIndex === 0 && eng.currentPlayer?.isBot && !eng.isBotActing && !eng.isResolving && typeof VexgridBot !== 'undefined') {
+      setTimeout(() => VexgridBot.runTurn(eng), 220);
+    }
+  }
+
   function triggerCoreDrafts(eng) {
     if (!eng || eng.gameOver || !window.CORE_POOL) return;
-    if (eng.isOnline && eng.myPlayerIdx > 0) { renderCoreBar(eng); return; }
+    if (eng.isOnline && !eng.isHostNode) { renderCoreBar(eng); return; }
     ensurePlayerCores(eng);
     const milestone = DRAFT_ROUNDS.find(r => eng.round >= r && eng.players.some(p => p.alive && p.cores.length < DRAFT_ROUNDS.indexOf(r) + 1 && !p.draftedMarks[r]));
-    if (!milestone) { renderCoreBar(eng); return; }
+    if (!milestone) { renderCoreBar(eng); kickOpeningBot(eng); return; }
 
+    const localIdx = eng.myPlayerIdx ?? 0;
     eng.players.forEach(p => {
       if (!p.alive || p.draftedMarks[milestone] || p.cores.length >= 3) return;
       if (p.isBot) {
@@ -127,16 +134,16 @@
           applyOnEquip(eng, p, picked);
           eng.ui?.onActionLog?.(`🤖 ${p.name} chọn lõi [${picked.icon} ${picked.name}]`);
         }
-      } else if (eng.isOnline && p.id > 0) {
+      } else if (eng.isOnline && p.id !== localIdx) {
         p.draftedMarks[milestone] = true;
         const choices = pickThree(p.cores);
         window.sendNetCoreOffer?.(p.id, eng.round, p.cores.length + 1, choices);
       }
     });
 
-    const myIdx = eng.isOnline ? 0 : eng.players.findIndex(p => p.alive && !p.isBot && !p.draftedMarks[milestone] && p.cores.length < 3);
+    const myIdx = eng.isOnline ? localIdx : eng.players.findIndex(p => p.alive && !p.isBot && !p.draftedMarks[milestone] && p.cores.length < 3);
     const human = myIdx >= 0 ? eng.players[myIdx] : null;
-    if (!human || human.draftedMarks[milestone] || human.cores.length >= 3) { renderCoreBar(eng); return; }
+    if (!human || human.draftedMarks[milestone] || human.cores.length >= 3) { renderCoreBar(eng); kickOpeningBot(eng); return; }
 
     human.draftedMarks[milestone] = true;
     const choices = pickThree(human.cores);
@@ -147,6 +154,7 @@
       eng.ui?.showFloatFx?.(human.x, human.y, `${picked.icon} ${picked.name}`, '#38bdf8');
       eng.ui?.onActionLog?.(`💠 ${human.name} kích hoạt lõi [${picked.icon} ${picked.name}]`);
       eng.ui?.render?.();
+      kickOpeningBot(eng);
     });
     renderCoreBar(eng);
   }

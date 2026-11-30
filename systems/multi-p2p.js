@@ -24,8 +24,6 @@
   `;
   document.head.appendChild(st);
 
-  const badge = document.createElement('div');
-
   const modal = document.createElement('div');
   modal.id = 'vxNetModal';
   modal.innerHTML = `<div class="vx-nbox" id="vxNetBody"></div>`;
@@ -133,6 +131,7 @@
     if (stData.lastLog && stData.lastLog !== window.__vxLastNetLog) {
       window.__vxLastNetLog = stData.lastLog;
       if (typeof setStatus === 'function') setStatus(stData.lastLog, stData.lastLog.startsWith('⚠️'));
+      if (typeof pushCombatLog === 'function') pushCombatLog(stData.lastLog);
     } else if (typeof setStatus === 'function' && typeof getIdleDesc === 'function') {
       setStatus(getIdleDesc(), false);
     }
@@ -140,6 +139,7 @@
 
   function hookEngineNetwork() {
     eng.isOnline = true;
+    eng.isHostNode = mode === 'host';
     eng.myPlayerIdx = mode === 'host' ? 0 : 1;
 
     if (typeof window.getIdleDesc === 'function') {
@@ -161,7 +161,7 @@
         if (!me) return;
         tLbl.textContent = `🏁 V${eng.round}.${eng.turnIndex + 1} • ${cur?.name || ''}`;
         qLbl.textContent = `🃏 ${eng.cardsPlayedThisTurn}/${eng.maxCardsPerTurn}` + (cur?.movesLeft > 0 ? ` • 🏃${cur.movesLeft}` : '');
-        const myTurn = eng.turnIndex === eng.myPlayerIdx && !eng.isResolving && !eng.gameOver;
+        const myTurn = eng.turnIndex === eng.myPlayerIdx && !eng.isResolving && !eng.isBotActing && !eng.gameOver;
         endBtn.disabled = !myTurn;
         const outOfMoves = myTurn && eng.cardsPlayedThisTurn >= eng.maxCardsPerTurn && (me.movesLeft || 0) <= 0;
         endBtn.classList.toggle('ready-end', outOfMoves);
@@ -232,6 +232,7 @@
       <div style="font:900 15px sans-serif;text-align:center;color:#38bdf8">🌐 PHÒNG ĐẤU ONLINE (HOST)</div>
       <div id="vxNetStatus" style="font-size:11.5px;color:#94a3b8;text-align:center;margin-top:3px">${statusTxt}</div>
       <div class="vx-ncode">${roomCode || '....'}</div>
+      <div style="font-size:11px;color:#38bdf8;text-align:center">🎲 Thứ tự lượt đi sẽ được bốc thăm ngẫu nhiên khi vào trận</div>
       <div class="vx-nrow">
         <button type="button" class="vx-nbtn sec" id="vxCopyCode">📋 Copy Mã</button>
         <button type="button" class="vx-nbtn sec" id="vxCopyLink">🔗 Copy Link Mời</button>
@@ -242,7 +243,7 @@
       <div class="vx-plist" id="vxSlotBox">${renderSlotList(lobbySlots, true)}</div>
       <div class="vx-nrow">
         <button type="button" class="vx-nbtn sec" id="vxAddBot" ${lobbySlots.length >= 4 ? 'disabled' : ''}>+ Thêm Bot</button>
-        <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=67'">← Sảnh</button>
+        <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=70'">← Sảnh</button>
       </div>
       <div class="vx-nrow">
         <button type="button" class="vx-nbtn ok" id="vxStartNet" ${canStart ? '' : 'disabled'}>⚔️ BẮT ĐẦU (${lobbySlots.length}/4)</button>
@@ -264,7 +265,7 @@
       document.getElementById('vxCopyCode').textContent = '✅ Đã copy mã!';
     };
     document.getElementById('vxCopyLink').onclick = () => {
-      const url = `${location.origin}${location.pathname}?v=67&online=join&room=${roomCode}`;
+      const url = `${location.origin}${location.pathname}?v=70&online=join&room=${roomCode}`;
       if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => prompt('Copy link mời:', url));
       else prompt('Copy link mời:', url);
       document.getElementById('vxCopyLink').textContent = '✅ Đã copy link!';
@@ -294,7 +295,19 @@
     matchStarted = true;
     const baseHp = Math.max(50, parseInt(cfg.maxHp) || 500);
     const startHand = Math.max(1, parseInt(cfg.startHand) || 10);
-    eng.playerCount = lobbySlots.length;
+
+    const pool = lobbySlots.map((slot, idx) => ({
+      name: slot.name,
+      isBot: !!slot.isBot,
+      isHost: idx === 0,
+      peerId: slot.peerId || null
+    }));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    eng.playerCount = pool.length;
     eng.round = 1; eng.turnIndex = 0;
     eng.cardsPlayedThisTurn = 0; eng.bonusPlayThisRound = 0;
     eng.overclockMult = 1; eng.activeEvent = null;
@@ -305,10 +318,10 @@
     for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) coords.push({ x, y });
     coords.sort(() => Math.random() - 0.5);
 
-    eng.players = lobbySlots.map((slot, i) => {
+    eng.players = pool.map((slot, i) => {
       const preset = PLAYER_PRESETS[i];
       const p = {
-        ...preset, isBot: !!slot.isBot, name: slot.name,
+        ...preset, isBot: slot.isBot, name: slot.isBot ? `Bot ${i + 1}` : slot.name,
         hp: baseHp, maxHp: baseHp, shield: 0, aegis: 0, alive: true,
         x: coords[i].x, y: coords[i].y, movesLeft: 0, moveType: 'STEP', hand: [],
         cores: [], draftedMarks: {}
@@ -317,15 +330,16 @@
       return p;
     });
 
-    let gCursor = 0;
-    lobbySlots.forEach((slot, i) => {
-      if (!slot.isBot && i > 0 && guestConns[gCursor]) {
-        guestConns[gCursor].playerIdx = i;
-        gCursor++;
-      }
+    const hostSeat = pool.findIndex(s => s.isHost);
+    eng.myPlayerIdx = hostSeat >= 0 ? hostSeat : 0;
+    guestConns.forEach(g => {
+      const seat = pool.findIndex(s => s.peerId === g.conn.peer);
+      if (seat >= 0) g.playerIdx = seat;
     });
 
     modal.classList.add('hide');
+    const orderStr = eng.players.map((p, i) => `${i + 1}.${p.name}`).join(' → ');
+    eng.ui?.onActionLog?.(`🎲 Bốc thăm lượt: ${orderStr}`);
     window.triggerVexCoreDrafts?.(eng);
     drawAll();
     guestConns.forEach(g => {
@@ -422,13 +436,13 @@
       ${connectedSlots ? `
         <div class="vx-ncode">${roomCode}</div>
         <div class="vx-plist" id="vxGuestSlotBox">${renderSlotList(connectedSlots, false)}</div>
-        <div class="vx-nrow"><button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=67'">← Rời phòng</button></div>
+        <div class="vx-nrow"><button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=70'">← Rời phòng</button></div>
       ` : `
         <div style="margin-top:8px">
           <input class="vx-ninp" id="vxRoomInp" maxlength="4" style="font:900 22px monospace;letter-spacing:5px;text-transform:uppercase" placeholder="MÃ PHÒNG" value="${preRoom}">
         </div>
         <div class="vx-nrow">
-          <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=67'">← Sảnh</button>
+          <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=70'">← Sảnh</button>
           <button type="button" class="vx-nbtn pri" id="vxJoinBtn">🚀 KẾT NỐI</button>
         </div>
       `}
@@ -525,7 +539,7 @@
   const syncDrawerNet = () => {
     const code = document.querySelector('.vx-ncode')?.textContent?.trim() || roomParam || 'P2P';
     const plist = (typeof eng !== 'undefined' && eng.players)
-      ? eng.players.map(p => `${p.symbol} ${p.name} (${p.alive ? p.hp + 'HP' : 'Bị loại'})`).join('<br>')
+      ? eng.players.map((p, i) => `${i + 1}. ${p.symbol} ${p.name} (${p.alive ? p.hp + 'HP' : 'Bị loại'})`).join('<br>')
       : '';
     info.innerHTML = `<div style="margin-bottom:5px">Mã phòng: <b style="color:#fde047;letter-spacing:2px">${code}</b></div><div>${plist}</div>`;
   };

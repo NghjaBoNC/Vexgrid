@@ -186,18 +186,37 @@ class VexgridEngine {
     const coords = [];
     for (let y=0; y<5; y++) for (let x=0; x<5; x++) coords.push({ x, y });
     coords.sort(() => Math.random() - 0.5);
+
+    const myNick = (typeof localStorage !== 'undefined' && localStorage.getItem('vx_nick')?.trim()) || 'Bạn';
+    const roster = [];
     for (let i=0; i<this.playerCount; i++) {
       const isBot = i >= 1 && i <= bots;
+      roster.push({ isBot, isLocalHuman: !isBot && (bots > 0 || i === 0), baseIdx: i });
+    }
+    for (let i = roster.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [roster[i], roster[j]] = [roster[j], roster[i]];
+    }
+    this.myPlayerIdx = 0;
+    for (let i=0; i<this.playerCount; i++) {
+      const slot = roster[i];
       const preset = PLAYER_PRESETS[i];
+      if (slot.isLocalHuman) this.myPlayerIdx = i;
+      const pName = slot.isBot ? `Bot ${i + 1}` : (bots > 0 ? myNick : PLAYER_PRESETS[slot.baseIdx].name);
       const p = {
-        ...preset, isBot,
-        name: isBot ? `Bot ${i + 1}` : (bots > 0 ? ((typeof localStorage !== 'undefined' && localStorage.getItem('vx_nick')?.trim()) || 'Bạn') : preset.name),
+        ...preset, isBot: slot.isBot,
+        name: pName,
         hp: baseHp, maxHp: baseHp, shield: 0, aegis: 0, alive: true,
         x: coords[i].x, y: coords[i].y, movesLeft: 0, moveType: 'STEP', hand: []
       };
       this.drawCards(p, startHand);
       this.players.push(p);
     }
+    setTimeout(() => {
+      if (!this.isOnline) {
+        this.ui.onActionLog?.(`🎲 Thứ tự lượt: ${this.players.map((p, idx) => `${idx + 1}.${p.name}`).join(' → ')}`);
+      }
+    }, 80);
   }
   get maxCardsPerTurn() { return this.baseMaxCardsPerTurn + this.bonusPlayThisRound; }
   rollCard() {
