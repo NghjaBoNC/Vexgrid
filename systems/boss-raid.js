@@ -484,7 +484,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
 
   const _end = VexgridEngine.prototype.endTurn;
   VexgridEngine.prototype.endTurn = async function() {
-    if (this.isResolving || this.gameOver) return;
+    if (this._origPlayers) { this.players = this._origPlayers; this._origPlayers = null; } if (this.isResolving || this.gameOver) return;
     let nextIdx = this.turnIndex + 1;
     while (nextIdx < this.playerCount && !this.players[nextIdx].alive) nextIdx++;
     const isRoundEnd = nextIdx >= this.playerCount;
@@ -515,7 +515,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   VexgridEngine.prototype.resolveBatch = async function(cards, depth, opts, visited) {
     if (!window.__vxBossActive || !this.boss) return _rb.apply(this, arguments);
     const orig = this.players;
-    this.players = [...orig, this.boss, ...BossRaid.activeCores(this)];
+    this.players = Array.from(new Set([...orig, this.boss, ...BossRaid.activeCores(this)]));
     try { return await _rb.apply(this, arguments); }
     finally {
       this.players = orig;
@@ -585,4 +585,41 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       }
     }, 60);
   });
+})();
+(() => {
+  if (!window.__vxBossActive) return;
+  function patchBot() {
+    if (typeof VexgridBot === 'undefined' || VexgridBot.__bossPatched) return;
+    VexgridBot.__bossPatched = true;
+    const _run = VexgridBot.runTurn.bind(VexgridBot);
+    VexgridBot.runTurn = async function(eng) {
+      if (!window.__vxBossActive || !eng?.boss) return _run(eng);
+      const bot = eng.currentPlayer;
+      const orig = eng.players;
+      let done = false;
+      const wd = setTimeout(() => {
+        if (!done && !eng.gameOver && eng.currentPlayer?.id === bot?.id && !eng.isResolving) {
+          eng.endTurn();
+        }
+      }, 6000);
+      try {
+        eng._origPlayers = orig;
+        eng.players = [bot, eng.boss, ...BossRaid.activeCores(eng)];
+        return await _run(eng);
+      } catch (err) {
+        console.error('[BossBot]', err);
+      } finally {
+        done = true;
+        clearTimeout(wd);
+        if (eng._origPlayers) { eng.players = eng._origPlayers; eng._origPlayers = null; }
+        if (!eng.gameOver && eng.currentPlayer?.id === bot?.id && !eng.isResolving) {
+          setTimeout(() => {
+            if (!eng.gameOver && eng.currentPlayer?.id === bot?.id && !eng.isResolving) eng.endTurn();
+          }, 250);
+        }
+      }
+    };
+  }
+  window.addEventListener('DOMContentLoaded', () => setTimeout(patchBot, 30));
+  patchBot();
 })();
