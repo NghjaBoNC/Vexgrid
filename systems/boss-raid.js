@@ -94,6 +94,10 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
 .bh-cap{height:1.5px;background:#38bdf8;transition:width .2s}`;
   document.head.appendChild(st);
 
+  function repaint() {
+    if (typeof drawAll === 'function') drawAll();
+  }
+
   function computeBossStats(eng) {
     const c = (typeof loadVexConfig === 'function') ? loadVexConfig() : {};
     const P = Math.max(1, eng.playerCount || eng.players.length);
@@ -113,6 +117,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       dmgScale
     };
   }
+
   window.BossRaid = {
     diff: bossDiff,
     init(eng) {
@@ -130,6 +135,20 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       });
       this.rollIntent(eng);
       this.renderHud(eng);
+    },
+    finishMatch(eng, isWin, title, sub) {
+      if (eng.gameOver) return;
+      eng.gameOver = true;
+      eng.isResolving = false;
+      repaint();
+      const wObj = isWin
+        ? { name: 'Đội Chiến Thắng', color: '#10b981', symbol: '🏆' }
+        : { name: eng.boss?.name || 'Chúa Tể Hư Không', color: '#e11d48', symbol: '👹' };
+      eng.ui?.onGameOver?.({ type: 'WIN', winners: [wObj] });
+      const mt = document.getElementById('mTitle');
+      const ms = document.getElementById('mSub');
+      if (mt) mt.textContent = title;
+      if (ms) ms.textContent = sub;
     },
     resetTurnCap(eng) {
       if (eng?.boss) { eng.boss.turnDmgTaken = 0; this.renderHud(eng); }
@@ -164,15 +183,11 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       b.turnDmgTaken += actual;
       eng.ui?.showFloatFx?.(b.x, b.y, `-${actual}${actual < eff ? ' (Cap)' : ''} 👹`, '#fb7185');
       if (b.phase === 1 && b.hp > 0 && b.hp <= b.maxHp * 0.5) this.enterPhase2(eng);
+      this.renderHud(eng);
       if (b.hp === 0) {
         b.alive = false;
-        eng.gameOver = true;
-        eng.ui?.onGameOver?.({
-          winner: { name: 'Đội Chiến Thắng', color: '#10b981', symbol: '🏆' },
-          reason: `Đã hạ gục ${b.name} (${bossDiff})!`
-        });
+        this.finishMatch(eng, true, '🏆 CHIẾN THẮNG BOSS!', `Đã hạ gục ${b.name} (${bossDiff})!`);
       }
-      this.renderHud(eng);
       return true;
     },
     enterPhase2(eng) {
@@ -322,15 +337,11 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
           }
         }
       });
-      if (eng.players.every(p => !p.alive)) {
-        eng.gameOver = true;
-        eng.ui?.onGameOver?.({
-          winner: { name: b.name, color: '#e11d48', symbol: '👹' },
-          reason: 'Toàn đội đã gục ngã trước Chúa Tể Hư Không!'
-        });
-        return;
-      }
       this.renderHud(eng);
+      repaint();
+      if (eng.players.every(p => !p.alive && !p.downed)) {
+        this.finishMatch(eng, false, '💀 THẤT BẠI!', 'Toàn đội đã gục ngã trước Chúa Tể Hư Không!');
+      }
     },
     syncDownedHand(eng) {
       const handEl = document.getElementById('hand');
@@ -433,6 +444,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       this.players.forEach(p => { if (p.downed && !p.alive && p.hp > 0) { p.downed = false; p.alive = true; } });
       BossRaid.checkRevives(this);
       BossRaid.syncDownedHand(this);
+      repaint();
     }
     return ok;
   };
@@ -440,7 +452,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   const _move = VexgridEngine.prototype.movePlayer;
   VexgridEngine.prototype.movePlayer = function(x, y) {
     const ok = _move.apply(this, arguments);
-    if (ok) BossRaid.checkRevives(this);
+    if (ok) { BossRaid.checkRevives(this); repaint(); }
     return ok;
   };
 
@@ -453,10 +465,10 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     const res = await _end.apply(this, arguments);
     if (isRoundEnd && !this.gameOver) {
       await BossRaid.executeBossTurn(this);
-      this.ui?.render?.();
     }
     BossRaid.resetTurnCap(this);
     BossRaid.syncDownedHand(this);
+    repaint();
     return res;
   };
 
@@ -474,16 +486,20 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     const orig = this.players;
     this.players = [...orig, this.boss, ...BossRaid.activeCores(this)];
     try { return await _rb.apply(this, arguments); }
-    finally { this.players = orig; }
+    finally {
+      this.players = orig;
+      orig.forEach(p => {
+        p.x = Math.max(0, Math.min(4, Number.isFinite(p.x) ? p.x : 2));
+        p.y = Math.max(0, Math.min(4, Number.isFinite(p.y) ? p.y : 4));
+      });
+    }
   };
 
   VexgridEngine.prototype.checkEnd = function() {
     if (this.boss && this.boss.hp <= 0) {
-      this.gameOver = true;
-      this.ui?.onGameOver?.({ winner: { name: 'Đội Chiến Thắng', color: '#10b981', symbol: '🏆' }, reason: 'Boss đã bị tiêu diệt!' });
+      BossRaid.finishMatch(this, true, '🏆 CHIẾN THẮNG BOSS!', 'Boss đã bị tiêu diệt!');
     } else if (this.players.every(p => !p.alive && !p.downed)) {
-      this.gameOver = true;
-      this.ui?.onGameOver?.({ winner: { name: 'Chúa Tể Hư Không', color: '#e11d48', symbol: '👹' }, reason: 'Toàn đội đã gục ngã!' });
+      BossRaid.finishMatch(this, false, '💀 THẤT BẠI!', 'Toàn đội đã gục ngã!');
     }
   };
 
@@ -515,7 +531,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
           };
         }
         BossRaid.init(eng);
-        if (typeof drawAll === 'function') drawAll();
+        repaint();
       }
     }, 60);
   });
