@@ -41,17 +41,17 @@ p{font-size:12.5px;color:#94a3b8;margin-bottom:10px;line-height:1.4}
     </div>
     <div class="av-grid" id="mainAvGrid"></div>
     <div class="sec">👹 Đấu Boss (Co-op Boss Rush)</div>
-    <a class="btn boss1" href="arena.html?v=82&boss=1&players=1&bots=0">👹 Solo 1 vs Boss</a>
-    <a class="btn boss2" href="arena.html?v=82&boss=1&players=3&bots=2">🔥 Đội 3 (1 Người + 2 Bot) vs Boss</a>
-    <a class="btn boss-on" href="arena.html?v=82&boss=1&online=host">🌐 Tạo Phòng Online Đấu Boss</a>
+    <a class="btn boss1" href="arena.html?v=83&boss=1&players=1&bots=0">👹 Solo 1 vs Boss</a>
+    <a class="btn boss2" href="arena.html?v=83&boss=1&players=3&bots=2">🔥 Đội 3 (1 Người + 2 Bot) vs Boss</a>
+    <a class="btn boss-on" href="arena.html?v=83&boss=1&online=host">🌐 Tạo Phòng Online Đấu Boss</a>
     <div class="sec">🌐 PvP Online (P2P 2–4 Người)</div>
-    <a class="btn net-host" href="arena.html?v=82&online=host">📡 Tạo Phòng PvP</a>
-    <a class="btn net-join" href="arena.html?v=82&online=join">🔗 Vào Phòng Bằng Mã</a>
+    <a class="btn net-host" href="arena.html?v=83&online=host">📡 Tạo Phòng PvP</a>
+    <a class="btn net-join" href="arena.html?v=83&online=join">🔗 Vào Phòng Bằng Mã</a>
     <div class="sec">PvP Bot & Chung Máy</div>
-    <a class="btn b1" href="arena.html?v=82&players=2&bots=1">🤖 Solo 1 vs 1 Bot</a>
-    <a class="btn b3" href="arena.html?v=82&players=4&bots=3">🤖 Hỗn chiến 1 vs 3 Bot</a>
-    <a class="btn p2" href="arena.html?v=82&players=2">⚔️ 2 Người (5×5)</a>
-    <a class="btn p4" href="arena.html?v=82&players=4">🔥 4 Người (5×5)</a>
+    <a class="btn b1" href="arena.html?v=83&players=2&bots=1">🤖 Solo 1 vs 1 Bot</a>
+    <a class="btn b3" href="arena.html?v=83&players=4&bots=3">🤖 Hỗn chiến 1 vs 3 Bot</a>
+    <a class="btn p2" href="arena.html?v=83&players=2">⚔️ 2 Người (5×5)</a>
+    <a class="btn p4" href="arena.html?v=83&players=4">🔥 4 Người (5×5)</a>
   </div>
 
   <div class="vx-modal" id="vxModal">
@@ -112,7 +112,7 @@ p{font-size:12.5px;color:#94a3b8;margin-bottom:10px;line-height:1.4}
     </div>
   </div>
 
-  <div style="position:fixed;bottom:14px;right:14px;z-index:50"><a href="dex.html?v=82" style="display:inline-flex;align-items:center;gap:6px;background:#1e1b4b;color:#f5d0fe;border:1.5px solid #e879f9;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.6)">📖 Sổ Thẻ (200)</a></div>
+  <div style="position:fixed;bottom:14px;right:14px;z-index:50"><a href="dex.html?v=83" style="display:inline-flex;align-items:center;gap:6px;background:#1e1b4b;color:#f5d0fe;border:1.5px solid #e879f9;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.6)">📖 Sổ Thẻ (200)</a></div>
 
   <style>
     .vx-modal{position:fixed;inset:0;background:rgba(5,8,15,.88);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:12px}
@@ -133,7 +133,7 @@ p{font-size:12.5px;color:#94a3b8;margin-bottom:10px;line-height:1.4}
     .cfg-row input,.cfg-row select{width:110px;padding:5px 8px;background:#0f172a;color:#fff;border:1px solid #38bdf8;border-radius:7px;font-weight:700}
   </style>
 
-  <script src="config.js?v=82"></script>
+  <script src="config.js?v=83"></script>
   <script>
     const AVATARS = ['', '💀', '🐉', '⚡', '👑', '🦊', '🐺', '⚔️', '🔮', '🔥'];
     let curAv = localStorage.getItem('vx_avatar') || '';
@@ -187,7 +187,7 @@ p{font-size:12.5px;color:#94a3b8;margin-bottom:10px;line-height:1.4}
     let diff = localStorage.getItem('vx_bot_diff') || 'NORMAL';
     let bossDiff = localStorage.getItem('vx_boss_diff') || 'NORMAL';
     let enabled = JSON.parse(localStorage.getItem('vx_enabled_packs') || 'null') || PACKS.map(p => p.key);
-    let targetHref = 'arena.html?v=82&players=2&bots=1';
+    let targetHref = 'arena.html?v=83&players=2&bots=1';
 
     function renderModalOpts() {
       document.querySelectorAll('#vxBossDiffRow .vx-dbtn').forEach(b => {

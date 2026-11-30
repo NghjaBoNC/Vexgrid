@@ -66,11 +66,14 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   animation:bangPulse 1.1s infinite}
 .revive-cnt{position:absolute;bottom:-3px;right:-3px;background:#059669;color:#fff;
   font:900 8.5px/1 monospace;padding:1.5px 4px;border-radius:999px;border:1px solid #a7f3d0}
-.hand.vx-downed{overflow:hidden!important;touch-action:none!important}.hand.vx-downed .h-card{filter:brightness(.2) grayscale(.9);pointer-events:none}
+.hand.vx-wait .h-card{filter:brightness(.42) saturate(.75);pointer-events:none;transition:filter .2s}
+.hand.vx-downed{overflow:hidden!important;touch-action:none!important}
+.hand.vx-downed .h-card{filter:brightness(.2) grayscale(.9);pointer-events:none}
 #vxDownedMask{position:absolute;inset:4px 8px;z-index:50;border-radius:12px;
-  background:rgba(7,10,18,.82);border:1.5px solid #10b981;backdrop-filter:blur(2px);
+  background:rgba(7,10,18,.84);border:1.5px solid #10b981;backdrop-filter:blur(2px);
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;padding:8px;color:#ecfdf5;pointer-events:auto}
+#vxDownedMask.dead{background:rgba(24,6,12,.9);border-color:#f43f5e;color:#ffe4e6}
 .death-boom{position:absolute;top:50%;left:50%;width:24px;height:24px;border-radius:50%;
   border:3px solid #f43f5e;background:radial-gradient(circle,rgba(251,113,133,.9),transparent 70%);
   transform:translate(-50%,-50%) scale(.4);z-index:99;pointer-events:none;
@@ -117,9 +120,16 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       dmgScale
     };
   }
-
   window.BossRaid = {
     diff: bossDiff,
+    getLocalPlayer(eng) {
+      if (!eng?.players?.length) return null;
+      if (eng.isOnline) return eng.players[eng.myPlayerIdx] || null;
+      const humans = eng.players.filter(p => !p.isBot);
+      if (humans.length === 1) return humans[0];
+      if (eng.currentPlayer && !eng.currentPlayer.isBot) return eng.currentPlayer;
+      return humans.find(p => p.alive) || humans[0] || eng.currentPlayer;
+    },
     init(eng) {
       document.body.classList.add('boss-mode');
       const s = computeBossStats(eng);
@@ -346,18 +356,34 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     syncDownedHand(eng) {
       const handEl = document.getElementById('hand');
       if (!handEl || !eng?.players) return;
-      const me = eng.isOnline
-        ? eng.players[eng.myPlayerIdx]
-        : (eng.players.find(p => !p.isBot && p.downed && !p.alive) || eng.currentPlayer);
-      const isDown = !!(me && me.downed && !me.alive);
-      handEl.classList.toggle('vx-downed', isDown);
+      const me = this.getLocalPlayer(eng);
+      if (!me) return;
       let mask = document.getElementById('vxDownedMask');
-      if (isDown) { handEl.scrollLeft = 0;
+      if (me.downed && !me.alive) {
+        handEl.classList.remove('vx-wait');
+        handEl.classList.add('vx-downed');
+        handEl.scrollLeft = 0;
         if (!mask) { mask = document.createElement('div'); mask.id = 'vxDownedMask'; handEl.appendChild(mask); }
+        mask.className = '';
         mask.innerHTML = `<div style="font:900 13px sans-serif;color:#34d399">🚑 BẠN ĐÃ GỤC NGÃ (Còn ${me.downedTimer} vòng)</div>` +
           `<div style="font-size:11px;color:#cbd5e1;margin-top:3px">Chờ đồng đội đứng cạnh hoặc dùng thẻ hồi máu để cứu!</div>`;
-      } else if (mask) {
-        mask.remove();
+      } else if (!me.alive && !me.downed) {
+        handEl.classList.remove('vx-wait');
+        handEl.classList.add('vx-downed');
+        handEl.scrollLeft = 0;
+        if (!mask) { mask = document.createElement('div'); mask.id = 'vxDownedMask'; handEl.appendChild(mask); }
+        mask.className = 'dead';
+        mask.innerHTML = `<div style="font:900 13px sans-serif;color:#fb7185">💀 BẠN ĐÃ TỬ TRẬN</div>` +
+          `<div style="font-size:11px;color:#fecdd3;margin-top:3px">Không thể hồi sinh — Đang theo dõi đồng đội chiến đấu!</div>`;
+      } else {
+        handEl.classList.remove('vx-downed');
+        if (mask) mask.remove();
+        const isOtherTurn = !!(eng.currentPlayer && eng.currentPlayer.id !== me.id);
+        handEl.classList.toggle('vx-wait', isOtherTurn);
+        if (isOtherTurn) {
+          handEl.querySelectorAll('.sel').forEach(c => c.classList.remove('sel'));
+          if (handEl.dataset.ownerId !== String(me.id) && typeof drawHand === 'function') drawHand();
+        }
       }
     },
     renderHud(eng) {
@@ -531,8 +557,27 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
         const _dh = window.drawHand;
         if (typeof _dh === 'function') {
           window.drawHand = function() {
-            _dh.apply(this, arguments);
-            if (window.__vxBossActive) BossRaid.syncDownedHand(eng);
+            const handEl = document.getElementById('hand');
+            if (!window.__vxBossActive || typeof eng === 'undefined') {
+              return _dh.apply(this, arguments);
+            }
+            const me = BossRaid.getLocalPlayer(eng);
+            if (me && me.alive && eng.currentPlayer && eng.currentPlayer.id !== me.id) {
+              _dh.apply(this, arguments);
+              const tTxt = document.getElementById('tLbl')?.textContent;
+              const qTxt = document.getElementById('qLbl')?.textContent;
+              Object.defineProperty(eng, 'currentPlayer', { value: me, configurable: true });
+              try { _dh.apply(this, arguments); }
+              finally { delete eng.currentPlayer; }
+              if (document.getElementById('tLbl')) tLbl.textContent = tTxt;
+              if (document.getElementById('qLbl')) qLbl.textContent = qTxt;
+              if (document.getElementById('endBtn')) endBtn.disabled = true;
+              if (handEl) handEl.dataset.ownerId = String(me.id);
+            } else {
+              _dh.apply(this, arguments);
+              if (handEl && eng.currentPlayer) handEl.dataset.ownerId = String(eng.currentPlayer.id);
+            }
+            BossRaid.syncDownedHand(eng);
           };
         }
         BossRaid.init(eng);
