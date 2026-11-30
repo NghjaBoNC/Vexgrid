@@ -101,6 +101,27 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     if (typeof drawAll === 'function') drawAll();
   }
 
+  function syncEntityProps(ent, idx) {
+    if (!ent) return ent;
+    ent.id = idx;
+    ent.hand = [];
+    ent.shield = 0;
+    ent.aegis = 0;
+    ent.cores = [];
+    ent.isBot = false;
+    return ent;
+  }
+
+  function buildTargetList(eng, baseList) {
+    const base = Array.isArray(baseList) ? baseList : eng.players;
+    const list = [...base];
+    if (eng?.boss?.alive) list.push(syncEntityProps(eng.boss, list.length));
+    for (const c of BossRaid.activeCores(eng)) {
+      list.push(syncEntityProps(c, list.length));
+    }
+    return list;
+  }
+
   function computeBossStats(eng) {
     const c = (typeof loadVexConfig === 'function') ? loadVexConfig() : {};
     const P = Math.max(1, eng.playerCount || eng.players.length);
@@ -120,6 +141,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       dmgScale
     };
   }
+
   window.BossRaid = {
     diff: bossDiff,
     getLocalPlayer(eng) {
@@ -131,14 +153,15 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       return humans.find(p => p.alive) || humans[0] || eng.currentPlayer;
     },
     init(eng) {
+      if (!eng || eng.boss) return;
       document.body.classList.add('boss-mode');
       const s = computeBossStats(eng);
-      eng.boss = {
-        id: 'BOSS', isBoss: true, name: 'CHÚA TỂ HƯ KHÔNG',
+      eng.boss = syncEntityProps({
+        isBoss: true, name: 'CHÚA TỂ HƯ KHÔNG', color: '#f43f5e', symbol: '👹',
         alive: true, x: 2, y: 2, hp: s.maxHp, maxHp: s.maxHp,
         hitCap: s.hitCap, turnCap: s.turnCap, turnDmgTaken: 0,
         dmgScale: s.dmgScale, phase: 1, charge: 2, intent: null
-      };
+      }, eng.players.length);
       eng.bossCores = [];
       eng.players.forEach((p, idx) => {
         if (p.x === 2 && p.y === 2) { p.x = idx % 5; p.y = 4; }
@@ -164,7 +187,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       if (eng?.boss) { eng.boss.turnDmgTaken = 0; this.renderHud(eng); }
     },
     activeCores(eng) {
-      return (eng.bossCores || []).filter(c => c.alive && c.hp > 0);
+      return (eng?.bossCores || []).filter(c => c.alive && c.hp > 0);
     },
     damageCore(eng, core, rawDmg) {
       if (!core.alive || rawDmg <= 0) return false;
@@ -205,10 +228,10 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       b.phase = 2;
       const coreHp = Math.max(400, Math.round(b.maxHp * 0.35));
       const corners = [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 0, y: 4 }, { x: 4, y: 4 }];
-      eng.bossCores = corners.map((pt, i) => ({
-        id: 'CORE_' + i, isBossCore: true, name: 'Lõi Hộ Vệ',
+      eng.bossCores = corners.map((pt, i) => syncEntityProps({
+        isBossCore: true, name: 'Lõi Hộ Vệ', color: '#c084fc', symbol: '💠',
         alive: true, x: pt.x, y: pt.y, hp: coreHp, maxHp: coreHp
-      }));
+      }, eng.players.length + 1 + i));
       eng.ui?.onActionLog?.(`💥 VỠ VIỀN NGOÀI! Pha 2 triệu hồi 4 Lõi (${coreHp} HP) giảm 70% ST!`);
       eng.ui?.showFloatFx?.(b.x, b.y, '💥 VỠ GIÁP NGOÀI!', '#e879f9');
     },
@@ -461,18 +484,21 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       return false;
     }
   };
-
   const _place = VexgridEngine.prototype.placeCard;
   VexgridEngine.prototype.placeCard = async function(idx, x, y) {
     BossRaid.resetTurnCap(this);
-    const ok = await _place.apply(this, arguments);
-    if (ok) {
-      this.players.forEach(p => { if (p.downed && !p.alive && p.hp > 0) { p.downed = false; p.alive = true; } });
-      BossRaid.checkRevives(this);
-      BossRaid.syncDownedHand(this);
-      repaint();
+    try {
+      const ok = await _place.apply(this, arguments);
+      if (ok) {
+        this.players.forEach(p => { if (p.downed && !p.alive && p.hp > 0) { p.downed = false; p.alive = true; } });
+        BossRaid.checkRevives(this);
+        BossRaid.syncDownedHand(this);
+        repaint();
+      }
+      return ok;
+    } finally {
+      this.isResolving = false;
     }
-    return ok;
   };
 
   const _move = VexgridEngine.prototype.movePlayer;
@@ -484,23 +510,29 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
 
   const _end = VexgridEngine.prototype.endTurn;
   VexgridEngine.prototype.endTurn = async function() {
-    if (this._origPlayers) { this.players = this._origPlayers; this._origPlayers = null; } if (this._origPlayers) { this.players = this._origPlayers; this._origPlayers = null; } if (this.isResolving || this.gameOver) return;
+    if (this._origPlayers) { this.players = this._origPlayers; this._origPlayers = null; }
+    if (this.isResolving || this.gameOver) return;
     let nextIdx = this.turnIndex + 1;
     while (nextIdx < this.playerCount && !this.players[nextIdx].alive) nextIdx++;
     const isRoundEnd = nextIdx >= this.playerCount;
-    const res = await _end.apply(this, arguments);
-    if (isRoundEnd && !this.gameOver) {
-      await BossRaid.executeBossTurn(this);
-    }
-    BossRaid.resetTurnCap(this);
-    BossRaid.syncDownedHand(this);
-    repaint();
-    if (!this.gameOver && this.currentPlayer && !this.currentPlayer.alive && this.players.some(p => p.alive)) {
-      if (!this.isOnline || this.myPlayerIdx === this.turnIndex) {
-        setTimeout(() => { if (!this.gameOver && this.currentPlayer && !this.currentPlayer.alive) this.endTurn(); }, 320);
+    try {
+      const res = await _end.apply(this, arguments);
+      if (isRoundEnd && !this.gameOver) {
+        await BossRaid.executeBossTurn(this);
       }
+      BossRaid.resetTurnCap(this);
+      BossRaid.syncDownedHand(this);
+      repaint();
+      if (!this.gameOver && this.currentPlayer && !this.currentPlayer.alive && this.players.some(p => p.alive)) {
+        if (!this.isOnline || this.myPlayerIdx === this.turnIndex) {
+          setTimeout(() => { if (!this.gameOver && this.currentPlayer && !this.currentPlayer.alive) this.endTurn(); }, 320);
+        }
+      }
+      return res;
+    } finally {
+      this.isResolving = false;
+      repaint();
     }
-    return res;
   };
 
   const _hit = VexgridEngine.prototype.applyDamageHit;
@@ -515,14 +547,16 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   VexgridEngine.prototype.resolveBatch = async function(cards, depth, opts, visited) {
     if (!window.__vxBossActive || !this.boss) return _rb.apply(this, arguments);
     const orig = this.players;
-    this.players = Array.from(new Set([...orig, this.boss, ...BossRaid.activeCores(this)]));
+    this.players = buildTargetList(this, orig);
     try { return await _rb.apply(this, arguments); }
     finally {
       this.players = orig;
+      syncEntityProps(this.boss, orig.length);
       orig.forEach(p => {
         p.x = Math.max(0, Math.min(4, Number.isFinite(p.x) ? p.x : 2));
         p.y = Math.max(0, Math.min(4, Number.isFinite(p.y) ? p.y : 4));
       });
+      if ((depth || 1) <= 1) this.isResolving = false;
     }
   };
 
@@ -534,129 +568,93 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     }
   };
 
-  window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-      if (typeof eng !== 'undefined' && !eng.boss) {
-        const _gp = window.getPreviewInfo;
-        if (typeof _gp === 'function') {
-          window.getPreviewInfo = function(card, ax, ay, board, players, ownerId) {
-            if (!window.__vxBossActive || !eng?.boss) return _gp.apply(this, arguments);
-            return _gp.call(this, card, ax, ay, board, [eng.boss, ...BossRaid.activeCores(eng)], ownerId);
-          };
+  function bootBossRaid() {
+    if (typeof VexgridBot !== 'undefined' && !VexgridBot.__bossPatched) {
+      VexgridBot.__bossPatched = true;
+      const _run = VexgridBot.runTurn.bind(VexgridBot);
+      VexgridBot.runTurn = async function(e) {
+        if (!window.__vxBossActive) return _run(e);
+        if (!e.boss) BossRaid.init(e);
+        const bot = e.currentPlayer;
+        const orig = e.players;
+        let done = false;
+        const wd = setTimeout(() => {
+          if (!done && !e.gameOver && e.currentPlayer?.id === bot?.id) {
+            e.isResolving = false;
+            e.endTurn();
+          }
+        }, 5500);
+        try {
+          e._origPlayers = orig;
+          e.players = buildTargetList(e, orig);
+          return await _run(e);
+        } catch (err) {
+          console.error('[BossBot]', err);
+        } finally {
+          done = true;
+          clearTimeout(wd);
+          if (e._origPlayers) { e.players = e._origPlayers; e._origPlayers = null; }
+          e.isResolving = false;
+          repaint();
+          if (!e.gameOver && e.currentPlayer?.id === bot?.id) {
+            setTimeout(() => {
+              if (!e.gameOver && e.currentPlayer?.id === bot?.id) {
+                e.isResolving = false;
+                e.endTurn();
+              }
+            }, 250);
+          }
         }
-        const _tap = window.tapCell;
-        if (typeof _tap === 'function') {
-          window.tapCell = function(x, y) {
-            if (window.__vxBossActive && typeof selIdx !== 'undefined' && selIdx === null) {
-              const isMove = !eng.isBusy && eng.getValidMoves().some(m => m.x === x && m.y === y);
-              if (!isMove && BossRaid.inspectCell(eng, x, y)) return;
-            }
-            return _tap.apply(this, arguments);
-          };
-        }
-        const _dh = window.drawHand;
-        if (typeof _dh === 'function') {
-          window.drawHand = function() {
-            const handEl = document.getElementById('hand');
-            if (!window.__vxBossActive || typeof eng === 'undefined') {
-              return _dh.apply(this, arguments);
-            }
-            const me = BossRaid.getLocalPlayer(eng);
-            if (me && me.alive && eng.currentPlayer && eng.currentPlayer.id !== me.id) {
-              _dh.apply(this, arguments);
-              const tTxt = document.getElementById('tLbl')?.textContent;
-              const qTxt = document.getElementById('qLbl')?.textContent;
-              Object.defineProperty(eng, 'currentPlayer', { value: me, configurable: true });
-              try { _dh.apply(this, arguments); }
-              finally { delete eng.currentPlayer; }
-              if (document.getElementById('tLbl')) tLbl.textContent = tTxt;
-              if (document.getElementById('qLbl')) qLbl.textContent = qTxt;
-              if (document.getElementById('endBtn')) endBtn.disabled = true;
-              if (handEl) handEl.dataset.ownerId = String(me.id);
-            } else {
-              _dh.apply(this, arguments);
-              if (handEl && eng.currentPlayer) handEl.dataset.ownerId = String(eng.currentPlayer.id);
-            }
-            BossRaid.syncDownedHand(eng);
-          };
-        }
-        BossRaid.init(eng);
-        repaint();
+      };
+    }
+
+    if (typeof eng !== 'undefined' && !eng.boss) {
+      const _gp = window.getPreviewInfo;
+      if (typeof _gp === 'function') {
+        window.getPreviewInfo = function(card, ax, ay, board, players, ownerId) {
+          if (!window.__vxBossActive || !eng?.boss) return _gp.apply(this, arguments);
+          return _gp.call(this, card, ax, ay, board, buildTargetList(eng, players), ownerId);
+        };
       }
-    }, 60);
-  });
-})();
-(() => {
-  if (!window.__vxBossActive) return;
-  function patchBot() {
-    if (typeof VexgridBot === 'undefined' || VexgridBot.__bossPatched) return;
-    VexgridBot.__bossPatched = true;
-    const _run = VexgridBot.runTurn.bind(VexgridBot);
-    VexgridBot.runTurn = async function(eng) {
-      if (!window.__vxBossActive || !eng?.boss) return _run(eng);
-      const bot = eng.currentPlayer;
-      const orig = eng.players;
-      let done = false;
-      const wd = setTimeout(() => {
-        if (!done && !eng.gameOver && eng.currentPlayer?.id === bot?.id && !eng.isResolving) {
-          eng.endTurn();
-        }
-      }, 6000);
-      try {
-        eng._origPlayers = orig;
-        eng.players = [bot, eng.boss, ...BossRaid.activeCores(eng)];
-        return await _run(eng);
-      } catch (err) {
-        console.error('[BossBot]', err);
-      } finally {
-        done = true;
-        clearTimeout(wd);
-        if (eng._origPlayers) { eng.players = eng._origPlayers; eng._origPlayers = null; }
-        if (!eng.gameOver && eng.currentPlayer?.id === bot?.id && !eng.isResolving) {
-          setTimeout(() => {
-            if (!eng.gameOver && eng.currentPlayer?.id === bot?.id && !eng.isResolving) eng.endTurn();
-          }, 250);
-        }
+      const _tap = window.tapCell;
+      if (typeof _tap === 'function') {
+        window.tapCell = function(x, y) {
+          if (window.__vxBossActive && typeof selIdx !== 'undefined' && selIdx === null) {
+            const isMove = !eng.isBusy && eng.getValidMoves().some(m => m.x === x && m.y === y);
+            if (!isMove && BossRaid.inspectCell(eng, x, y)) return;
+          }
+          return _tap.apply(this, arguments);
+        };
       }
-    };
+      const _dh = window.drawHand;
+      if (typeof _dh === 'function') {
+        window.drawHand = function() {
+          const handEl = document.getElementById('hand');
+          if (!window.__vxBossActive || typeof eng === 'undefined') return _dh.apply(this, arguments);
+          const me = BossRaid.getLocalPlayer(eng);
+          if (me && me.alive && eng.currentPlayer && eng.currentPlayer.id !== me.id) {
+            _dh.apply(this, arguments);
+            const tTxt = document.getElementById('tLbl')?.textContent;
+            const qTxt = document.getElementById('qLbl')?.textContent;
+            Object.defineProperty(eng, 'currentPlayer', { value: me, configurable: true });
+            try { _dh.apply(this, arguments); }
+            finally { delete eng.currentPlayer; }
+            if (document.getElementById('tLbl')) tLbl.textContent = tTxt;
+            if (document.getElementById('qLbl')) qLbl.textContent = qTxt;
+            if (document.getElementById('endBtn')) endBtn.disabled = true;
+            if (handEl) handEl.dataset.ownerId = String(me.id);
+          } else {
+            _dh.apply(this, arguments);
+            if (handEl && eng.currentPlayer) handEl.dataset.ownerId = String(eng.currentPlayer.id);
+          }
+          BossRaid.syncDownedHand(eng);
+        };
+      }
+      BossRaid.init(eng);
+      repaint();
+    }
   }
-  window.addEventListener('DOMContentLoaded', () => setTimeout(patchBot, 30));
-  patchBot();
-})();
-(() => {
-  if (!window.__vxBossActive) return;
-  function patchBot() {
-    if (typeof VexgridBot === 'undefined' || VexgridBot.__bossPatched) return;
-    VexgridBot.__bossPatched = true;
-    const _run = VexgridBot.runTurn.bind(VexgridBot);
-    VexgridBot.runTurn = async function(eng) {
-      if (!window.__vxBossActive || !eng?.boss) return _run(eng);
-      const bot = eng.currentPlayer;
-      const orig = eng.players;
-      let done = false;
-      const wd = setTimeout(() => {
-        if (!done && !eng.gameOver && eng.currentPlayer?.id === bot?.id && !eng.isResolving) {
-          eng.endTurn();
-        }
-      }, 6000);
-      try {
-        eng._origPlayers = orig;
-        eng.players = [bot, eng.boss, ...BossRaid.activeCores(eng)];
-        return await _run(eng);
-      } catch (err) {
-        console.error('[BossBot]', err);
-      } finally {
-        done = true;
-        clearTimeout(wd);
-        if (eng._origPlayers) { eng.players = eng._origPlayers; eng._origPlayers = null; }
-        if (!eng.gameOver && eng.currentPlayer?.id === bot?.id && !eng.isResolving) {
-          setTimeout(() => {
-            if (!eng.gameOver && eng.currentPlayer?.id === bot?.id && !eng.isResolving) eng.endTurn();
-          }, 250);
-        }
-      }
-    };
-  }
-  window.addEventListener('DOMContentLoaded', () => setTimeout(patchBot, 30));
-  patchBot();
+
+  window.addEventListener('DOMContentLoaded', bootBossRaid);
+  setTimeout(bootBossRaid, 0);
 })();
