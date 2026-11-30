@@ -28,10 +28,11 @@
     if (core.id === 'core_11') eng.maxHand = (eng.maxHand || 15) + 3;
     if (core.id === 'core_20') { p.maxHp += 100; p.hp += 100; p.shield += 30; }
   }
+  window.applyVexCoreEquip = applyOnEquip;
 
   function renderCoreBar(eng) {
     ensurePlayerCores(eng);
-    const me = eng?.players?.find(p => !p.isBot) || eng?.players?.[0];
+    const me = eng?.players?.[eng?.myPlayerIdx ?? 0] || eng?.players?.find(p => !p.isBot) || eng?.players?.[0];
     if (!me) return;
     let bar = document.getElementById('vxCoreBar');
     if (!bar) {
@@ -48,6 +49,7 @@
       return `<div class="vx-cslot on" style="border-color:${clr}" onclick="window.showEquippedCores()"><span>${c.icon}</span><b style="overflow:hidden;text-overflow:ellipsis">${c.name}</b></div>`;
     }).join('');
   }
+  window.renderVexCoreBar = renderCoreBar;
 
   let modalEl = null;
   function getModal() {
@@ -61,7 +63,7 @@
 
   window.showEquippedCores = () => {
     if (typeof eng === 'undefined') return;
-    const me = eng.players.find(p => !p.isBot) || eng.players[0];
+    const me = eng.players?.[eng.myPlayerIdx ?? 0] || eng.players.find(p => !p.isBot) || eng.players[0];
     if (!me?.cores?.length) return;
     const m = getModal();
     document.getElementById('vxCHead').textContent = '💠 LÕI KỸ NĂNG ĐANG TRANG BỊ';
@@ -85,8 +87,31 @@
     return avail.slice(0, 3);
   }
 
+  function showChoiceModal(round, slotNum, choices, onPick) {
+    const m = getModal();
+    m.onclick = null;
+    document.getElementById('vxCHead').textContent = `💠 CHỌN LÕI BỊ ĐỘNG (VÒNG ${round})`;
+    document.getElementById('vxCSub').textContent = `Ô lõi ${slotNum}/3 • Chọn 1 trong 3 kỹ năng ngẫu nhiên`;
+    const list = document.getElementById('vxCList');
+    list.innerHTML = choices.map((c, idx) => `
+      <div class="vx-copt" data-idx="${idx}" style="border-color:${RARITY_CLR[c.rarity]}">
+        <div style="font:900 13.5px sans-serif;color:${RARITY_CLR[c.rarity]}">${c.icon} ${c.name}</div>
+        <div style="font:500 12px sans-serif;color:#e2e8f0;margin-top:4px">${c.desc}</div>
+      </div>`).join('');
+    list.querySelectorAll('.vx-copt').forEach(el => {
+      el.onclick = () => {
+        const picked = choices[Number(el.dataset.idx)];
+        m.classList.remove('open');
+        onPick(picked);
+      };
+    });
+    m.classList.add('open');
+  }
+  window.openRemoteCoreChoice = showChoiceModal;
+
   function triggerCoreDrafts(eng) {
     if (!eng || eng.gameOver || !window.CORE_POOL) return;
+    if (eng.isOnline && eng.myPlayerIdx > 0) { renderCoreBar(eng); return; }
     ensurePlayerCores(eng);
     const milestone = DRAFT_ROUNDS.find(r => eng.round >= r && eng.players.some(p => p.alive && p.cores.length < DRAFT_ROUNDS.indexOf(r) + 1 && !p.draftedMarks[r]));
     if (!milestone) { renderCoreBar(eng); return; }
@@ -102,39 +127,30 @@
           applyOnEquip(eng, p, picked);
           eng.ui?.onActionLog?.(`🤖 ${p.name} chọn lõi [${picked.icon} ${picked.name}]`);
         }
+      } else if (eng.isOnline && p.id > 0) {
+        p.draftedMarks[milestone] = true;
+        const choices = pickThree(p.cores);
+        window.sendNetCoreOffer?.(p.id, eng.round, p.cores.length + 1, choices);
       }
     });
 
-    const human = eng.players.find(p => p.alive && !p.isBot && !p.draftedMarks[milestone] && p.cores.length < 3);
-    if (!human) { renderCoreBar(eng); return; }
+    const myIdx = eng.isOnline ? 0 : eng.players.findIndex(p => p.alive && !p.isBot && !p.draftedMarks[milestone] && p.cores.length < 3);
+    const human = myIdx >= 0 ? eng.players[myIdx] : null;
+    if (!human || human.draftedMarks[milestone] || human.cores.length >= 3) { renderCoreBar(eng); return; }
 
     human.draftedMarks[milestone] = true;
     const choices = pickThree(human.cores);
-    const m = getModal();
-    m.onclick = null;
-    document.getElementById('vxCHead').textContent = `💠 CHỌN LÕI BỊ ĐỘNG (VÒNG ${eng.round})`;
-    document.getElementById('vxCSub').textContent = `Ô lõi ${human.cores.length + 1}/3 • Chọn 1 trong 3 kỹ năng ngẫu nhiên`;
-    const list = document.getElementById('vxCList');
-    list.innerHTML = choices.map((c, idx) => `
-      <div class="vx-copt" data-idx="${idx}" style="border-color:${RARITY_CLR[c.rarity]}">
-        <div style="font:900 13.5px sans-serif;color:${RARITY_CLR[c.rarity]}">${c.icon} ${c.name}</div>
-        <div style="font:500 12px sans-serif;color:#e2e8f0;margin-top:4px">${c.desc}</div>
-      </div>`).join('');
-    list.querySelectorAll('.vx-copt').forEach(el => {
-      el.onclick = () => {
-        const picked = choices[Number(el.dataset.idx)];
-        human.cores.push(picked);
-        applyOnEquip(eng, human, picked);
-        m.classList.remove('open');
-        renderCoreBar(eng);
-        eng.ui?.showFloatFx?.(human.x, human.y, `${picked.icon} ${picked.name}`, '#38bdf8');
-        eng.ui?.onActionLog?.(`💠 ${human.name} kích hoạt lõi [${picked.icon} ${picked.name}]`);
-        eng.ui?.render?.();
-      };
+    showChoiceModal(eng.round, human.cores.length + 1, choices, picked => {
+      human.cores.push(picked);
+      applyOnEquip(eng, human, picked);
+      renderCoreBar(eng);
+      eng.ui?.showFloatFx?.(human.x, human.y, `${picked.icon} ${picked.name}`, '#38bdf8');
+      eng.ui?.onActionLog?.(`💠 ${human.name} kích hoạt lõi [${picked.icon} ${picked.name}]`);
+      eng.ui?.render?.();
     });
-    m.classList.add('open');
     renderCoreBar(eng);
   }
+  window.triggerVexCoreDrafts = triggerCoreDrafts;
 
   if (typeof VexgridEngine !== 'undefined') {
     const _hit = VexgridEngine.prototype.applyDamageHit;
@@ -184,5 +200,7 @@
     };
   }
 
-  if (typeof eng !== 'undefined') setTimeout(() => triggerCoreDrafts(eng), 180);
+  if (typeof eng !== 'undefined' && !new URLSearchParams(location.search).get('online')) {
+    setTimeout(() => triggerCoreDrafts(eng), 180);
+  }
 })();

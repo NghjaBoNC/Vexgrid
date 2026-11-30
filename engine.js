@@ -209,7 +209,7 @@ class VexgridEngine {
   }
   drawCards(p, n) { for (let i=0; i<n; i++) if (p.hand.length < this.maxHand) p.hand.push(this.rollCard()); }
   get currentPlayer() { return this.players[this.turnIndex]; }
-  get isBusy() { return this.isResolving || this.isBotActing || this.currentPlayer?.isBot; }
+  get isBusy() { return this.isResolving || this.isBotActing || this.currentPlayer?.isBot || (this.isOnline && this.turnIndex !== this.myPlayerIdx); }
   getValidMoves(p = this.currentPlayer) {
     if (!p || !p.alive || p.movesLeft <= 0 || this.isResolving || this.gameOver) return [];
     const res = [];
