@@ -177,7 +177,7 @@ function getPreviewInfo(card, ox, oy, board, players = [], ownerId = 0) {
 
 class VexgridEngine {
   constructor(pCount = 2, ui = {}, botCount = 0, cfg = {}) {
-    this.playerCount = Math.min(Math.max(pCount, 2), 4);
+    this.playerCount = Math.min(Math.max(pCount, location.search.includes("boss=1") ? 1 : 2), 4);
     const bots = Math.min(Math.max(botCount, 0), this.playerCount - 1);
     const baseHp = Math.max(50, parseInt(cfg.maxHp) || 500);
     const startHand = Math.max(1, parseInt(cfg.startHand) || 10);

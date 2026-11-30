@@ -186,27 +186,28 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
     </div>
     <div style="display:flex;gap:8px;margin-top:14px">
       <button type="button" class="btn" id="setRestartBtn" style="flex:1;background:#3b82f6;color:#fff;padding:9px" onclick="location.reload()">🔄 Chơi lại</button>
-      <button type="button" class="btn" style="flex:1;background:#334155;color:#fff;padding:9px" onclick="location.href='index.html?v=77'">🏠 Sảnh</button>
+      <button type="button" class="btn" style="flex:1;background:#334155;color:#fff;padding:9px" onclick="location.href='index.html?v=78'">🏠 Sảnh</button>
     </div>
     <button type="button" class="btn" style="width:100%;margin-top:8px;background:#1e293b;color:#94a3b8;padding:8px" onclick="setModal.classList.remove('show')">Đóng</button>
   </div>
 </div>
 
-<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html?v=77'">Sảnh</button></div></div>
+<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html?v=78'">Sảnh</button></div></div>
 <div class="modal" id="inspModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="m-box" id="inspBody"></div></div>
 
-<script src="config.js?v=77"></script>
-<script src="cards.js?v=77"></script>
-<script src="pack-assault.js?v=77"></script>
-<script src="pack-tactical.js?v=77"></script>
-<script src="pack-special.js?v=77"></script>
-<script src="pack-control.js?v=77"></script>
-<script src="pack-chaos.js?v=77"></script><script src="pack-terrain.js?v=77"></script><script src="pack-alchemy.js?v=77"></script><script src="pack-trickster.js?v=77"></script><script src="pack-omega.js?v=77"></script>
-<script src="events.js?v=77"></script>
-<script src="pawn-hex.js?v=77"></script>
-<script src="engine.js?v=77"></script>
-<script src="bot.js?v=77"></script>
-<script src="card-ui.js?v=77"></script>
+<script src="config.js?v=78"></script>
+<script src="cards.js?v=78"></script>
+<script src="pack-assault.js?v=78"></script>
+<script src="pack-tactical.js?v=78"></script>
+<script src="pack-special.js?v=78"></script>
+<script src="pack-control.js?v=78"></script>
+<script src="pack-chaos.js?v=78"></script><script src="pack-terrain.js?v=78"></script><script src="pack-alchemy.js?v=78"></script><script src="pack-trickster.js?v=78"></script><script src="pack-omega.js?v=78"></script>
+<script src="events.js?v=78"></script>
+<script src="pawn-hex.js?v=78"></script>
+<script src="engine.js?v=78"></script>
+<script src="systems/boss-raid.js?v=78"></script>
+<script src="bot.js?v=78"></script>
+<script src="card-ui.js?v=78"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const pCount = parseInt(qs.get('players')) || 2;
@@ -359,7 +360,7 @@ function drawBoard() {
     const isRft = eng.riftCells?.some(r=>r.x===x&&r.y===y);
     if (moves.some(m=>m.x===x&&m.y===y)) el.classList.add('mov');
     if (isAnyCell && !eng.board[y][x].card) el.classList.add(spSel ? 'any-ok-sp' : 'any-ok');
-    if (isHaz) el.classList.add('haz');
+    if (isHaz) el.classList.add('haz'); if (eng.boss?.alive && eng.boss.intent?.cells?.some(c=>c.x===x&&c.y===y)) el.classList.add('boss-warn');
     if (isRft) el.classList.add('rft');
     if (pre.some(c=>c.x===x&&c.y===y)) el.classList.add(spSel ? 'pre-sp' : 'pre');
     if (tCards.some(c=>c.x===x&&c.y===y)) el.classList.add('t-card');
@@ -370,7 +371,7 @@ function drawBoard() {
     if (cd) html += CardUI.renderBoardCard(cd, srcSet.has(k));
     if (isHaz) html += `<span class="c-mark">☄️</span>`;
     else if (isRft) html += `<span class="c-mark">💠</span>`;
-    if (pw) html += window.renderHexPawn(pw, cd, eng, hitSet);
+    if (eng.boss?.alive && eng.boss.intent?.cells?.some(c=>c.x===x&&c.y===y)) html += `<span class="boss-bang">!</span>`; if (eng.boss?.alive && eng.boss.x===x && eng.boss.y===y) html += `<div class="boss-unit ${eng.boss.phase===2?'p2':''}"><span>👹</span><b style="font-size:8px;color:#fda4af">${eng.boss.hp}</b></div>`; const bCore = (eng.bossCores||[]).find(c=>c.alive&&c.x===x&&c.y===y); if (bCore) html += `<div class="boss-core"><span>🔮</span><b style="font-size:7.5px;color:#f5d0fe">${bCore.hp}</b></div>`; const dwn = eng.players.find(p=>p.downed&&!p.alive&&p.x===x&&p.y===y); if (dwn) { html += window.renderHexPawn(dwn, cd, eng, hitSet) + `<span class="revive-tag">🚑${dwn.downedTimer}</span>`; } if (pw) html += window.renderHexPawn(pw, cd, eng, hitSet);
     el.innerHTML = html;
     el.onclick = () => tapCell(x, y); board.appendChild(el);
   }
@@ -479,5 +480,5 @@ endBtn.onclick = () => {
 function drawAll() { drawPlayers(); drawBoard(); drawHand(); fitBoard(); }
 drawAll();
 </script>
-<script src="systems/cores-data.js?v=77"></script><script src="systems/core-system.js?v=77"></script><script src="systems/synergy-rules.js?v=77"></script><script src="systems/synergy-engine.js?v=77"></script><script src="systems/sfx-ui.js?v=77"></script><script src="fx-ui.js?v=77"></script><script src="systems/multi-p2p.js?v=77"></script></body>
+<script src="systems/cores-data.js?v=78"></script><script src="systems/core-system.js?v=78"></script><script src="systems/synergy-rules.js?v=78"></script><script src="systems/synergy-engine.js?v=78"></script><script src="systems/sfx-ui.js?v=78"></script><script src="fx-ui.js?v=78"></script><script src="systems/multi-p2p.js?v=78"></script></body>
 </html>
