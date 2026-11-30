@@ -54,7 +54,6 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
 .bc-icon{font-size:13px;line-height:1;margin-top:1px;padding:1px 4px;border-radius:4px}
 .b-card b{font-size:8.5px;line-height:1.05;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;width:100%;padding:0 1px}
 .bc-foot{display:flex;justify-content:space-between;width:100%;padding:0 2px;font-size:8px;font-weight:800;background:rgba(10,12,18,.65);border-radius:3px}
-.pawn{position:absolute;z-index:35;pointer-events:none;display:flex;align-items:flex-start}.pawn::before{content:"";width:3px;height:100%;border-radius:2px;background:linear-gradient(180deg,#fde047,#cbd5e1 45%,#64748b);box-shadow:0 0 4px rgba(0,0,0,.9);flex-shrink:0}.pawn-flag{flex:1;height:84%;margin-top:1px;clip-path:polygon(0% 0%,100% 9%,87% 50%,100% 91%,0% 100%);background:var(--p-clr);padding:1.5px 4px 1.5px 1.5px;display:flex;align-items:center;justify-content:center}.pawn-in{width:100%;height:100%;clip-path:polygon(0% 0%,100% 9%,87% 50%,100% 91%,0% 100%);background:linear-gradient(150deg,#1e293b,#090d16);display:flex;align-items:center;justify-content:center;font-weight:900;color:#f8fafc;line-height:1}.pawn.solo{top:50%;right:50%;transform:translate(50%,-50%);width:40px;height:34px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.9))}.pawn.solo .pawn-in{font-size:13px}.pawn.corner{top:2px;right:2px;transform:translate(0,0);width:25px;height:21px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.95))}.pawn.corner .pawn-flag{padding:1px 3px 1px 1px}.pawn.corner .pawn-in{font-size:8.5px}@keyframes flagToCorner{0%{top:50%;right:50%;transform:translate(50%,-50%) scale(1.6);filter:drop-shadow(0 0 14px var(--p-clr)) brightness(1.3)}50%{top:24%;right:22%;transform:translate(25%,-25%) scale(1.2) rotate(-10deg)}100%{top:2px;right:2px;transform:translate(0,0) scale(1) rotate(0deg)}}@keyframes flagToSolo{0%{top:2px;right:2px;transform:translate(0,0) scale(.62)}100%{top:50%;right:50%;transform:translate(50%,-50%) scale(1)}}.pawn.to-corner{animation:flagToCorner .38s cubic-bezier(.22,1,.36,1)}.pawn.to-solo{animation:flagToSolo .34s cubic-bezier(.22,1,.36,1)}@keyframes flagPulse{0%,100%{filter:drop-shadow(0 0 4px var(--p-clr))}50%{filter:drop-shadow(0 0 11px var(--p-clr)) brightness(1.25)}}.pawn.turn-now{animation:flagPulse 1.4s infinite}.pawn.to-corner.turn-now{animation:flagToCorner .38s cubic-bezier(.22,1,.36,1),flagPulse 1.4s .38s infinite}
 @keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-4px,-1px)}}
 .hit{animation:shake .35s}
 .desc-bar{min-height:38px;padding:5px 10px;font-size:11.5px;color:#cbd5e1;background:#13151e;border-top:1px solid #2a2d3d;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -115,7 +114,6 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
   .bc-icon{font-size:18px}
   .b-card b{font-size:10px}
   .bc-foot{font-size:10px}
-  .pawn.solo{width:50px;height:42px}.pawn.solo .pawn-in{font-size:16px}.pawn.corner{width:30px;height:25px;top:3px;right:3px}.pawn.corner .pawn-in{font-size:10.5px}
   .side{flex:1;background:#181a24;border:1px solid #2a2d3d;border-radius:12px;overflow:hidden}
   .hand{flex-wrap:wrap;overflow-y:auto;max-height:340px}
   .h-card{flex:0 0 118px;height:154px;padding:8px}
@@ -188,26 +186,27 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
     </div>
     <div style="display:flex;gap:8px;margin-top:14px">
       <button type="button" class="btn" id="setRestartBtn" style="flex:1;background:#3b82f6;color:#fff;padding:9px" onclick="location.reload()">🔄 Chơi lại</button>
-      <button type="button" class="btn" style="flex:1;background:#334155;color:#fff;padding:9px" onclick="location.href='index.html?v=73'">🏠 Sảnh</button>
+      <button type="button" class="btn" style="flex:1;background:#334155;color:#fff;padding:9px" onclick="location.href='index.html?v=74'">🏠 Sảnh</button>
     </div>
     <button type="button" class="btn" style="width:100%;margin-top:8px;background:#1e293b;color:#94a3b8;padding:8px" onclick="setModal.classList.remove('show')">Đóng</button>
   </div>
 </div>
 
-<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html?v=73'">Sảnh</button></div></div>
+<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html?v=74'">Sảnh</button></div></div>
 <div class="modal" id="inspModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="m-box" id="inspBody"></div></div>
 
-<script src="config.js?v=73"></script>
-<script src="cards.js?v=73"></script>
-<script src="pack-assault.js?v=73"></script>
-<script src="pack-tactical.js?v=73"></script>
-<script src="pack-special.js?v=73"></script>
-<script src="pack-control.js?v=73"></script>
-<script src="pack-chaos.js?v=73"></script><script src="pack-terrain.js?v=73"></script><script src="pack-alchemy.js?v=73"></script><script src="pack-trickster.js?v=73"></script><script src="pack-omega.js?v=73"></script>
-<script src="events.js?v=73"></script>
-<script src="engine.js?v=73"></script>
-<script src="bot.js?v=73"></script>
-<script src="card-ui.js?v=73"></script>
+<script src="config.js?v=74"></script>
+<script src="cards.js?v=74"></script>
+<script src="pack-assault.js?v=74"></script>
+<script src="pack-tactical.js?v=74"></script>
+<script src="pack-special.js?v=74"></script>
+<script src="pack-control.js?v=74"></script>
+<script src="pack-chaos.js?v=74"></script><script src="pack-terrain.js?v=74"></script><script src="pack-alchemy.js?v=74"></script><script src="pack-trickster.js?v=74"></script><script src="pack-omega.js?v=74"></script>
+<script src="events.js?v=74"></script>
+<script src="pawn-hex.js?v=74"></script>
+<script src="engine.js?v=74"></script>
+<script src="bot.js?v=74"></script>
+<script src="card-ui.js?v=74"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const pCount = parseInt(qs.get('players')) || 2;
@@ -371,7 +370,7 @@ function drawBoard() {
     if (cd) html += CardUI.renderBoardCard(cd, srcSet.has(k));
     if (isHaz) html += `<span class="c-mark">☄️</span>`;
     else if (isRft) html += `<span class="c-mark">💠</span>`;
-    if (pw) { window.__pawnCardState = window.__pawnCardState || {}; window.__pawnAnim = window.__pawnAnim || {}; const hadCd = window.__pawnCardState[pw.id]; const hasCd = !!cd; window.__pawnCardState[pw.id] = hasCd; if (hadCd !== undefined && hadCd !== hasCd) window.__pawnAnim[pw.id] = { cls: hasCd ? 'to-corner' : 'to-solo', until: Date.now() + 400 }; const curAnim = window.__pawnAnim[pw.id]; const trCls = (curAnim && Date.now() < curAnim.until) ? curAnim.cls : ''; const isTurn = pw.id === eng.currentPlayer.id; const posCls = hasCd ? 'corner' : 'solo'; html += `<div class="pawn ${posCls} ${trCls} ${isTurn ? 'turn-now' : ''}" style="--p-clr:${pw.color}"><div class="pawn-flag"><span class="pawn-in ${hitSet.has(pw.id)?'hit':''}">${pw.symbol}</span></div></div>`; }
+    if (pw) html += window.renderHexPawn(pw, cd, eng, hitSet);
     el.innerHTML = html;
     el.onclick = () => tapCell(x, y); board.appendChild(el);
   }
@@ -480,5 +479,5 @@ endBtn.onclick = () => {
 function drawAll() { drawPlayers(); drawBoard(); drawHand(); fitBoard(); }
 drawAll();
 </script>
-<script src="systems/cores-data.js?v=73"></script><script src="systems/core-system.js?v=73"></script><script src="systems/synergy-rules.js?v=73"></script><script src="systems/synergy-engine.js?v=73"></script><script src="systems/sfx-ui.js?v=73"></script><script src="fx-ui.js?v=73"></script><script src="systems/multi-p2p.js?v=73"></script></body>
+<script src="systems/cores-data.js?v=74"></script><script src="systems/core-system.js?v=74"></script><script src="systems/synergy-rules.js?v=74"></script><script src="systems/synergy-engine.js?v=74"></script><script src="systems/sfx-ui.js?v=74"></script><script src="fx-ui.js?v=74"></script><script src="systems/multi-p2p.js?v=74"></script></body>
 </html>
