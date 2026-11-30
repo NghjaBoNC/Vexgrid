@@ -20,15 +20,11 @@
     .vx-ninp{width:100%;padding:10px 12px;background:#090d16;border:1.5px solid #38bdf8;border-radius:10px;color:#fff;font:800 15px sans-serif;text-align:center;box-sizing:border-box}
     .vx-plist{display:flex;flex-direction:column;gap:6px;margin:10px 0}
     .vx-pitem{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#0f172a;border:1px solid #1e293b;border-radius:9px;font-size:12.5px;font-weight:700}
-    #vxNetBadge{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:965;padding:3px 10px;border-radius:999px;background:rgba(15,23,42,.9);border:1px solid rgba(56,189,248,.45);color:#7dd3fc;font:800 10.5px sans-serif;pointer-events:none}
     .hand-wait{opacity:.62;filter:grayscale(.2)}
   `;
   document.head.appendChild(st);
 
   const badge = document.createElement('div');
-  badge.id = 'vxNetBadge';
-  badge.textContent = mode === 'host' ? '🌐 HOST P2P' : '🌐 KHÁCH P2P';
-  document.body.appendChild(badge);
 
   const modal = document.createElement('div');
   modal.id = 'vxNetModal';
@@ -163,8 +159,8 @@
         const cur = eng.currentPlayer;
         const me = eng.players[eng.myPlayerIdx];
         if (!me) return;
-        tLbl.textContent = `Vòng ${eng.round}.${eng.turnIndex + 1} (${cur?.name || ''})`;
-        qLbl.textContent = `Đặt: ${eng.cardsPlayedThisTurn}/${eng.maxCardsPerTurn}` + (cur?.movesLeft > 0 ? ` • Đi:${cur.movesLeft}` : '');
+        tLbl.textContent = `🏁 V${eng.round}.${eng.turnIndex + 1} • ${cur?.name || ''}`;
+        qLbl.textContent = `🃏 ${eng.cardsPlayedThisTurn}/${eng.maxCardsPerTurn}` + (cur?.movesLeft > 0 ? ` • 🏃${cur.movesLeft}` : '');
         const myTurn = eng.turnIndex === eng.myPlayerIdx && !eng.isResolving && !eng.gameOver;
         endBtn.disabled = !myTurn;
         const outOfMoves = myTurn && eng.cardsPlayedThisTurn >= eng.maxCardsPerTurn && (me.movesLeft || 0) <= 0;
@@ -330,7 +326,6 @@
     });
 
     modal.classList.add('hide');
-    badge.textContent = `🌐 PHÒNG ${roomCode} • ${eng.players[0].name}`;
     window.triggerVexCoreDrafts?.(eng);
     drawAll();
     guestConns.forEach(g => {
@@ -487,7 +482,6 @@
           matchStarted = true;
           eng.myPlayerIdx = msg.myIdx;
           modal.classList.add('hide');
-          badge.textContent = `🌐 PHÒNG ${roomCode} • ${msg.state?.players?.[msg.myIdx]?.name || nick}`;
           applyRemoteState(msg.state);
         } else if (msg.type === 'SYNC') {
           applyRemoteState(msg.state);
@@ -519,4 +513,22 @@
     if (mode === 'host') initHost();
     else renderGuestLobby();
   }
+})();
+
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const roomParam = (qs.get('room') || '').toUpperCase();
+  const box = document.getElementById('vxDrRoomBox');
+  const info = document.getElementById('vxDrRoomInfo');
+  if (!box || !info || !qs.get('online')) return;
+  box.style.display = 'block';
+  const syncDrawerNet = () => {
+    const code = document.querySelector('.vx-ncode')?.textContent?.trim() || roomParam || 'P2P';
+    const plist = (typeof eng !== 'undefined' && eng.players)
+      ? eng.players.map(p => `${p.symbol} ${p.name} (${p.alive ? p.hp + 'HP' : 'Bị loại'})`).join('<br>')
+      : '';
+    info.innerHTML = `<div style="margin-bottom:5px">Mã phòng: <b style="color:#fde047;letter-spacing:2px">${code}</b></div><div>${plist}</div>`;
+  };
+  setInterval(syncDrawerNet, 1200);
+  syncDrawerNet();
 })();

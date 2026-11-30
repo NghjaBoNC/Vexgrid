@@ -30,6 +30,13 @@
     osc.connect(g); g.connect(c.destination); osc.start(now); osc.stop(now + dur + 0.02);
   }
   const VexSfx = {
+    isMuted() { return muted; },
+    toggleMute() {
+      muted = !muted;
+      localStorage.setItem('vx_sfx_mute', muted ? '1' : '0');
+      if (!muted) this.play('PICK');
+      return muted;
+    },
     play(kind) {
       if (muted) return;
       const now = performance.now();
@@ -47,13 +54,6 @@
     }
   };
   window.VexSfx = VexSfx;
-  const btn = document.createElement('button');
-  btn.type = 'button'; btn.id = 'vxSfxBtn';
-  btn.style.cssText = 'position:fixed;top:8px;right:8px;z-index:970;width:30px;height:30px;border-radius:999px;background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.35);color:#f8fafc;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)';
-  const syncBtn = () => { btn.textContent = muted ? '🔇' : '🔊'; };
-  syncBtn();
-  btn.onclick = e => { e.stopPropagation(); muted = !muted; localStorage.setItem('vx_sfx_mute', muted ? '1' : '0'); syncBtn(); if (!muted) VexSfx.play('PICK'); };
-  document.body.appendChild(btn);
   document.addEventListener('pointerdown', () => { ensureCtx(); }, { once: true, passive: true });
   document.addEventListener('click', e => { if (e.target.closest('.h-card, .cell')) VexSfx.play('PICK'); }, { passive: true });
 })();
