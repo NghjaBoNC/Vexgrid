@@ -1,11 +1,11 @@
 (() => {
   const st = document.createElement('style');
   st.textContent = `
+.cell:has(.pawn){z-index:60!important}
 .pawn{position:absolute;z-index:95!important;pointer-events:none;
   clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
   background:var(--p-clr);padding:2px;display:flex;
   align-items:center;justify-content:center;
-  will-change:transform;
   filter:drop-shadow(0 0 2px #03050a)
          drop-shadow(0 0 4px #03050a)
          drop-shadow(0 0 7px var(--p-clr))}
@@ -19,21 +19,21 @@
   animation:holoSweep 4.2s ease-in-out infinite}
 .pawn-svg{width:64%;height:64%}
 .pawn.solo{top:50%;right:50%;
-  transform:translate3d(50%,-50%,20px);width:34px;height:38px}
-.pawn.corner{top:-2px;right:-2px;
-  transform:translate3d(0,0,20px);width:22px;height:24px;padding:1.5px}
+  transform:translate(50%,-50%);width:34px;height:38px}
+.pawn.corner{top:-3px;right:-3px;
+  transform:translate(0,0);width:22px;height:24px;padding:1.5px}
 @media(min-width:768px){
   .pawn.solo{width:42px;height:46px}
-  .pawn.corner{width:27px;height:29px;top:-1px;right:-1px}
+  .pawn.corner{width:27px;height:29px;top:-2px;right:-2px}
 }
 @keyframes holoSweep{0%,100%{transform:translateX(-65%)}
   50%{transform:translateX(65%)}}
 @keyframes hexToCorner{
-  0%{top:50%;right:50%;transform:translate3d(50%,-50%,20px) scale(1.5)}
-  100%{top:-2px;right:-2px;transform:translate3d(0,0,20px) scale(1)}}
+  0%{top:50%;right:50%;transform:translate(50%,-50%) scale(1.5)}
+  100%{top:-3px;right:-3px;transform:translate(0,0) scale(1)}}
 @keyframes hexToSolo{
-  0%{top:-2px;right:-2px;transform:translate3d(0,0,20px) scale(.62)}
-  100%{top:50%;right:50%;transform:translate3d(50%,-50%,20px) scale(1)}}
+  0%{top:-3px;right:-3px;transform:translate(0,0) scale(.62)}
+  100%{top:50%;right:50%;transform:translate(50%,-50%) scale(1)}}
 .pawn.to-corner{animation:hexToCorner .32s cubic-bezier(.22,1,.36,1)}
 .pawn.to-solo{animation:hexToSolo .28s cubic-bezier(.22,1,.36,1)}
 @keyframes hexPulse{
