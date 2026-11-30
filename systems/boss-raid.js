@@ -66,7 +66,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   animation:bangPulse 1.1s infinite}
 .revive-cnt{position:absolute;bottom:-3px;right:-3px;background:#059669;color:#fff;
   font:900 8.5px/1 monospace;padding:1.5px 4px;border-radius:999px;border:1px solid #a7f3d0}
-.hand.vx-downed .h-card{filter:brightness(.25) grayscale(.85);pointer-events:none}
+.hand.vx-downed{overflow:hidden!important;touch-action:none!important}.hand.vx-downed .h-card{filter:brightness(.2) grayscale(.9);pointer-events:none}
 #vxDownedMask{position:absolute;inset:4px 8px;z-index:50;border-radius:12px;
   background:rgba(7,10,18,.82);border:1.5px solid #10b981;backdrop-filter:blur(2px);
   display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -352,7 +352,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       const isDown = !!(me && me.downed && !me.alive);
       handEl.classList.toggle('vx-downed', isDown);
       let mask = document.getElementById('vxDownedMask');
-      if (isDown) {
+      if (isDown) { handEl.scrollLeft = 0;
         if (!mask) { mask = document.createElement('div'); mask.id = 'vxDownedMask'; handEl.appendChild(mask); }
         mask.innerHTML = `<div style="font:900 13px sans-serif;color:#34d399">🚑 BẠN ĐÃ GỤC NGÃ (Còn ${me.downedTimer} vòng)</div>` +
           `<div style="font-size:11px;color:#cbd5e1;margin-top:3px">Chờ đồng đội đứng cạnh hoặc dùng thẻ hồi máu để cứu!</div>`;
@@ -469,6 +469,11 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     BossRaid.resetTurnCap(this);
     BossRaid.syncDownedHand(this);
     repaint();
+    if (!this.gameOver && this.currentPlayer && !this.currentPlayer.alive && this.players.some(p => p.alive)) {
+      if (!this.isOnline || this.myPlayerIdx === this.turnIndex) {
+        setTimeout(() => { if (!this.gameOver && this.currentPlayer && !this.currentPlayer.alive) this.endTurn(); }, 320);
+      }
+    }
     return res;
   };
 
