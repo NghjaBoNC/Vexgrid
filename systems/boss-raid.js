@@ -11,47 +11,80 @@
   const st = document.createElement('style');
   st.textContent = `
 body.boss-mode .main{height:100dvh;max-height:100dvh;justify-content:space-between}
-body.boss-mode .hand{padding-top:10px!important;padding-bottom:6px!important;align-items:center}
+body.boss-mode .hand{position:relative;padding-top:10px!important;padding-bottom:6px!important;align-items:center}
 body.boss-mode #pBar,body.boss-mode .p-list,body.boss-mode .players{
   display:flex!important;flex-direction:row!important;gap:5px!important}
 body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   flex:1;min-width:0;margin:0!important}
 .cell.haz{box-shadow:inset 0 0 12px rgba(245,158,11,.75)!important;border-color:#f59e0b!important}
-.cell.boss-warn{background:rgba(239,68,68,.24)!important;border:2px solid #ef4444!important;
-  box-shadow:inset 0 0 14px rgba(239,68,68,.8),0 0 8px rgba(239,68,68,.5)!important}
+.cell.boss-warn{background:rgba(239,68,68,.22)!important;border:2px solid #ef4444!important;
+  box-shadow:inset 0 0 12px rgba(239,68,68,.75)!important}
+.cell.boss-warn.imminent{background:rgba(239,68,68,.34)!important;
+  box-shadow:inset 0 0 16px rgba(239,68,68,.95),0 0 10px rgba(239,68,68,.7)!important}
 .boss-bang{position:absolute;top:2px;left:2px;z-index:28;background:#dc2626;color:#fff;
-  font:900 9.5px/1 sans-serif;padding:2px 4px;border-radius:4px;border:1px solid #fecaca;
-  box-shadow:0 0 6px #ef4444;pointer-events:none;animation:bangPulse 1s infinite}
-@keyframes bangPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
-.boss-hex{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:34;
-  width:42px;height:46px;padding:2.5px;pointer-events:none;
+  font:900 9px/1 sans-serif;padding:2px 4px;border-radius:4px;border:1px solid #fecaca;
+  box-shadow:0 0 6px #ef4444;pointer-events:none}
+.boss-warn.imminent .boss-bang{animation:bangPulse .7s infinite}
+@keyframes bangPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+.boss-wrap{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:34;width:54px;height:58px;pointer-events:none;
+  display:flex;align-items:center;justify-content:center}
+.boss-ring2{position:absolute;inset:0;padding:2.5px;
   clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
-  background:conic-gradient(#f43f5e var(--hp-deg,360deg),#334155 0);
-  filter:drop-shadow(0 0 8px rgba(244,63,94,.85))}
-.boss-hex.p2{background:conic-gradient(#e879f9 var(--hp-deg,360deg),#334155 0);
-  filter:drop-shadow(0 0 11px rgba(232,121,249,.95))}
+  background:#fb7185;filter:drop-shadow(0 0 8px rgba(244,63,94,.9))}
+.boss-ring2-in{width:100%;height:100%;background:#070a12;
+  clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
+.boss-ring1{position:absolute;inset:4.5px;padding:2.5px;
+  clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
+  background:#f43f5e;filter:drop-shadow(0 0 6px rgba(244,63,94,.85))}
+.boss-wrap.p2 .boss-ring1{background:#e879f9;filter:drop-shadow(0 0 10px rgba(232,121,249,.95))}
+.boss-ring1-in{width:100%;height:100%;background:#070a12;
+  clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
+.boss-hex{position:absolute;inset:9px;padding:2.5px;
+  clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
+  background:conic-gradient(#f43f5e var(--hp-deg,360deg),#334155 0)}
+.boss-wrap.p2 .boss-hex{background:conic-gradient(#e879f9 var(--hp-deg,360deg),#334155 0)}
 .boss-hex-in{width:100%;height:100%;
   clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
   background:radial-gradient(circle at 35% 25%,#3b0a18,#070a12 86%);
   display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fda4af}
-.boss-hex.p2 .boss-hex-in{background:radial-gradient(circle at 35% 25%,#2e1065,#070a12 86%);color:#f5d0fe}
-.boss-svg{width:18px;height:18px;margin-bottom:1px}
-.boss-hex b{font:900 8.5px/1 monospace;color:#fff;text-shadow:0 1px 3px #000}
-@media(min-width:768px){.boss-hex{width:52px;height:56px}.boss-svg{width:22px;height:22px}.boss-hex b{font-size:10px}}
+.boss-wrap.p2 .boss-hex-in{background:radial-gradient(circle at 35% 25%,#2e1065,#070a12 86%);color:#f5d0fe}
+.boss-svg{width:15px;height:15px;margin-bottom:1px}
+.boss-hex b{font:900 8px/1 monospace;color:#fff;text-shadow:0 1px 3px #000}
+@media(min-width:768px){.boss-wrap{width:64px;height:68px}.boss-svg{width:18px;height:18px}.boss-hex b{font-size:9.5px}}
 .boss-core{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:32;
   width:34px;height:34px;padding:2px;pointer-events:none;
   clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);background:#c084fc;
   filter:drop-shadow(0 0 8px rgba(192,132,252,.9))}
 .boss-core-in{width:100%;height:100%;clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);
-  background:#140926;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  background:#140926;display:flex;align-items:center;justify-content:center}
 .boss-core b{font:900 7.5px/1 monospace;color:#f5d0fe}
-.revive-tag{position:absolute;bottom:2px;right:2px;z-index:36;background:#059669;color:#ecfdf5;
-  font:900 9px/1 sans-serif;padding:2px 4px;border-radius:5px;border:1px solid #6ee7b7;
-  pointer-events:none;animation:bangPulse 1.1s infinite}
+.revive-beacon{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:37;
+  width:34px;height:34px;border-radius:50%;background:rgba(6,78,59,.92);
+  border:2px solid #34d399;box-shadow:0 0 12px rgba(16,185,129,.95);
+  display:flex;align-items:center;justify-content:center;pointer-events:none;
+  animation:bangPulse 1.1s infinite}
+.revive-cnt{position:absolute;bottom:-3px;right:-3px;background:#059669;color:#fff;
+  font:900 8.5px/1 monospace;padding:1.5px 4px;border-radius:999px;border:1px solid #a7f3d0}
+.hand.vx-downed .h-card{filter:brightness(.25) grayscale(.85);pointer-events:none}
+#vxDownedMask{position:absolute;inset:4px 8px;z-index:50;border-radius:12px;
+  background:rgba(7,10,18,.82);border:1.5px solid #10b981;backdrop-filter:blur(2px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:8px;color:#ecfdf5;pointer-events:auto}
+.death-boom{position:absolute;top:50%;left:50%;width:24px;height:24px;border-radius:50%;
+  border:3px solid #f43f5e;background:radial-gradient(circle,rgba(251,113,133,.9),transparent 70%);
+  transform:translate(-50%,-50%) scale(.4);z-index:99;pointer-events:none;
+  animation:boomExpand .65s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes boomExpand{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(3.2)}}
+#vxKillToast{position:fixed;top:16%;left:50%;transform:translateX(-50%);z-index:1100;
+  background:linear-gradient(135deg,#450a0a,#111827);border:1.5px solid #f43f5e;
+  color:#fecdd3;padding:8px 16px;border-radius:999px;font:900 13px sans-serif;
+  box-shadow:0 8px 24px rgba(0,0,0,.85);pointer-events:none;white-space:nowrap}
 #vxBossHud{position:relative;overflow:hidden;
   background:linear-gradient(90deg,#2a0a14,#111827 55%,#0c192c);
   border:1px solid #f43f5e;border-radius:8px;padding:5px 9px 7px;margin-bottom:5px;
-  color:#f8fafc;font-family:system-ui,sans-serif;box-shadow:0 2px 10px rgba(225,29,72,.28)}
+  color:#f8fafc;font-family:system-ui,sans-serif}
 .bh-row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;font-weight:900}
 .bh-tag{font-size:10px;font-weight:800;color:#7dd3fc;background:rgba(14,165,233,.14);
   border:1px solid rgba(56,189,248,.35);padding:1px 6px;border-radius:999px;white-space:nowrap}
@@ -80,7 +113,6 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       dmgScale
     };
   }
-
   window.BossRaid = {
     diff: bossDiff,
     init(eng) {
@@ -90,7 +122,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
         id: 'BOSS', isBoss: true, name: 'CHÚA TỂ HƯ KHÔNG',
         alive: true, x: 2, y: 2, hp: s.maxHp, maxHp: s.maxHp,
         hitCap: s.hitCap, turnCap: s.turnCap, turnDmgTaken: 0,
-        dmgScale: s.dmgScale, phase: 1, intent: null
+        dmgScale: s.dmgScale, phase: 1, charge: 2, intent: null
       };
       eng.bossCores = [];
       eng.players.forEach((p, idx) => {
@@ -100,10 +132,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       this.renderHud(eng);
     },
     resetTurnCap(eng) {
-      if (eng?.boss) {
-        eng.boss.turnDmgTaken = 0;
-        this.renderHud(eng);
-      }
+      if (eng?.boss) { eng.boss.turnDmgTaken = 0; this.renderHud(eng); }
     },
     activeCores(eng) {
       return (eng.bossCores || []).filter(c => c.alive && c.hp > 0);
@@ -155,12 +184,13 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
         id: 'CORE_' + i, isBossCore: true, name: 'Lõi Hộ Vệ',
         alive: true, x: pt.x, y: pt.y, hp: coreHp, maxHp: coreHp
       }));
-      eng.ui?.onActionLog?.(`👿 PHA 2! Triệu hồi 4 Lõi Hộ Vệ (${coreHp} HP) — giảm 70% sát thương!`);
-      eng.ui?.showFloatFx?.(b.x, b.y, '👿 PHASE 2!', '#e879f9');
+      eng.ui?.onActionLog?.(`💥 VỠ VIỀN NGOÀI! Pha 2 triệu hồi 4 Lõi (${coreHp} HP) giảm 70% ST!`);
+      eng.ui?.showFloatFx?.(b.x, b.y, '💥 VỠ GIÁP NGOÀI!', '#e879f9');
     },
     rollIntent(eng) {
       const b = eng.boss;
       if (!b || !b.alive) return;
+      b.charge = 2;
       const allies = eng.players.filter(p => p.alive);
       const target = allies[Math.floor(Math.random() * allies.length)] || { x: 2, y: 2 };
       const sc = b.dmgScale || 1;
@@ -191,7 +221,32 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
         }
       ];
       b.intent = patterns[Math.floor(Math.random() * patterns.length)]();
-      eng.ui?.onActionLog?.(`⚠️ Sắp tung: [${b.intent.name}] (${b.intent.dmg} ST) — Né ô đỏ!`);
+      eng.ui?.onActionLog?.(`⚠️ Khóa mục tiêu [${b.intent.name}] (${b.intent.dmg} ST) — Nổ sau 2 vòng!`);
+    },
+    triggerDeathFx(eng, p) {
+      const board = document.getElementById('board');
+      const idx = p.y * 5 + p.x;
+      const cell = board?.children?.[idx];
+      if (cell) {
+        const boom = document.createElement('div');
+        boom.className = 'death-boom';
+        cell.appendChild(boom);
+        setTimeout(() => boom.remove(), 700);
+      }
+      if (board) {
+        board.classList.remove('hit');
+        void board.offsetWidth;
+        board.classList.add('hit');
+      }
+      eng.ui?.showFloatFx?.(p.x, p.y, '💀 TỬ TRẬN!', '#f43f5e');
+      eng.ui?.onActionLog?.(`💀 ${p.name} đã tử trận hoàn toàn!`);
+      let toast = document.getElementById('vxKillToast');
+      if (toast) toast.remove();
+      toast = document.createElement('div');
+      toast.id = 'vxKillToast';
+      toast.textContent = `💥 ${p.name} ĐÃ TỬ TRẬN!`;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2400);
     },
     damageAlly(eng, p, rawDmg) {
       if (!p.alive || rawDmg <= 0) return;
@@ -208,9 +263,15 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
       if (p.hp === 0) {
         p.alive = false;
-        p.downed = true;
-        p.downedTimer = 3;
-        eng.ui?.onActionLog?.(`🚑 ${p.name} Gục Ngã! Đứng cạnh hoặc hồi máu để cứu (3 vòng)!`);
+        const hasTeam = eng.players.some(a => a.id !== p.id && (a.alive || a.downed));
+        if (hasTeam) {
+          p.downed = true;
+          p.downedTimer = 3;
+          eng.ui?.onActionLog?.(`🚑 ${p.name} Gục Ngã! Đứng cạnh hoặc hồi máu để cứu (3 vòng)!`);
+        } else {
+          p.downed = false;
+          this.triggerDeathFx(eng, p);
+        }
       }
     },
     checkRevives(eng) {
@@ -230,19 +291,34 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     async executeBossTurn(eng) {
       const b = eng.boss;
       if (!b || !b.alive || eng.gameOver) return;
-      if (b.intent) {
-        for (const c of b.intent.cells) {
-          const ally = eng.players.find(p => p.alive && p.x === c.x && p.y === c.y);
-          if (ally) this.damageAlly(eng, ally, b.intent.dmg);
-          if (eng.board[c.y]?.[c.x]?.card) eng.board[c.y][c.x].card = null;
+      b.charge = (b.charge ?? 2) - 1;
+      if (b.charge > 0) {
+        eng.ui?.onActionLog?.(`⏳ Boss tụ lực [${b.intent?.name}] — Nổ sau ${b.charge} vòng nữa!`);
+      } else {
+        if (b.intent) {
+          eng.ui?.onActionLog?.(`💥 Boss kích nổ [${b.intent.name}] (${b.intent.dmg} ST)!`);
+          for (const c of b.intent.cells) {
+            const ally = eng.players.find(p => p.alive && p.x === c.x && p.y === c.y);
+            if (ally) this.damageAlly(eng, ally, b.intent.dmg);
+            if (eng.board[c.y]?.[c.x]?.card) eng.board[c.y][c.x].card = null;
+          }
         }
+        const free = [];
+        for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+          if (!eng.players.some(p => (p.alive || p.downed) && p.x === x && p.y === y)) free.push({ x, y });
+        }
+        if (free.length) {
+          const pick = free[Math.floor(Math.random() * free.length)];
+          b.x = pick.x; b.y = pick.y;
+        }
+        this.rollIntent(eng);
       }
       eng.players.forEach(p => {
         if (p.downed && !p.alive) {
           p.downedTimer = (p.downedTimer || 1) - 1;
           if (p.downedTimer <= 0) {
             p.downed = false;
-            eng.ui?.onActionLog?.(`💀 ${p.name} đã kiệt sức hoàn toàn!`);
+            this.triggerDeathFx(eng, p);
           }
         }
       });
@@ -254,20 +330,29 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
         });
         return;
       }
-      const free = [];
-      for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
-        if (!eng.players.some(p => (p.alive || p.downed) && p.x === x && p.y === y)) free.push({ x, y });
-      }
-      if (free.length) {
-        const pick = free[Math.floor(Math.random() * free.length)];
-        b.x = pick.x; b.y = pick.y;
-      }
-      this.rollIntent(eng);
       this.renderHud(eng);
+    },
+    syncDownedHand(eng) {
+      const handEl = document.getElementById('hand');
+      if (!handEl || !eng?.players) return;
+      const me = eng.isOnline
+        ? eng.players[eng.myPlayerIdx]
+        : (eng.players.find(p => !p.isBot && p.downed && !p.alive) || eng.currentPlayer);
+      const isDown = !!(me && me.downed && !me.alive);
+      handEl.classList.toggle('vx-downed', isDown);
+      let mask = document.getElementById('vxDownedMask');
+      if (isDown) {
+        if (!mask) { mask = document.createElement('div'); mask.id = 'vxDownedMask'; handEl.appendChild(mask); }
+        mask.innerHTML = `<div style="font:900 13px sans-serif;color:#34d399">🚑 BẠN ĐÃ GỤC NGÃ (Còn ${me.downedTimer} vòng)</div>` +
+          `<div style="font-size:11px;color:#cbd5e1;margin-top:3px">Chờ đồng đội đứng cạnh hoặc dùng thẻ hồi máu để cứu!</div>`;
+      } else if (mask) {
+        mask.remove();
+      }
     },
     renderHud(eng) {
       const b = eng?.boss;
       if (!b) return;
+      this.syncDownedHand(eng);
       let hud = document.getElementById('vxBossHud');
       const board = document.getElementById('board');
       if (!hud && board?.parentElement) {
@@ -279,9 +364,10 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       const pct = Math.max(0, Math.min(100, (b.hp / b.maxHp) * 100));
       const capPct = Math.max(0, Math.min(100, (b.turnDmgTaken / b.turnCap) * 100));
       const cores = this.activeCores(eng).length;
+      const timerTxt = `⏳ Nổ sau ${b.charge}v`;
       const badge = cores > 0
-        ? `<span class="bh-tag p2">💠 ${cores} Lõi (-70% ST)</span>`
-        : `<span class="bh-tag">🛡️ ${b.turnDmgTaken}/${b.turnCap} • Max ${b.hitCap}</span>`;
+        ? `<span class="bh-tag p2">💠 ${cores} Lõi (-70%) • ${timerTxt}</span>`
+        : `<span class="bh-tag">${timerTxt} • Trần ${b.turnDmgTaken}/${b.turnCap}</span>`;
       hud.innerHTML = `
         <div class="bh-row">
           <span>👹 P${b.phase} (${bossDiff}) • <b style="color:#fda4af">${b.hp}/${b.maxHp}</b></span>
@@ -296,12 +382,15 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       let out = '';
       const b = eng.boss;
       if (b?.alive && b.intent?.cells?.some(c => c.x === x && c.y === y)) {
-        out += '<span class="boss-bang">!</span>';
+        out += `<span class="boss-bang">!${b.charge}</span>`;
       }
       if (b?.alive && b.x === x && b.y === y) {
         const deg = Math.round(Math.max(0, Math.min(100, (b.hp / b.maxHp) * 100)) * 3.6);
         const svg = '<svg class="boss-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><polygon points="4,15 6,7 10,11 12,5 14,11 18,7 20,15"/><line x1="5" y1="18" x2="19" y2="18"/></svg>';
-        out += `<div class="boss-hex ${b.phase === 2 ? 'p2' : ''}" style="--hp-deg:${deg}deg"><div class="boss-hex-in">${svg}<b>${b.hp}</b></div></div>`;
+        const outer = b.phase === 1 ? '<div class="boss-ring2"><div class="boss-ring2-in"></div></div>' : '';
+        out += `<div class="boss-wrap ${b.phase === 2 ? 'p2' : ''}">${outer}` +
+          `<div class="boss-ring1"><div class="boss-ring1-in"></div></div>` +
+          `<div class="boss-hex" style="--hp-deg:${deg}deg"><div class="boss-hex-in">${svg}<b>${b.hp}</b></div></div></div>`;
       }
       const core = (eng.bossCores || []).find(c => c.alive && c.x === x && c.y === y);
       if (core) {
@@ -309,7 +398,9 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       }
       const dwn = eng.players.find(p => p.downed && !p.alive && p.x === x && p.y === y);
       if (dwn) {
-        out += window.renderHexPawn(dwn, cd, eng, hitSet) + `<span class="revive-tag">🚑${dwn.downedTimer}</span>`;
+        const revSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#10b981" stroke="#ecfdf5" stroke-width="1.6"><path d="M12 21s-7-4.6-9.2-9C1.1 8.5 3.4 5 6.8 5c2 0 3.7 1.1 5.2 2.8C13.5 6.1 15.2 5 17.2 5c3.4 0 5.7 3.5 4 7-2.2 4.4-9.2 9-9.2 9z"/><path d="M12 9.5v5M9.5 12h5" stroke="#064e3b" stroke-width="2.2" stroke-linecap="round"/></svg>';
+        out += `<div style="opacity:.45">${window.renderHexPawn(dwn, cd, eng, hitSet)}</div>` +
+          `<div class="revive-beacon">${revSvg}<span class="revive-cnt">${dwn.downedTimer}</span></div>`;
       }
       return out;
     },
@@ -327,21 +418,21 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
         return true;
       }
       if (b.intent?.cells?.some(c => c.x === x && c.y === y)) {
-        eng.ui?.onActionLog?.(`⚠️ Vùng nguy hiểm [${b.intent.name}]: Gây ${b.intent.dmg} ST & phá thẻ cuối vòng!`);
+        eng.ui?.onActionLog?.(`⚠️ [${b.intent.name}] (${b.intent.dmg} ST): Kích nổ sau ${b.charge} vòng nữa!`);
         return true;
       }
       return false;
     }
   };
+
   const _place = VexgridEngine.prototype.placeCard;
   VexgridEngine.prototype.placeCard = async function(idx, x, y) {
     BossRaid.resetTurnCap(this);
     const ok = await _place.apply(this, arguments);
     if (ok) {
-      this.players.forEach(p => {
-        if (p.downed && !p.alive && p.hp > 0) { p.downed = false; p.alive = true; }
-      });
+      this.players.forEach(p => { if (p.downed && !p.alive && p.hp > 0) { p.downed = false; p.alive = true; } });
       BossRaid.checkRevives(this);
+      BossRaid.syncDownedHand(this);
     }
     return ok;
   };
@@ -365,6 +456,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       this.ui?.render?.();
     }
     BossRaid.resetTurnCap(this);
+    BossRaid.syncDownedHand(this);
     return res;
   };
 
@@ -413,6 +505,13 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
               if (!isMove && BossRaid.inspectCell(eng, x, y)) return;
             }
             return _tap.apply(this, arguments);
+          };
+        }
+        const _dh = window.drawHand;
+        if (typeof _dh === 'function') {
+          window.drawHand = function() {
+            _dh.apply(this, arguments);
+            if (window.__vxBossActive) BossRaid.syncDownedHand(eng);
           };
         }
         BossRaid.init(eng);
