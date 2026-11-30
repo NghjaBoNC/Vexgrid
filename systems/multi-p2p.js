@@ -1,6 +1,6 @@
 (() => {
   const qs = new URLSearchParams(location.search);
-  const mode = qs.get('online'); // 'host' | 'join' | null
+  const mode = qs.get('online');
   if (!mode) return;
 
   const PEER_PREFIX = 'vxgrid-p2p-';
@@ -35,8 +35,8 @@
   modal.innerHTML = `<div class="vx-nbox" id="vxNetBody"></div>`;
   document.body.appendChild(modal);
 
-  let peer = null, hostConn = null, guestConns = [], lobbySlots = [], roomCode = '', matchStarted = false, syncTimer = null;
-  const savedNick = localStorage.getItem('vx_nick') || '';
+  let peer = null, hostConn = null, guestConns = [], lobbySlots = [], roomCode = '', matchStarted = false, syncTimer = null, lobbySyncT = null;
+  const getNick = fb => (localStorage.getItem('vx_nick') || '').trim() || fb;
 
   function genCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -221,40 +221,46 @@
     }
   }
 
+  function renderSlotList(slots, isHostView) {
+    return slots.map((s, i) => `
+      <div class="vx-pitem">
+        <span id="${i === 0 ? 'vxHostSlotLbl' : ''}">${PLAYER_PRESETS[i]?.symbol || '◆'} ${s.name} ${i === 0 && isHostView ? '(Bạn)' : s.isBot ? '🤖' : '🌐'}</span>
+        ${isHostView && i > 0 && s.isBot ? `<button type="button" data-rm="${i}" style="background:#334155;color:#f87171;border:none;border-radius:6px;padding:2px 7px;font-weight:800;cursor:pointer">✕</button>` : `<span style="color:#34d399;font-size:11px">Sẵn sàng</span>`}
+      </div>`).join('');
+  }
+
   function renderHostLobby(statusTxt = 'Đang khởi tạo phòng P2P...') {
     const body = document.getElementById('vxNetBody');
     const canStart = lobbySlots.length >= 2;
     body.innerHTML = `
       <div style="font:900 15px sans-serif;text-align:center;color:#38bdf8">🌐 PHÒNG ĐẤU ONLINE (HOST)</div>
-      <div style="font-size:11.5px;color:#94a3b8;text-align:center;margin-top:3px">${statusTxt}</div>
+      <div id="vxNetStatus" style="font-size:11.5px;color:#94a3b8;text-align:center;margin-top:3px">${statusTxt}</div>
       <div class="vx-ncode">${roomCode || '....'}</div>
       <div class="vx-nrow">
         <button type="button" class="vx-nbtn sec" id="vxCopyCode">📋 Copy Mã</button>
         <button type="button" class="vx-nbtn sec" id="vxCopyLink">🔗 Copy Link Mời</button>
       </div>
       <div style="margin-top:8px">
-        <input class="vx-ninp" id="vxNickInp" maxlength="14" placeholder="Tên của bạn..." value="${lobbySlots[0]?.name || savedNick || 'Chủ phòng'}">
+        <input class="vx-ninp" id="vxNickInp" maxlength="14" placeholder="Tên nhân vật của bạn..." value="${lobbySlots[0]?.name || getNick('Chủ phòng')}">
       </div>
-      <div class="vx-plist">
-        ${lobbySlots.map((s, i) => `
-          <div class="vx-pitem">
-            <span>${PLAYER_PRESETS[i]?.symbol || '◆'} ${s.name} ${i === 0 ? '(Bạn)' : s.isBot ? '🤖' : '🌐'}</span>
-            ${i > 0 && s.isBot ? `<button type="button" data-rm="${i}" style="background:#334155;color:#f87171;border:none;border-radius:6px;padding:2px 7px;font-weight:800;cursor:pointer">✕</button>` : `<span style="color:#34d399;font-size:11px">Sẵn sàng</span>`}
-          </div>`).join('')}
-      </div>
+      <div class="vx-plist" id="vxSlotBox">${renderSlotList(lobbySlots, true)}</div>
       <div class="vx-nrow">
         <button type="button" class="vx-nbtn sec" id="vxAddBot" ${lobbySlots.length >= 4 ? 'disabled' : ''}>+ Thêm Bot</button>
-        <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=66'">← Sảnh</button>
+        <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=67'">← Sảnh</button>
       </div>
       <div class="vx-nrow">
         <button type="button" class="vx-nbtn ok" id="vxStartNet" ${canStart ? '' : 'disabled'}>⚔️ BẮT ĐẦU (${lobbySlots.length}/4)</button>
       </div>
     `;
-    document.getElementById('vxNickInp').onchange = e => {
-      const v = e.target.value.trim() || 'Chủ phòng';
-      localStorage.setItem('vx_nick', v);
-      lobbySlots[0].name = v;
-      broadcastLobby();
+    document.getElementById('vxNickInp').oninput = e => {
+      const raw = e.target.value.trim();
+      localStorage.setItem('vx_nick', raw);
+      const name = raw || 'Chủ phòng';
+      lobbySlots[0].name = name;
+      const lbl = document.getElementById('vxHostSlotLbl');
+      if (lbl) lbl.textContent = `${PLAYER_PRESETS[0]?.symbol || '▲'} ${name} (Bạn)`;
+      clearTimeout(lobbySyncT);
+      lobbySyncT = setTimeout(broadcastLobby, 160);
     };
     document.getElementById('vxCopyCode').onclick = () => {
       if (navigator.clipboard) navigator.clipboard.writeText(roomCode).catch(() => prompt('Copy mã phòng:', roomCode));
@@ -262,7 +268,7 @@
       document.getElementById('vxCopyCode').textContent = '✅ Đã copy mã!';
     };
     document.getElementById('vxCopyLink').onclick = () => {
-      const url = `${location.origin}${location.pathname}?v=66&online=join&room=${roomCode}`;
+      const url = `${location.origin}${location.pathname}?v=67&online=join&room=${roomCode}`;
       if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => prompt('Copy link mời:', url));
       else prompt('Copy link mời:', url);
       document.getElementById('vxCopyLink').textContent = '✅ Đã copy link!';
@@ -334,7 +340,7 @@
 
   async function initHost() {
     roomCode = genCode();
-    lobbySlots = [{ name: savedNick || 'Chủ phòng', isBot: false }];
+    lobbySlots = [{ name: getNick('Chủ phòng'), isBot: false }];
     renderHostLobby('Đang kết nối máy chủ P2P...');
     await loadPeerScript();
     peer = new Peer(PEER_PREFIX + roomCode);
@@ -357,9 +363,13 @@
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'HELLO') {
           const slot = lobbySlots.find(s => s.peerId === conn.peer);
-          if (slot && msg.name) slot.name = String(msg.name).slice(0, 14);
+          if (slot && msg.name) slot.name = String(msg.name).trim().slice(0, 14) || slot.name;
           broadcastLobby();
-          if (!matchStarted) renderHostLobby(`Đã có ${lobbySlots.length}/4 người trong phòng!`);
+          if (!matchStarted) {
+            const box = document.getElementById('vxSlotBox');
+            if (box && document.activeElement?.id === 'vxNickInp') box.innerHTML = renderSlotList(lobbySlots, true);
+            else renderHostLobby(`Đã có ${lobbySlots.length}/4 người trong phòng!`);
+          }
         } else if (msg.type === 'ACT' && matchStarted) {
           const gObj = guestConns.find(g => g.conn.peer === conn.peer);
           if (!gObj) return;
@@ -407,35 +417,43 @@
   function renderGuestLobby(statusTxt = 'Nhập mã phòng 4 ký tự từ chủ phòng:', connectedSlots = null) {
     const body = document.getElementById('vxNetBody');
     const preRoom = (qs.get('room') || roomCode || '').toUpperCase().slice(0, 4);
+    const curNick = getNick('');
     body.innerHTML = `
       <div style="font:900 15px sans-serif;text-align:center;color:#38bdf8">🔗 VÀO PHÒNG ĐẤU ONLINE</div>
-      <div style="font-size:11.5px;color:#94a3b8;text-align:center;margin-top:4px">${statusTxt}</div>
+      <div id="vxGuestStatus" style="font-size:11.5px;color:#94a3b8;text-align:center;margin-top:4px">${statusTxt}</div>
       <div style="margin-top:10px">
-        <input class="vx-ninp" id="vxGuestNick" maxlength="14" placeholder="Tên của bạn..." value="${savedNick || 'Người chơi'}">
+        <input class="vx-ninp" id="vxGuestNick" maxlength="14" placeholder="Tên nhân vật của bạn..." value="${curNick}">
       </div>
       ${connectedSlots ? `
         <div class="vx-ncode">${roomCode}</div>
-        <div class="vx-plist">
-          ${connectedSlots.map((s, i) => `<div class="vx-pitem"><span>${PLAYER_PRESETS[i]?.symbol || '◆'} ${s.name} ${s.isBot ? '🤖' : '🌐'}</span><span style="color:#34d399;font-size:11px">Trong phòng</span></div>`).join('')}
-        </div>
-        <div class="vx-nrow"><button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=66'">← Rời phòng</button></div>
+        <div class="vx-plist" id="vxGuestSlotBox">${renderSlotList(connectedSlots, false)}</div>
+        <div class="vx-nrow"><button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=67'">← Rời phòng</button></div>
       ` : `
         <div style="margin-top:8px">
           <input class="vx-ninp" id="vxRoomInp" maxlength="4" style="font:900 22px monospace;letter-spacing:5px;text-transform:uppercase" placeholder="MÃ PHÒNG" value="${preRoom}">
         </div>
         <div class="vx-nrow">
-          <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=66'">← Sảnh</button>
+          <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=67'">← Sảnh</button>
           <button type="button" class="vx-nbtn pri" id="vxJoinBtn">🚀 KẾT NỐI</button>
         </div>
       `}
     `;
+    const gInp = document.getElementById('vxGuestNick');
+    gInp.oninput = e => {
+      const raw = e.target.value.trim();
+      localStorage.setItem('vx_nick', raw);
+      if (hostConn?.open) {
+        clearTimeout(lobbySyncT);
+        lobbySyncT = setTimeout(() => sendPacket(hostConn, { type: 'HELLO', name: raw || 'Người chơi' }), 180);
+      }
+    };
     if (!connectedSlots) {
       const doJoin = () => {
         const c = document.getElementById('vxRoomInp').value.trim().toUpperCase();
-        const nick = document.getElementById('vxGuestNick').value.trim() || 'Người chơi';
+        const raw = gInp.value.trim();
         if (c.length < 4) return;
-        localStorage.setItem('vx_nick', nick);
-        connectToRoom(c, nick);
+        localStorage.setItem('vx_nick', raw);
+        connectToRoom(c, raw || 'Người chơi');
       };
       document.getElementById('vxJoinBtn').onclick = doJoin;
       if (preRoom.length === 4 && !window.__vxAutoTried) {
@@ -462,7 +480,9 @@
         if (msg.type === 'REJECT') {
           renderGuestLobby(`⚠️ ${msg.reason || 'Không thể vào phòng.'}`);
         } else if (msg.type === 'LOBBY') {
-          renderGuestLobby('Đã kết nối! Chờ chủ phòng bắt đầu trận...', msg.slots || []);
+          const box = document.getElementById('vxGuestSlotBox');
+          if (box && document.activeElement?.id === 'vxGuestNick') box.innerHTML = renderSlotList(msg.slots || [], false);
+          else renderGuestLobby('Đã kết nối! Chờ chủ phòng bắt đầu trận...', msg.slots || []);
         } else if (msg.type === 'START') {
           matchStarted = true;
           eng.myPlayerIdx = msg.myIdx;

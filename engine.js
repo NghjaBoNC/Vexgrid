@@ -191,7 +191,7 @@ class VexgridEngine {
       const preset = PLAYER_PRESETS[i];
       const p = {
         ...preset, isBot,
-        name: isBot ? `Bot ${i + 1}` : (bots > 0 ? 'Bạn' : preset.name),
+        name: isBot ? `Bot ${i + 1}` : (bots > 0 ? ((typeof localStorage !== 'undefined' && localStorage.getItem('vx_nick')?.trim()) || 'Bạn') : preset.name),
         hp: baseHp, maxHp: baseHp, shield: 0, aegis: 0, alive: true,
         x: coords[i].x, y: coords[i].y, movesLeft: 0, moveType: 'STEP', hand: []
       };
