@@ -27,9 +27,9 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
 .hp-bg{position:relative;height:6px;background:#262938;border-radius:4px;overflow:hidden}
 .hp-ghost{position:absolute;inset:0 auto 0 0;background:#fde047;transition:width .55s ease-out}
 .hp-bar{position:absolute;inset:0 auto 0 0;background:#ef4444;transition:width .12s linear}
-.wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px;overflow:hidden}
-.board-box{position:relative;width:min(88vw,340px,45dvh);height:min(88vw,340px,45dvh)}
-body.p4-mode .board-box{width:min(84vw,305px,39dvh);height:min(84vw,305px,39dvh)}
+.wrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 8px;overflow:hidden}
+.wrap .vx-core-bar{margin:0 auto!important;padding:0!important;flex-shrink:0}
+.board-box{position:relative;width:min(92vw,360px);height:min(92vw,360px);flex-shrink:0}
 .board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:5px;width:100%;height:100%}
 .fx-layer{position:absolute;inset:0;pointer-events:none;z-index:40;overflow:visible}
 @keyframes floatUp{0%{opacity:0;transform:translate(-50%,4px) scale(.85)}18%{opacity:1;transform:translate(-50%,-4px) scale(1.05)}85%{opacity:1;transform:translate(-50%,-24px) scale(1)}100%{opacity:0;transform:translate(-50%,-34px) scale(.95)}}
@@ -111,7 +111,6 @@ body.p4-mode .board-box{width:min(84vw,305px,39dvh);height:min(84vw,305px,39dvh)
 @media(min-width:768px){
   .main{flex-direction:row;max-width:1100px;width:100%;margin:0 auto;padding:16px;gap:20px}
   .wrap{flex:1.1}
-  .board-box,body.p4-mode .board-box{width:min(72vh,480px);height:min(72vh,480px)}
   .board{gap:8px}
   .bc-icon{font-size:18px}
   .b-card b{font-size:10px}
@@ -140,7 +139,10 @@ body.p4-mode .board-box{width:min(84vw,305px,39dvh);height:min(84vw,305px,39dvh)
 </div>
 <div class="ev-bar" id="evBar"><b id="evTitle"></b><span id="evDesc" style="opacity:.9"></span></div>
 <div class="main">
-  <div class="wrap"><div class="board-box"><div class="board" id="board"></div><div class="fx-layer" id="fxLayer"></div></div></div>
+  <div class="wrap" id="boardWrap">
+    <div id="vxCoreBar" class="vx-core-bar"></div>
+    <div class="board-box" id="boardBox"><div class="board" id="board"></div><div class="fx-layer" id="fxLayer"></div></div>
+  </div>
   <div class="side">
     <div class="p-grid" id="pGrid"></div>
     <div>
@@ -186,36 +188,53 @@ body.p4-mode .board-box{width:min(84vw,305px,39dvh);height:min(84vw,305px,39dvh)
     </div>
     <div style="display:flex;gap:8px;margin-top:14px">
       <button type="button" class="btn" id="setRestartBtn" style="flex:1;background:#3b82f6;color:#fff;padding:9px" onclick="location.reload()">🔄 Chơi lại</button>
-      <button type="button" class="btn" style="flex:1;background:#334155;color:#fff;padding:9px" onclick="location.href='index.html?v=68'">🏠 Sảnh</button>
+      <button type="button" class="btn" style="flex:1;background:#334155;color:#fff;padding:9px" onclick="location.href='index.html?v=69'">🏠 Sảnh</button>
     </div>
     <button type="button" class="btn" style="width:100%;margin-top:8px;background:#1e293b;color:#94a3b8;padding:8px" onclick="setModal.classList.remove('show')">Đóng</button>
   </div>
 </div>
 
-<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html?v=68'">Sảnh</button></div></div>
+<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html?v=69'">Sảnh</button></div></div>
 <div class="modal" id="inspModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="m-box" id="inspBody"></div></div>
 
-<script src="config.js?v=68"></script>
-<script src="cards.js?v=68"></script>
-<script src="pack-assault.js?v=68"></script>
-<script src="pack-tactical.js?v=68"></script>
-<script src="pack-special.js?v=68"></script>
-<script src="pack-control.js?v=68"></script>
-<script src="pack-chaos.js?v=68"></script><script src="pack-terrain.js?v=68"></script><script src="pack-alchemy.js?v=68"></script><script src="pack-trickster.js?v=68"></script><script src="pack-omega.js?v=68"></script>
-<script src="events.js?v=68"></script>
-<script src="engine.js?v=68"></script>
-<script src="bot.js?v=68"></script>
-<script src="card-ui.js?v=68"></script>
+<script src="config.js?v=69"></script>
+<script src="cards.js?v=69"></script>
+<script src="pack-assault.js?v=69"></script>
+<script src="pack-tactical.js?v=69"></script>
+<script src="pack-special.js?v=69"></script>
+<script src="pack-control.js?v=69"></script>
+<script src="pack-chaos.js?v=69"></script><script src="pack-terrain.js?v=69"></script><script src="pack-alchemy.js?v=69"></script><script src="pack-trickster.js?v=69"></script><script src="pack-omega.js?v=69"></script>
+<script src="events.js?v=69"></script>
+<script src="engine.js?v=69"></script>
+<script src="bot.js?v=69"></script>
+<script src="card-ui.js?v=69"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const pCount = parseInt(qs.get('players')) || 2;
 const botCount = parseInt(qs.get('bots')) || 0;
-if (pCount > 2) document.body.classList.add('p4-mode');
 const cfg = loadVexConfig();
 let selIdx = null, anchor = null, inspectedCard = null, lastLog = '';
 let actSet = new Set(), srcSet = new Set(), hitSet = new Set();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const combatLogs = [];
+
+function fitBoard() {
+  const wrap = document.getElementById('boardWrap');
+  const box = document.getElementById('boardBox');
+  const core = document.getElementById('vxCoreBar');
+  if (!wrap || !box) return;
+  const coreH = core && core.offsetHeight ? (core.offsetHeight + 6) : 0;
+  const maxW = wrap.clientWidth - 10;
+  const maxH = wrap.clientHeight - coreH - 6;
+  const cap = innerWidth >= 768 ? 500 : 440;
+  const sz = Math.max(210, Math.floor(Math.min(maxW, maxH, cap)));
+  box.style.width = sz + 'px';
+  box.style.height = sz + 'px';
+  if (core) core.style.maxWidth = sz + 'px';
+}
+if (window.ResizeObserver) new ResizeObserver(fitBoard).observe(document.getElementById('boardWrap'));
+addEventListener('resize', fitBoard);
+document.addEventListener('fullscreenchange', () => setTimeout(fitBoard, 80));
 
 function pushCombatLog(msg) {
   if (!msg) return;
@@ -283,7 +302,7 @@ setFsBtn.onclick = async () => {
   } catch (_) {
     setStatus('⚠️ Trình duyệt này không hỗ trợ tự bật toàn màn hình.', true);
   }
-  setTimeout(syncSettingsUI, 120);
+  setTimeout(() => { syncSettingsUI(); fitBoard(); }, 120);
 };
 setSpdSel.onchange = () => {
   cfg.animDelay = parseInt(setSpdSel.value) || 650;
@@ -312,7 +331,6 @@ function getIdleDesc() {
   return 'Chọn thẻ bên dưới rồi chạm ô trên bàn để xem ô tác động.';
 }
 function drawPlayers() {
-  document.body.classList.toggle('p4-mode', eng.players.length > 2);
   pGrid.innerHTML = eng.players.map(p => {
     const pct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
     const mv = p.movesLeft > 0 ? ` <small style="color:#10b981">🏃${p.movesLeft}</small>` : '';
@@ -459,8 +477,8 @@ endBtn.onclick = () => {
   if (eng.isBusy) return;
   selIdx = null; anchor = null; eng.endTurn();
 };
-function drawAll() { drawPlayers(); drawBoard(); drawHand(); }
+function drawAll() { drawPlayers(); drawBoard(); drawHand(); fitBoard(); }
 drawAll();
 </script>
-<script src="systems/cores-data.js?v=68"></script><script src="systems/core-system.js?v=68"></script><script src="systems/synergy-rules.js?v=68"></script><script src="systems/synergy-engine.js?v=68"></script><script src="systems/sfx-ui.js?v=68"></script><script src="fx-ui.js?v=68"></script><script src="systems/multi-p2p.js?v=68"></script></body>
+<script src="systems/cores-data.js?v=69"></script><script src="systems/core-system.js?v=69"></script><script src="systems/synergy-rules.js?v=69"></script><script src="systems/synergy-engine.js?v=69"></script><script src="systems/sfx-ui.js?v=69"></script><script src="fx-ui.js?v=69"></script><script src="systems/multi-p2p.js?v=69"></script></body>
 </html>
