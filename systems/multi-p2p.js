@@ -144,6 +144,7 @@
       selIdx = null;
       anchor = null;
     }
+    if (typeof stData.coreDraftLocked === 'boolean') eng._coreDraftLocked = stData.coreDraftLocked;
     window.renderVexCoreBar?.(eng);
     if (typeof drawAll === 'function') drawAll();
     if (stData.lastLog && stData.lastLog !== window.__vxLastNetLog) {
@@ -372,6 +373,7 @@
     modal.classList.add('hide');
     const orderStr = eng.players.map((p, i) => `${i + 1}.${p.name}`).join(' → ');
     eng.ui?.onActionLog?.(`🎲 Bốc thăm lượt: ${orderStr}`);
+    eng._coreDraftLocked = true;
     window.triggerVexCoreDrafts?.(eng);
     drawAll();
     guestConns.forEach(g => {
@@ -420,10 +422,17 @@
           const pIdx = gObj.playerIdx;
           if (msg.action === 'PICK_CORE' && msg.core) {
             const pl = eng.players[pIdx];
-            if (pl && !pl.cores.some(c => c.id === msg.core.id) && pl.cores.length < 3) {
-              pl.cores.push(msg.core);
-              window.applyVexCoreEquip?.(eng, pl, msg.core);
-              eng.ui?.onActionLog?.(`💠 ${pl.name} kích hoạt lõi [${msg.core.icon} ${msg.core.name}]`);
+            if (pl) {
+              const mRound = pl.coreOfferPending || eng.round;
+              if (!pl.draftedMarks) pl.draftedMarks = {};
+              pl.draftedMarks[mRound] = true;
+              pl.coreOfferPending = null;
+              if (!pl.cores.some(c => c.id === msg.core.id) && pl.cores.length < 3) {
+                pl.cores.push(msg.core);
+                window.applyVexCoreEquip?.(eng, pl, msg.core);
+                eng.ui?.onActionLog?.(`💠 ${pl.name} kích hoạt lõi [${msg.core.icon} ${msg.core.name}]`);
+              }
+              window.checkVexCoreDraftCompletion?.(eng);
               syncAllGuests(true);
             }
             return;
@@ -558,6 +567,7 @@
     peer.on('error', () => renderGuestLobby(`⚠️ Không tìm thấy phòng ${code}. Kiểm tra lại mã!`));
   }
 
+  window.onVexNetCoresReady = () => { if (isHost && matchStarted) syncAllGuests(true); };
   window.sendNetCoreOffer = (targetIdx, round, slot, choices) => {
     const gObj = guestConns.find(g => g.playerIdx === targetIdx);
     if (gObj) sendPacket(gObj.conn, { type: 'CORE_OFFER', round, slot, choices });

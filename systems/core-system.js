@@ -16,13 +16,37 @@
 
   window.hasVexCore = (p, id) => Array.isArray(p?.cores) && p.cores.some(c => c.id === id);
 
+  function getRealPlayers(eng) {
+    const src = Array.isArray(eng?._origPlayers) ? eng._origPlayers : (eng?.players || []);
+    return src.filter(p => p && !p.isBoss && !p.isBossCore);
+  }
+
   function ensurePlayerCores(eng) {
-    if (!eng?.players) return;
-    eng.players.forEach(p => {
+    getRealPlayers(eng).forEach(p => {
       if (!Array.isArray(p.cores)) p.cores = [];
       if (!p.draftedMarks) p.draftedMarks = {};
     });
   }
+
+  function getPendingMilestone(eng) {
+    if (!eng || eng.gameOver || !window.CORE_POOL) return null;
+    ensurePlayerCores(eng);
+    const real = getRealPlayers(eng);
+    if (!real.length || real.every(p => !p.alive && !p.downed)) return null;
+    return DRAFT_ROUNDS.find(r => {
+      const slotIdx = DRAFT_ROUNDS.indexOf(r);
+      return eng.round >= r && real.some(p => p.alive && !p.draftedMarks[r] && p.cores.length <= slotIdx);
+    }) || null;
+  }
+
+  window.isVexCoreDraftPending = (eng) => {
+    if (!eng || eng.gameOver) return false;
+    if (eng._coreDraftLocked) return true;
+    if (document.querySelector('.vx-cmodal.open')) return true;
+    const real = getRealPlayers(eng);
+    if (real.some(p => p.alive && p.coreOfferPending)) return true;
+    return getPendingMilestone(eng) !== null;
+  };
 
   function applyOnEquip(eng, p, core) {
     if (core.id === 'core_11') eng.maxHand = (eng.maxHand || 15) + 3;
@@ -44,15 +68,13 @@
 
   window.applyVexSynergyCores = (eng, owner, targets = []) => {
     if (!owner?.alive || !eng) return;
-    if (hasVexCore(owner, 'core_02')) {
-      owner.shield = (owner.shield || 0) + 15;
-    }
+    if (hasVexCore(owner, 'core_02')) owner.shield = (owner.shield || 0) + 15;
     if (hasVexCore(owner, 'core_19')) {
       owner.hp = Math.min(owner.maxHp || 100, (owner.hp || 0) + 25);
       owner.shield = (owner.shield || 0) + 15;
     }
     if (hasVexCore(owner, 'core_06')) {
-      const pool = [...(eng.players || [])];
+      const pool = [...getRealPlayers(eng)];
       if (window.__vxBossActive) {
         if (eng.boss?.alive) pool.push(eng.boss);
         (eng.bossCores || []).forEach(c => { if (c.alive) pool.push(c); });
@@ -68,7 +90,7 @@
 
   function renderCoreBar(eng) {
     ensurePlayerCores(eng);
-    const me = eng?.players?.[eng?.myPlayerIdx ?? 0] || eng?.players?.find(p => !p.isBot) || eng?.players?.[0];
+    const me = window.getLocalVexPlayer?.(eng) || eng?.players?.[eng?.myPlayerIdx ?? 0] || getRealPlayers(eng).find(p => !p.isBot) || getRealPlayers(eng)[0];
     if (!me) return;
     let bar = document.getElementById('vxCoreBar');
     if (!bar) {
@@ -99,7 +121,7 @@
 
   window.showEquippedCores = () => {
     if (typeof eng === 'undefined') return;
-    const me = eng.players?.[eng.myPlayerIdx ?? 0] || eng.players.find(p => !p.isBot) || eng.players[0];
+    const me = window.getLocalVexPlayer?.(eng) || eng.players?.[eng.myPlayerIdx ?? 0] || getRealPlayers(eng).find(p => !p.isBot) || getRealPlayers(eng)[0];
     if (!me?.cores?.length) return;
     const m = getModal();
     document.getElementById('vxCHead').textContent = '💠 LÕI KỸ NĂNG ĐANG TRANG BỊ';
@@ -123,11 +145,11 @@
     return avail.slice(0, 3);
   }
 
-  function showChoiceModal(round, slotNum, choices, onPick) {
+  function showChoiceModal(round, slotNum, choices, onPick, playerLabel) {
     const m = getModal();
     m.onclick = null;
     document.getElementById('vxCHead').textContent = `💠 CHỌN LÕI BỊ ĐỘNG (VÒNG ${round})`;
-    document.getElementById('vxCSub').textContent = `Ô lõi ${slotNum}/3 • Chọn 1 trong 3 kỹ năng ngẫu nhiên`;
+    document.getElementById('vxCSub').textContent = `${playerLabel ? playerLabel + ' • ' : ''}Ô lõi ${slotNum}/3 • Chọn 1 trong 3 kỹ năng`;
     const list = document.getElementById('vxCList');
     list.innerHTML = choices.map((c, idx) => `
       <div class="vx-copt" data-idx="${idx}" style="border-color:${RARITY_CLR[c.rarity]}">
@@ -143,27 +165,90 @@
     });
     m.classList.add('open');
   }
-  window.openRemoteCoreChoice = showChoiceModal;
+  window.openRemoteCoreChoice = (round, slot, choices, cb) => {
+    if (typeof eng !== 'undefined') eng._coreDraftLocked = true;
+    showChoiceModal(round, slot, choices, picked => {
+      if (typeof eng !== 'undefined') eng._coreDraftLocked = false;
+      cb(picked);
+    });
+  };
 
-  function kickOpeningBot(eng) {
-    if (!eng.gameOver && eng.round === 1 && eng.turnIndex === 0 && eng.currentPlayer?.isBot && !eng.isBotActing && !eng.isResolving && typeof VexgridBot !== 'undefined') {
-      setTimeout(() => VexgridBot.runTurn(eng), 220);
+  async function releaseAfterDrafts(eng) {
+    if (!eng || eng.gameOver) return;
+    const real = getRealPlayers(eng);
+    if (real.some(p => p.alive && p.coreOfferPending)) return;
+    if (getPendingMilestone(eng) !== null) return;
+    if (document.querySelector('.vx-cmodal.open')) return;
+
+    eng._coreDraftLocked = false;
+    renderCoreBar(eng);
+    eng.ui?.render?.();
+    if (typeof drawAll === 'function') drawAll();
+
+    if (eng._deferredRoundStart && typeof VexgridEvents !== 'undefined') {
+      eng._deferredRoundStart = false;
+      await VexgridEvents.triggerRoundStart(eng);
+      eng.checkEnd?.(getRealPlayers(eng).filter(p => p.alive).map(p => p.id));
+      eng.ui?.render?.();
+      if (typeof drawAll === 'function') drawAll();
     }
+
+    if (eng.isOnline && eng.isHostNode) {
+      window.onVexNetCoresReady?.();
+    }
+
+    if (!eng.gameOver && (!eng.isOnline || eng.isHostNode)) {
+      const cur = eng.currentPlayer;
+      if (cur?.alive && cur.isBot && !eng.isBotActing && !eng.isResolving && typeof VexgridBot !== 'undefined') {
+        setTimeout(() => {
+          if (!eng.gameOver && !eng._coreDraftLocked && eng.currentPlayer?.id === cur.id && !eng.isBotActing && !eng.isResolving) {
+            VexgridBot.runTurn(eng);
+          }
+        }, 160);
+      }
+    }
+  }
+  window.checkVexCoreDraftCompletion = releaseAfterDrafts;
+
+  function promptNextLocalHuman(eng, milestone, localHumans) {
+    const slotNum = DRAFT_ROUNDS.indexOf(milestone) + 1;
+    const nextHuman = localHumans.find(p => p.alive && !p.draftedMarks[milestone] && p.cores.length < slotNum);
+    if (!nextHuman) {
+      releaseAfterDrafts(eng);
+      return;
+    }
+    const choices = pickThree(nextHuman.cores);
+    const label = localHumans.length > 1 ? nextHuman.name : '';
+    showChoiceModal(eng.round, nextHuman.cores.length + 1, choices, picked => {
+      nextHuman.draftedMarks[milestone] = true;
+      nextHuman.cores.push(picked);
+      applyOnEquip(eng, nextHuman, picked);
+      renderCoreBar(eng);
+      eng.ui?.showFloatFx?.(nextHuman.x, nextHuman.y, `${picked.icon} ${picked.name}`, '#38bdf8');
+      eng.ui?.onActionLog?.(`💠 ${nextHuman.name} kích hoạt lõi [${picked.icon} ${picked.name}]`);
+      eng.ui?.render?.();
+      promptNextLocalHuman(eng, milestone, localHumans);
+    }, label);
   }
 
   function triggerCoreDrafts(eng) {
     if (!eng || eng.gameOver || !window.CORE_POOL) return;
     if (eng.isOnline && !eng.isHostNode) { renderCoreBar(eng); return; }
     if (document.querySelector('.vx-cmodal.open')) return;
-    ensurePlayerCores(eng);
-    const realPlayers = eng.players.filter(p => p && !p.isBoss && !p.isBossCore);
-    if (realPlayers.every(p => !p.alive && !p.downed)) return;
-    const milestone = DRAFT_ROUNDS.find(r => eng.round >= r && realPlayers.some(p => p.alive && p.cores.length < DRAFT_ROUNDS.indexOf(r) + 1 && !p.draftedMarks[r]));
-    if (!milestone) { renderCoreBar(eng); kickOpeningBot(eng); return; }
 
+    const milestone = getPendingMilestone(eng);
+    if (!milestone) {
+      releaseAfterDrafts(eng);
+      return;
+    }
+
+    eng._coreDraftLocked = true;
+    const slotNum = DRAFT_ROUNDS.indexOf(milestone) + 1;
+    const real = getRealPlayers(eng);
     const localIdx = eng.myPlayerIdx ?? 0;
-    realPlayers.forEach(p => {
-      if (!p.alive || p.draftedMarks[milestone] || p.cores.length >= 3) return;
+
+    real.forEach(p => {
+      if (!p.alive || p.draftedMarks[milestone] || p.cores.length >= slotNum) return;
       if (p.isBot) {
         p.draftedMarks[milestone] = true;
         const choices = pickThree(p.cores);
@@ -173,33 +258,73 @@
           applyOnEquip(eng, p, picked);
           eng.ui?.onActionLog?.(`🤖 ${p.name} chọn lõi [${picked.icon} ${picked.name}]`);
         }
-      } else if (eng.isOnline && p.id !== localIdx) {
-        p.draftedMarks[milestone] = true;
+      } else if (eng.isOnline && p.id !== localIdx && !p.coreOfferPending) {
+        p.coreOfferPending = milestone;
         const choices = pickThree(p.cores);
         window.sendNetCoreOffer?.(p.id, eng.round, p.cores.length + 1, choices);
       }
     });
 
-    const myIdx = eng.isOnline ? localIdx : realPlayers.findIndex(p => p.alive && !p.isBot && !p.draftedMarks[milestone] && p.cores.length < 3);
-    const human = myIdx >= 0 ? realPlayers[myIdx] : null;
-    if (!human || !human.alive || human.draftedMarks[milestone] || human.cores.length >= 3) { renderCoreBar(eng); kickOpeningBot(eng); return; }
-
-    human.draftedMarks[milestone] = true;
-    const choices = pickThree(human.cores);
-    showChoiceModal(eng.round, human.cores.length + 1, choices, picked => {
-      human.cores.push(picked);
-      applyOnEquip(eng, human, picked);
-      renderCoreBar(eng);
-      eng.ui?.showFloatFx?.(human.x, human.y, `${picked.icon} ${picked.name}`, '#38bdf8');
-      eng.ui?.onActionLog?.(`💠 ${human.name} kích hoạt lõi [${picked.icon} ${picked.name}]`);
-      eng.ui?.render?.();
-      kickOpeningBot(eng);
-    });
     renderCoreBar(eng);
+    const localHumans = eng.isOnline
+      ? real.filter(p => p.id === localIdx && p.alive && !p.isBot)
+      : real.filter(p => p.alive && !p.isBot);
+
+    promptNextLocalHuman(eng, milestone, localHumans);
   }
   window.triggerVexCoreDrafts = triggerCoreDrafts;
 
+  function hookGuards() {
+    if (typeof VexgridBot !== 'undefined' && !VexgridBot.__coreLockPatched) {
+      VexgridBot.__coreLockPatched = true;
+      const _botRun = VexgridBot.runTurn.bind(VexgridBot);
+      VexgridBot.runTurn = async function(e) {
+        if (window.isVexCoreDraftPending?.(e)) return;
+        return _botRun(e);
+      };
+    }
+    if (typeof VexgridEvents !== 'undefined' && !VexgridEvents.__coreLockPatched) {
+      VexgridEvents.__coreLockPatched = true;
+      const _evStart = VexgridEvents.triggerRoundStart.bind(VexgridEvents);
+      VexgridEvents.triggerRoundStart = async function(e) {
+        if (window.isVexCoreDraftPending?.(e)) {
+          if (e) e._deferredRoundStart = true;
+          return;
+        }
+        return _evStart(e);
+      };
+    }
+  }
+  hookGuards();
+  window.addEventListener('DOMContentLoaded', hookGuards);
+
   if (typeof VexgridEngine !== 'undefined') {
+    const busyDesc = Object.getOwnPropertyDescriptor(VexgridEngine.prototype, 'isBusy');
+    if (busyDesc?.get) {
+      Object.defineProperty(VexgridEngine.prototype, 'isBusy', {
+        get() {
+          return busyDesc.get.call(this) || !!window.isVexCoreDraftPending?.(this);
+        },
+        configurable: true
+      });
+    }
+
+    const _placeCore = VexgridEngine.prototype.placeCard;
+    if (_placeCore) {
+      VexgridEngine.prototype.placeCard = async function(idx, x, y) {
+        if (window.isVexCoreDraftPending?.(this)) return false;
+        return _placeCore.apply(this, arguments);
+      };
+    }
+
+    const _moveCore = VexgridEngine.prototype.movePlayer;
+    if (_moveCore) {
+      VexgridEngine.prototype.movePlayer = function(x, y) {
+        if (window.isVexCoreDraftPending?.(this)) return false;
+        return _moveCore.apply(this, arguments);
+      };
+    }
+
     const _rbCore = VexgridEngine.prototype.resolveBatch;
     if (_rbCore) {
       VexgridEngine.prototype.resolveBatch = async function(cards, depth, opts, visited) {
@@ -229,10 +354,17 @@
 
     const _end = VexgridEngine.prototype.endTurn;
     VexgridEngine.prototype.endTurn = async function() {
+      if (window.isVexCoreDraftPending?.(this)) return;
       const prevRound = this.round;
+      const real = getRealPlayers(this);
+      let nextIdx = this.turnIndex + 1;
+      while (nextIdx < real.length && !real[nextIdx]?.alive) nextIdx++;
+      const willAdvanceDraftRound = nextIdx >= real.length && DRAFT_ROUNDS.includes(prevRound + 1);
+      if (willAdvanceDraftRound) this._coreDraftLocked = true;
+
       const res = await _end.apply(this, arguments);
       if (this.round > prevRound && !this.gameOver) {
-        this.players.forEach(p => {
+        getRealPlayers(this).forEach(p => {
           if (!p.alive) return;
           if (hasVexCore(p, 'core_03')) p.shield += 20;
           if (hasVexCore(p, 'core_05')) p.hp = Math.min(p.maxHp, p.hp + 18);
@@ -252,6 +384,7 @@
   }
 
   if (typeof eng !== 'undefined' && !new URLSearchParams(location.search).get('online')) {
-    setTimeout(() => triggerCoreDrafts(eng), 180);
+    eng._coreDraftLocked = true;
+    triggerCoreDrafts(eng);
   }
 })();
