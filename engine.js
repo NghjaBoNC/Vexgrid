@@ -643,6 +643,7 @@ class VexgridEngine {
             this.players.forEach(p => {
               if (!p.alive || !targets.some(t => t.x === p.x && t.y === p.y)) return;
                 if (window.__vxBossActive && !p.isBoss && !p.isBossCore) return;
+                if (window.__vxBossActive && !p.isBoss && !p.isBossCore) return;
               if (['DRAIN', 'SHIELD_BURN', 'SELF_DMG_NUKE', 'VOID_LIBRARY'].includes(tp) && p.id === c.ownerId) return;
               hitIds.push(p.id);
 
