@@ -154,12 +154,15 @@
   function triggerCoreDrafts(eng) {
     if (!eng || eng.gameOver || !window.CORE_POOL) return;
     if (eng.isOnline && !eng.isHostNode) { renderCoreBar(eng); return; }
+    if (document.querySelector('.vx-cmodal.open')) return;
     ensurePlayerCores(eng);
-    const milestone = DRAFT_ROUNDS.find(r => eng.round >= r && eng.players.some(p => p.alive && p.cores.length < DRAFT_ROUNDS.indexOf(r) + 1 && !p.draftedMarks[r]));
+    const realPlayers = eng.players.filter(p => p && !p.isBoss && !p.isBossCore);
+    if (realPlayers.every(p => !p.alive && !p.downed)) return;
+    const milestone = DRAFT_ROUNDS.find(r => eng.round >= r && realPlayers.some(p => p.alive && p.cores.length < DRAFT_ROUNDS.indexOf(r) + 1 && !p.draftedMarks[r]));
     if (!milestone) { renderCoreBar(eng); kickOpeningBot(eng); return; }
 
     const localIdx = eng.myPlayerIdx ?? 0;
-    eng.players.forEach(p => {
+    realPlayers.forEach(p => {
       if (!p.alive || p.draftedMarks[milestone] || p.cores.length >= 3) return;
       if (p.isBot) {
         p.draftedMarks[milestone] = true;
@@ -177,9 +180,9 @@
       }
     });
 
-    const myIdx = eng.isOnline ? localIdx : eng.players.findIndex(p => p.alive && !p.isBot && !p.draftedMarks[milestone] && p.cores.length < 3);
-    const human = myIdx >= 0 ? eng.players[myIdx] : null;
-    if (!human || human.draftedMarks[milestone] || human.cores.length >= 3) { renderCoreBar(eng); kickOpeningBot(eng); return; }
+    const myIdx = eng.isOnline ? localIdx : realPlayers.findIndex(p => p.alive && !p.isBot && !p.draftedMarks[milestone] && p.cores.length < 3);
+    const human = myIdx >= 0 ? realPlayers[myIdx] : null;
+    if (!human || !human.alive || human.draftedMarks[milestone] || human.cores.length >= 3) { renderCoreBar(eng); kickOpeningBot(eng); return; }
 
     human.draftedMarks[milestone] = true;
     const choices = pickThree(human.cores);

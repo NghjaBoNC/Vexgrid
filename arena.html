@@ -379,12 +379,13 @@ function drawBoard() {
 }
 window.getLocalVexPlayer = function(e) {
   const game = e || (typeof eng !== 'undefined' ? eng : null);
-  if (!game?.players?.length) return null;
-  if (game.isOnline) return game.players[game.myPlayerIdx ?? 0] || null;
-  const humans = game.players.filter(pl => !pl.isBot);
+  const real = (game?.players || []).filter(pl => pl && !pl.isBoss && !pl.isBossCore);
+  if (!real.length) return null;
+  if (game.isOnline) return real[game.myPlayerIdx ?? 0] || real[0];
+  const humans = real.filter(pl => !pl.isBot);
   if (humans.length === 1) return humans[0];
-  if (game.currentPlayer && !game.currentPlayer.isBot) return game.currentPlayer;
-  return humans.find(pl => pl.alive) || humans[0] || game.currentPlayer;
+  if (game.currentPlayer && !game.currentPlayer.isBot && !game.currentPlayer.isBoss && !game.currentPlayer.isBossCore) return game.currentPlayer;
+  return humans.find(pl => pl.alive) || humans[0] || real[0];
 };
 function drawHand() {
   const p = eng.currentPlayer;

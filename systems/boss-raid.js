@@ -73,7 +73,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   background:rgba(7,10,18,.84);border:1.5px solid #10b981;backdrop-filter:blur(2px);
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;padding:8px;color:#ecfdf5;pointer-events:auto}
-#vxDownedMask.dead{background:rgba(24,6,12,.9);border-color:#f43f5e;color:#ffe4e6}
+#vxDownedMask.dead{background:rgba(24,6,12,.92);border-color:#f43f5e;color:#ffe4e6}
 .death-boom{position:absolute;top:50%;left:50%;width:24px;height:24px;border-radius:50%;
   border:3px solid #f43f5e;background:radial-gradient(circle,rgba(251,113,133,.9),transparent 70%);
   transform:translate(-50%,-50%) scale(.4);z-index:99;pointer-events:none;
@@ -86,18 +86,27 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   box-shadow:0 8px 24px rgba(0,0,0,.85);pointer-events:none;white-space:nowrap}
 #vxBossHud{position:relative;overflow:hidden;
   background:linear-gradient(90deg,#2a0a14,#111827 55%,#0c192c);
-  border:1px solid #f43f5e;border-radius:8px;padding:5px 9px 7px;margin-bottom:5px;
+  border:1px solid #f43f5e;border-radius:8px;padding:4px 8px 6px;margin-bottom:4px;
   color:#f8fafc;font-family:system-ui,sans-serif}
-.bh-row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;font-weight:900}
-.bh-tag{font-size:10px;font-weight:800;color:#7dd3fc;background:rgba(14,165,233,.14);
-  border:1px solid rgba(56,189,248,.35);padding:1px 6px;border-radius:999px;white-space:nowrap}
+.bh-row{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:10.5px;font-weight:900;white-space:nowrap}
+.bh-tag{font-size:9.5px;font-weight:800;color:#7dd3fc;background:rgba(14,165,233,.14);
+  border:1px solid rgba(56,189,248,.35);padding:1px 5px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .bh-tag.p2{color:#f5d0fe;background:rgba(192,132,252,.18);border-color:#c084fc}
-.bh-tracks{position:absolute;left:0;right:0;bottom:0;height:4px;background:#090d16;display:flex;flex-direction:column}
-.bh-hp{height:2.5px;background:linear-gradient(90deg,#f43f5e,#fb923c);transition:width .25s}
+.bh-tracks{position:absolute;left:0;right:0;bottom:0;height:3.5px;background:#090d16;display:flex;flex-direction:column}
+.bh-hp{height:2px;background:linear-gradient(90deg,#f43f5e,#fb923c);transition:width .25s}
 .bh-cap{height:1.5px;background:#38bdf8;transition:width .2s}`;
   document.head.appendChild(st);
 
+  function getCleanPlayers(eng) {
+    const src = Array.isArray(eng?._origPlayers) ? eng._origPlayers : (eng?.players || []);
+    return src.filter(p => p && !p.isBoss && !p.isBossCore);
+  }
+
   function repaint() {
+    if (typeof eng !== 'undefined' && eng?.players) {
+      eng.players = getCleanPlayers(eng);
+      eng._origPlayers = null;
+    }
     if (typeof drawAll === 'function') drawAll();
   }
 
@@ -108,13 +117,13 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     ent.shield = 0;
     ent.aegis = 0;
     ent.cores = [];
-    ent.isBot = false;
+    ent.isBot = true;
     return ent;
   }
 
   function buildTargetList(eng, baseList) {
-    const base = Array.isArray(baseList) ? baseList : eng.players;
-    const list = [...base];
+    const raw = Array.isArray(baseList) ? baseList : getCleanPlayers(eng);
+    const list = raw.filter(p => p && !p.isBoss && !p.isBossCore);
     if (eng?.boss?.alive) list.push(syncEntityProps(eng.boss, list.length));
     for (const c of BossRaid.activeCores(eng)) {
       list.push(syncEntityProps(c, list.length));
@@ -124,7 +133,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
 
   function computeBossStats(eng) {
     const c = (typeof loadVexConfig === 'function') ? loadVexConfig() : {};
-    const P = Math.max(1, eng.playerCount || eng.players.length);
+    const P = Math.max(1, eng.playerCount || getCleanPlayers(eng).length);
     const HP = Math.max(50, parseInt(c.maxHp) || 500);
     const D = Math.max(1, parseInt(c.drawPerRound) || 2);
     const L = Math.max(5, parseInt(c.maxHand) || 15);
@@ -145,25 +154,31 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   window.BossRaid = {
     diff: bossDiff,
     getLocalPlayer(eng) {
-      if (!eng?.players?.length) return null;
-      if (eng.isOnline) return eng.players[eng.myPlayerIdx] || null;
-      const humans = eng.players.filter(p => !p.isBot);
+      const real = getCleanPlayers(eng);
+      if (!real.length) return null;
+      if (eng.isOnline) return real[eng.myPlayerIdx] || real[0];
+      const humans = real.filter(p => !p.isBot && !p.isBoss && !p.isBossCore);
       if (humans.length === 1) return humans[0];
-      if (eng.currentPlayer && !eng.currentPlayer.isBot) return eng.currentPlayer;
-      return humans.find(p => p.alive) || humans[0] || eng.currentPlayer;
+      if (eng.currentPlayer && !eng.currentPlayer.isBot && !eng.currentPlayer.isBoss && !eng.currentPlayer.isBossCore) {
+        return eng.currentPlayer;
+      }
+      return humans.find(p => p.alive) || humans[0] || real[0];
     },
     init(eng) {
       if (!eng || eng.boss) return;
       document.body.classList.add('boss-mode');
+      const real = getCleanPlayers(eng);
+      eng.players = real;
+      eng.playerCount = real.length;
       const s = computeBossStats(eng);
       eng.boss = syncEntityProps({
         isBoss: true, name: 'CHÚA TỂ HƯ KHÔNG', color: '#f43f5e', symbol: '👹',
         alive: true, x: 2, y: 2, hp: s.maxHp, maxHp: s.maxHp,
         hitCap: s.hitCap, turnCap: s.turnCap, turnDmgTaken: 0,
         dmgScale: s.dmgScale, phase: 1, charge: 2, intent: null
-      }, eng.players.length);
+      }, real.length);
       eng.bossCores = [];
-      eng.players.forEach((p, idx) => {
+      real.forEach((p, idx) => {
         if (p.x === 2 && p.y === 2) { p.x = idx % 5; p.y = 4; }
       });
       this.rollIntent(eng);
@@ -173,6 +188,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       if (eng.gameOver) return;
       eng.gameOver = true;
       eng.isResolving = false;
+      eng.isBotActing = false;
       repaint();
       const wObj = isWin
         ? { name: 'Đội Chiến Thắng', color: '#10b981', symbol: '🏆' }
@@ -226,12 +242,13 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     enterPhase2(eng) {
       const b = eng.boss;
       b.phase = 2;
+      const real = getCleanPlayers(eng);
       const coreHp = Math.max(400, Math.round(b.maxHp * 0.35));
       const corners = [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 0, y: 4 }, { x: 4, y: 4 }];
       eng.bossCores = corners.map((pt, i) => syncEntityProps({
         isBossCore: true, name: 'Lõi Hộ Vệ', color: '#c084fc', symbol: '💠',
         alive: true, x: pt.x, y: pt.y, hp: coreHp, maxHp: coreHp
-      }, eng.players.length + 1 + i));
+      }, real.length + 1 + i));
       eng.ui?.onActionLog?.(`💥 VỠ VIỀN NGOÀI! Pha 2 triệu hồi 4 Lõi (${coreHp} HP) giảm 70% ST!`);
       eng.ui?.showFloatFx?.(b.x, b.y, '💥 VỠ GIÁP NGOÀI!', '#e879f9');
     },
@@ -239,7 +256,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       const b = eng.boss;
       if (!b || !b.alive) return;
       b.charge = 2;
-      const allies = eng.players.filter(p => p.alive);
+      const allies = getCleanPlayers(eng).filter(p => p.alive);
       const target = allies[Math.floor(Math.random() * allies.length)] || { x: 2, y: 2 };
       const sc = b.dmgScale || 1;
       const p2 = b.phase === 2 ? 1.2 : 1.0;
@@ -298,10 +315,11 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     },
     damageAlly(eng, p, rawDmg) {
       if (!p?.alive || rawDmg <= 0) return false;
+      const real = getCleanPlayers(eng);
       const ok = eng.applyDamageHit(p, rawDmg, 'STANDARD', eng.boss, false);
       if (ok && p.hp === 0) {
         p.alive = false;
-        const hasTeam = eng.players.some(a => a.id !== p.id && (a.alive || a.downed));
+        const hasTeam = real.some(a => a.id !== p.id && (a.alive || a.downed));
         if (hasTeam) {
           p.downed = true;
           p.downedTimer = 3;
@@ -314,9 +332,10 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       return ok;
     },
     checkRevives(eng) {
-      const downedList = eng.players.filter(p => p.downed && !p.alive);
+      const real = getCleanPlayers(eng);
+      const downedList = real.filter(p => p.downed && !p.alive);
       if (!downedList.length) return;
-      const living = eng.players.filter(p => p.alive);
+      const living = real.filter(p => p.alive);
       downedList.forEach(d => {
         const rescuer = living.find(a => Math.abs(a.x - d.x) + Math.abs(a.y - d.y) <= 1);
         if (rescuer) {
@@ -330,6 +349,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
     async executeBossTurn(eng) {
       const b = eng.boss;
       if (!b || !b.alive || eng.gameOver) return;
+      const real = getCleanPlayers(eng);
       b.charge = (b.charge ?? 2) - 1;
       if (b.charge > 0) {
         eng.ui?.onActionLog?.(`⏳ Boss tụ lực [${b.intent?.name}] — Nổ sau ${b.charge} vòng nữa!`);
@@ -337,14 +357,14 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
         if (b.intent) {
           eng.ui?.onActionLog?.(`💥 Boss kích nổ [${b.intent.name}] (${b.intent.dmg} ST)!`);
           for (const c of b.intent.cells) {
-            const ally = eng.players.find(p => p.alive && p.x === c.x && p.y === c.y);
+            const ally = real.find(p => p.alive && p.x === c.x && p.y === c.y);
             if (ally) this.damageAlly(eng, ally, b.intent.dmg);
             if (eng.board[c.y]?.[c.x]?.card) eng.board[c.y][c.x].card = null;
           }
         }
         const free = [];
         for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
-          if (!eng.players.some(p => (p.alive || p.downed) && p.x === x && p.y === y)) free.push({ x, y });
+          if (!real.some(p => (p.alive || p.downed) && p.x === x && p.y === y)) free.push({ x, y });
         }
         if (free.length) {
           const pick = free[Math.floor(Math.random() * free.length)];
@@ -352,7 +372,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
         }
         this.rollIntent(eng);
       }
-      eng.players.forEach(p => {
+      real.forEach(p => {
         if (p.downed && !p.alive) {
           p.downedTimer = (p.downedTimer || 1) - 1;
           if (p.downedTimer <= 0) {
@@ -363,7 +383,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       });
       this.renderHud(eng);
       repaint();
-      if (eng.players.every(p => !p.alive && !p.downed)) {
+      if (real.every(p => !p.alive && !p.downed)) {
         this.finishMatch(eng, false, '💀 THẤT BẠI!', 'Toàn đội đã gục ngã trước Chúa Tể Hư Không!');
       }
     },
@@ -383,21 +403,13 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
           `<div style="font-size:11px;color:#cbd5e1;margin-top:3px">Chờ đồng đội đứng cạnh hoặc dùng thẻ hồi máu để cứu!</div>`;
       } else if (!me.alive && !me.downed) {
         handEl.classList.remove('vx-wait');
-        handEl.classList.add('vx-downed');
-        handEl.scrollLeft = 0;
-        if (!mask) { mask = document.createElement('div'); mask.id = 'vxDownedMask'; handEl.appendChild(mask); }
-        mask.className = 'dead';
-        mask.innerHTML = `<div style="font:900 13px sans-serif;color:#fb7185">💀 BẠN ĐÃ TỬ TRẬN</div>` +
-          `<div style="font-size:11px;color:#fecdd3;margin-top:3px">Không thể hồi sinh — Đang theo dõi đồng đội chiến đấu!</div>`;
+        handEl.classList.remove('vx-downed');
+        if (mask) mask.remove();
       } else {
         handEl.classList.remove('vx-downed');
         if (mask) mask.remove();
         const isOtherTurn = !!(eng.currentPlayer && eng.currentPlayer.id !== me.id);
         handEl.classList.toggle('vx-wait', isOtherTurn);
-        if (isOtherTurn) {
-          handEl.querySelectorAll('.sel').forEach(c => c.classList.remove('sel'));
-          if (handEl.dataset.ownerId !== String(me.id) && typeof drawHand === 'function') drawHand();
-        }
       }
     },
     renderHud(eng) {
@@ -415,9 +427,9 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       const pct = Math.max(0, Math.min(100, (b.hp / b.maxHp) * 100));
       const capPct = Math.max(0, Math.min(100, (b.turnDmgTaken / b.turnCap) * 100));
       const cores = this.activeCores(eng).length;
-      const timerTxt = `⏳ Nổ sau ${b.charge}v`;
+      const timerTxt = `⏳${b.charge}v`;
       const badge = cores > 0
-        ? `<span class="bh-tag p2">💠 ${cores} Lõi (-70%) • ${timerTxt}</span>`
+        ? `<span class="bh-tag p2">💠${cores} Lõi (-70%) • ${timerTxt}</span>`
         : `<span class="bh-tag">${timerTxt} • Trần ${b.turnDmgTaken}/${b.turnCap}</span>`;
       hud.innerHTML = `
         <div class="bh-row">
@@ -447,7 +459,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       if (core) {
         out += `<div class="boss-core"><div class="boss-core-in"><b>${core.hp}</b></div></div>`;
       }
-      const dwn = eng.players.find(p => p.downed && !p.alive && p.x === x && p.y === y);
+      const dwn = getCleanPlayers(eng).find(p => p.downed && !p.alive && p.x === x && p.y === y);
       if (dwn) {
         const revSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#10b981" stroke="#ecfdf5" stroke-width="1.6"><path d="M12 21s-7-4.6-9.2-9C1.1 8.5 3.4 5 6.8 5c2 0 3.7 1.1 5.2 2.8C13.5 6.1 15.2 5 17.2 5c3.4 0 5.7 3.5 4 7-2.2 4.4-9.2 9-9.2 9z"/><path d="M12 9.5v5M9.5 12h5" stroke="#064e3b" stroke-width="2.2" stroke-linecap="round"/></svg>';
         out += `<div style="opacity:.45">${window.renderHexPawn(dwn, cd, eng, hitSet)}</div>` +
@@ -475,25 +487,30 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       return false;
     }
   };
+
   const _place = VexgridEngine.prototype.placeCard;
   VexgridEngine.prototype.placeCard = async function(idx, x, y) {
+    this.players = getCleanPlayers(this);
     BossRaid.resetTurnCap(this);
     try {
       const ok = await _place.apply(this, arguments);
       if (ok) {
-        this.players.forEach(p => { if (p.downed && !p.alive && p.hp > 0) { p.downed = false; p.alive = true; } });
+        const real = getCleanPlayers(this);
+        real.forEach(p => { if (p.downed && !p.alive && p.hp > 0) { p.downed = false; p.alive = true; } });
         BossRaid.checkRevives(this);
         BossRaid.syncDownedHand(this);
         repaint();
       }
       return ok;
     } finally {
+      this.players = getCleanPlayers(this);
       this.isResolving = false;
     }
   };
 
   const _move = VexgridEngine.prototype.movePlayer;
   VexgridEngine.prototype.movePlayer = function(x, y) {
+    this.players = getCleanPlayers(this);
     const ok = _move.apply(this, arguments);
     if (ok) { BossRaid.checkRevives(this); repaint(); }
     return ok;
@@ -501,13 +518,20 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
 
   const _end = VexgridEngine.prototype.endTurn;
   VexgridEngine.prototype.endTurn = async function() {
-    if (this._origPlayers) { this.players = this._origPlayers; this._origPlayers = null; }
+    this.players = getCleanPlayers(this);
+    this._origPlayers = null;
+    this.playerCount = this.players.length;
     if (this.isResolving || this.gameOver) return;
+    if (this.players.every(p => !p.alive && !p.downed)) {
+      BossRaid.finishMatch(this, false, '💀 THẤT BẠI!', 'Toàn đội đã gục ngã trước Chúa Tể Hư Không!');
+      return;
+    }
     let nextIdx = this.turnIndex + 1;
-    while (nextIdx < this.playerCount && !this.players[nextIdx].alive) nextIdx++;
+    while (nextIdx < this.playerCount && !this.players[nextIdx]?.alive) nextIdx++;
     const isRoundEnd = nextIdx >= this.playerCount;
     try {
       const res = await _end.apply(this, arguments);
+      this.players = getCleanPlayers(this);
       if (isRoundEnd && !this.gameOver) {
         await BossRaid.executeBossTurn(this);
       }
@@ -521,6 +545,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       }
       return res;
     } finally {
+      this.players = getCleanPlayers(this);
       this.isResolving = false;
       repaint();
     }
@@ -543,13 +568,13 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   const _rb = VexgridEngine.prototype.resolveBatch;
   VexgridEngine.prototype.resolveBatch = async function(cards, depth, opts, visited) {
     if (!window.__vxBossActive || !this.boss) return _rb.apply(this, arguments);
-    const orig = this.players;
-    this.players = buildTargetList(this, orig);
+    const cleanOrig = getCleanPlayers(this);
+    this.players = buildTargetList(this, cleanOrig);
     try { return await _rb.apply(this, arguments); }
     finally {
-      this.players = orig;
-      syncEntityProps(this.boss, orig.length);
-      orig.forEach(p => {
+      this.players = cleanOrig;
+      syncEntityProps(this.boss, cleanOrig.length);
+      cleanOrig.forEach(p => {
         p.x = Math.max(0, Math.min(4, Number.isFinite(p.x) ? p.x : 2));
         p.y = Math.max(0, Math.min(4, Number.isFinite(p.y) ? p.y : 4));
       });
@@ -558,9 +583,10 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   };
 
   VexgridEngine.prototype.checkEnd = function() {
+    const real = getCleanPlayers(this);
     if (this.boss && this.boss.hp <= 0) {
       BossRaid.finishMatch(this, true, '🏆 CHIẾN THẮNG BOSS!', 'Boss đã bị tiêu diệt!');
-    } else if (this.players.every(p => !p.alive && !p.downed)) {
+    } else if (real.every(p => !p.alive && !p.downed)) {
       BossRaid.finishMatch(this, false, '💀 THẤT BẠI!', 'Toàn đội đã gục ngã!');
     }
   };
@@ -568,44 +594,27 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   function bootBossRaid() {
     if (typeof VexgridBot !== 'undefined' && !VexgridBot.__bossPatched) {
       VexgridBot.__bossPatched = true;
-      const _run = VexgridBot.runTurn.bind(VexgridBot);
-      VexgridBot.runTurn = async function(e) {
-        if (!window.__vxBossActive) return _run(e);
-        if (!e.boss) BossRaid.init(e);
-        const bot = e.currentPlayer;
-        const orig = e.players;
-        let done = false;
-        const wd = setTimeout(() => {
-          if (!done && !e.gameOver && e.currentPlayer?.id === bot?.id) {
-            e.isResolving = false;
-            e.endTurn();
-          }
-        }, 5500);
-        try {
-          e._origPlayers = orig;
-          e.players = buildTargetList(e, orig);
-          return await _run(e);
-        } catch (err) {
-          console.error('[BossBot]', err);
-        } finally {
-          done = true;
-          clearTimeout(wd);
-          if (e._origPlayers) { e.players = e._origPlayers; e._origPlayers = null; }
-          e.isResolving = false;
-          repaint();
-          if (!e.gameOver && e.currentPlayer?.id === bot?.id) {
-            setTimeout(() => {
-              if (!e.gameOver && e.currentPlayer?.id === bot?.id) {
-                e.isResolving = false;
-                e.endTurn();
-              }
-            }, 250);
-          }
-        }
+      const _score = VexgridBot.scoreCardAt.bind(VexgridBot);
+      VexgridBot.scoreCardAt = function(e, bot, card, x, y, diff) {
+        if (!window.__vxBossActive || !e?.boss) return _score(e, bot, card, x, y, diff);
+        const cleanOrig = getCleanPlayers(e);
+        e.players = buildTargetList(e, cleanOrig);
+        try { return _score(e, bot, card, x, y, diff); }
+        finally { e.players = cleanOrig; }
       };
     }
-
     if (typeof eng !== 'undefined' && !eng.boss) {
+      if (eng.ui && typeof eng.ui.render === 'function' && !eng.ui.__bossRenderPatched) {
+        eng.ui.__bossRenderPatched = true;
+        const _uiRender = eng.ui.render.bind(eng.ui);
+        eng.ui.render = function() {
+          if (!window.__vxBossActive) return _uiRender();
+          const saved = eng.players;
+          eng.players = getCleanPlayers(eng);
+          try { return _uiRender(); }
+          finally { eng.players = saved; }
+        };
+      }
       const _gp = window.getPreviewInfo;
       if (typeof _gp === 'function') {
         window.getPreviewInfo = function(card, ax, ay, board, players, ownerId) {
@@ -621,30 +630,6 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
             if (!isMove && BossRaid.inspectCell(eng, x, y)) return;
           }
           return _tap.apply(this, arguments);
-        };
-      }
-      const _dh = window.drawHand;
-      if (typeof _dh === 'function') {
-        window.drawHand = function() {
-          const handEl = document.getElementById('hand');
-          if (!window.__vxBossActive || typeof eng === 'undefined') return _dh.apply(this, arguments);
-          const me = BossRaid.getLocalPlayer(eng);
-          if (me && me.alive && eng.currentPlayer && eng.currentPlayer.id !== me.id) {
-            _dh.apply(this, arguments);
-            const tTxt = document.getElementById('tLbl')?.textContent;
-            const qTxt = document.getElementById('qLbl')?.textContent;
-            Object.defineProperty(eng, 'currentPlayer', { value: me, configurable: true });
-            try { _dh.apply(this, arguments); }
-            finally { delete eng.currentPlayer; }
-            if (document.getElementById('tLbl')) tLbl.textContent = tTxt;
-            if (document.getElementById('qLbl')) qLbl.textContent = qTxt;
-            if (document.getElementById('endBtn')) endBtn.disabled = true;
-            if (handEl) handEl.dataset.ownerId = String(me.id);
-          } else {
-            _dh.apply(this, arguments);
-            if (handEl && eng.currentPlayer) handEl.dataset.ownerId = String(eng.currentPlayer.id);
-          }
-          BossRaid.syncDownedHand(eng);
         };
       }
       BossRaid.init(eng);

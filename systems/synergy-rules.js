@@ -22,7 +22,12 @@ window.VexSynergyRules = (() => {
     targets.forEach(t => neighbors(t.x, t.y).forEach(([nx, ny]) => scope.add(`${nx},${ny}`)));
     const near = (cells, pl, r = 1) => cells.some(c => Math.abs(c.x - pl.x) + Math.abs(c.y - pl.y) <= r);
     const terCells = keys => targets.filter(t => { const tp = getTp(eng.board?.[t.y]?.[t.x]?.terrain); return tp && keys.some(k => tp.includes(k)); });
-    const hitArea = (cells, dmg, type, r = 1, poison = 0) => eng.players.forEach(pl => { if (pl.alive && pl.id !== owner.id && near(cells, pl, r)) { eng.applyDamageHit(pl, dmg, type, owner); if (poison) pl.poison = (pl.poison || 0) + poison + dotBonus; } });
+    const targetsPool = [...eng.players];
+    if (window.__vxBossActive) {
+      if (eng.boss?.alive) targetsPool.push(eng.boss);
+      (eng.bossCores || []).forEach(c => { if (c.alive) targetsPool.push(c); });
+    }
+    const hitArea = (cells, dmg, type, r = 1, poison = 0) => targetsPool.forEach(pl => { if (pl.alive && pl.id !== owner.id && near(cells, pl, r)) { eng.applyDamageHit(pl, dmg, type, owner); if (poison && !pl.isBoss && !pl.isBossCore) pl.poison = (pl.poison || 0) + poison + dotBonus; } });
     const buffSelf = (hp, sh) => { if (!owner?.alive) return; if (hp) owner.hp = Math.min(owner.maxHp || 100, (owner.hp || 0) + hp); if (sh) owner.shield = (owner.shield || 0) + sh; };
     if (els.includes('WIND')) {
       let sp = 0; const lim = window.hasVexCore?.(owner, 'core_02') ? 2 : 1;
