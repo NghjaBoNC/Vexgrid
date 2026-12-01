@@ -82,7 +82,7 @@ const VexgridBot = {
         if (tp === 'DETONATE_DOT') score += ((e.poison || 0) + (e.burn || 0)) * 2.2;
         if (tp === 'SHATTER' && e.shield > 0) score += Math.min(e.shield, val) * 1.1;
       }
-      if (!window.__vxBossActive if (selfInZoneif (selfInZone selfInZone && !['DRAIN','SHIELD_BURN','VOID_LIBRARY','POISON','BURN','DETONATE_DOT','PLAGUE_SPREAD','VENOM_SNARE','LEECH_POISON','BLACK_PLAGUE','EXECUTE','EXECUTE_ALL','VIPER_FANG','NEEDLE_STORM','CURSED_STATUE','EMP_STORM','TERRAIN_NUKE'].includes(tp)) {
+        if (!window.__vxBossActive && selfInZone && !['DRAIN','SHIELD_BURN','VOID_LIBRARY','POISON','BURN','DETONATE_DOT','PLAGUE_SPREAD','VENOM_SNARE','LEECH_POISON','BLACK_PLAGUE','EXECUTE','EXECUTE_ALL','VIPER_FANG','NEEDLE_STORM','CURSED_STATUE','EMP_STORM','TERRAIN_NUKE'].includes(tp)) {
         score -= 140;
       }
     }
