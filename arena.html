@@ -377,31 +377,58 @@ function drawBoard() {
     el.onclick = () => tapCell(x, y); board.appendChild(el);
   }
 }
+window.getLocalVexPlayer = function(e) {
+  const game = e || (typeof eng !== 'undefined' ? eng : null);
+  if (!game?.players?.length) return null;
+  if (game.isOnline) return game.players[game.myPlayerIdx ?? 0] || null;
+  const humans = game.players.filter(pl => !pl.isBot);
+  if (humans.length === 1) return humans[0];
+  if (game.currentPlayer && !game.currentPlayer.isBot) return game.currentPlayer;
+  return humans.find(pl => pl.alive) || humans[0] || game.currentPlayer;
+};
 function drawHand() {
   const p = eng.currentPlayer;
+  const me = window.getLocalVexPlayer(eng) || p;
+  const isMyTurn = !!(me && p && me.id === p.id && me.alive);
   tLbl.textContent = `🏁 V${eng.round}.${eng.turnIndex+1} • ${p.name}`;
   qLbl.textContent = `🃏 ${eng.cardsPlayedThisTurn}/${eng.maxCardsPerTurn}` + (p.movesLeft>0 ? ` • 🏃${p.movesLeft}` : '');
-  endBtn.disabled = eng.isBusy;
-  const outOfMoves = !eng.isBusy && eng.cardsPlayedThisTurn >= eng.maxCardsPerTurn && (p.movesLeft || 0) <= 0;
+  endBtn.disabled = eng.isBusy || !isMyTurn;
+  const outOfMoves = isMyTurn && !eng.isBusy && eng.cardsPlayedThisTurn >= eng.maxCardsPerTurn && (p.movesLeft || 0) <= 0;
   endBtn.classList.toggle('ready-end', outOfMoves);
   if (eng.activeEvent) {
     evBar.classList.add('show');
     evTitle.textContent = `${eng.activeEvent.icon} ${eng.activeEvent.name}:`;
     evDesc.textContent = eng.activeEvent.desc;
   } else evBar.classList.remove('show');
-  if (p.isBot) {
-    hand.innerHTML = p.hand.map(() => `<div class="h-card bot-back"><b>❖</b><small style="font-size:10px;margin-top:4px">Bài Bot</small></div>`).join('');
+  if (!isMyTurn && selIdx !== null) { selIdx = null; anchor = null; }
+  if (me && !me.alive && !me.downed) {
+    hand.classList.remove('hand-wait');
+    hand.innerHTML = `<div style="width:100%;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(24,6,12,.86);border:1.5px solid rgba(244,63,94,.55);border-radius:12px;color:#fecdd3;text-align:center;padding:12px;box-sizing:border-box"><div style="font:900 15px sans-serif;color:#fb7185;letter-spacing:.4px">💀 Bạn đã tử trận</div><div style="font:500 11.5px sans-serif;color:#fda4af;margin-top:4px;opacity:.85">Đang theo dõi trận đấu...</div></div>`;
     return;
   }
-  hand.innerHTML = p.hand.map((c, i) => CardUI.renderHandCard(c, i, selIdx === i)).join('');
+  const viewPlayer = (me && !me.isBot) ? me : p;
+  if (viewPlayer.isBot) {
+    hand.innerHTML = viewPlayer.hand.map(() => `<div class="h-card bot-back"><b>❖</b><small style="font-size:10px;margin-top:4px">Bài Bot</small></div>`).join('');
+    return;
+  }
+  hand.classList.toggle('hand-wait', !isMyTurn);
+  hand.innerHTML = viewPlayer.hand.map((c, i) => CardUI.renderHandCard(c, i, isMyTurn && selIdx === i)).join('');
 }
 function pick(i) {
   if (eng.isBusy) return;
-  if (selIdx === i) { selIdx = null; anchor = null; inspectedCard = null; setStatus(getIdleDesc(), false); drawBoard(); drawHand(); return; }
-  selIdx = i; anchor = null;
-  const c = eng.currentPlayer.hand[i];
+  const me = window.getLocalVexPlayer(eng) || eng.currentPlayer;
+  if (!me || !me.alive) return;
+  const isMyTurn = eng.currentPlayer && me.id === eng.currentPlayer.id;
+  const c = me.hand[i];
+  if (!c) return;
   const sc = getCardScope(c);
   inspectedCard = c;
+  if (!isMyTurn) {
+    setStatus(`⏳ Chờ lượt • [${c.name}] ${c.desc}`, false);
+    return;
+  }
+  if (selIdx === i) { selIdx = null; anchor = null; inspectedCard = null; setStatus(getIdleDesc(), false); drawBoard(); drawHand(); return; }
+  selIdx = i; anchor = null;
   if (sc.type === 'SELF_BUFF' || sc.type === 'GLOBAL' || sc.type === 'RANDOM') {
     setStatus(`[${sc.badge} • ${c.name}] ${sc.hint}`, false);
   } else {
@@ -411,16 +438,23 @@ function pick(i) {
 }
 async function tapCell(x, y) {
   if (eng.isBusy) return;
+  const me = window.getLocalVexPlayer(eng) || eng.currentPlayer;
+  const isMyTurn = !!(me && me.alive && eng.currentPlayer && me.id === eng.currentPlayer.id);
+  if (!isMyTurn) {
+    const ex = eng.board[y][x].card;
+    if (ex) { inspectedCard = ex; setStatus(`[Trên sân - ${ex.name}] ${ex.desc}`, false); }
+    return;
+  }
   if (selIdx === null && eng.movePlayer(x, y)) { setStatus(getIdleDesc(), false); return; }
   const ex = eng.board[y][x].card;
   if (ex) { inspectedCard = ex; setStatus(`[Trên sân - ${ex.name}] ${ex.desc}`, false); }
   if (selIdx === null || !eng.canPlaceCard(x, y)) return;
-  const c = eng.currentPlayer.hand[selIdx];
+  const c = me.hand[selIdx];
   const sc = getCardScope(c);
   inspectedCard = c;
   if (sc.type === 'POSITIONAL' && (!anchor || anchor.x !== x || anchor.y !== y)) {
     anchor = {x, y};
-    const pv = getPreviewInfo(c, x, y, eng.board, eng.players, eng.currentPlayer.id);
+    const pv = getPreviewInfo(c, x, y, eng.board, eng.players, me.id);
     if (pv.warning) setStatus(`${pv.warning} (Chạm lại ô này nếu vẫn muốn đặt)`, true);
     else setStatus(`🎯 Chạm lại ô (${x+1},${y+1}) để XÁC NHẬN đặt [${c.name}].`, false);
     drawBoard(); return;

@@ -27,9 +27,10 @@
     _syncing = true;
     try {
       const handBox = document.getElementById('hand');
-      if (handBox && eng.currentPlayer?.hand) {
+      const viewOwner = window.getLocalVexPlayer?.(eng) || eng.currentPlayer;
+      if (handBox && viewOwner?.alive && viewOwner?.hand) {
         [...handBox.children].forEach((el, i) => {
-          const card = eng.currentPlayer.hand[i];
+          const card = viewOwner.hand[i];
           if (!card) return;
           if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
           const iconTxt = window.VexSynergyRules.getElements(card).map(k => window.VexSynergyRules.META[k]?.icon || '').join('');
@@ -40,7 +41,8 @@
           }
         });
       }
-      const card = (!eng.isBusy && typeof selIdx !== 'undefined' && selIdx !== null) ? eng.currentPlayer?.hand?.[selIdx] : null;
+      const isMyTurn = !!(viewOwner?.alive && eng.currentPlayer && viewOwner.id === eng.currentPlayer.id);
+      const card = (!eng.isBusy && isMyTurn && typeof selIdx !== 'undefined' && selIdx !== null) ? viewOwner?.hand?.[selIdx] : null;
       const combos = card ? (window.VexSynergyRules.getReadyCombos?.(eng, card) || []) : [];
       let box = document.getElementById('vxSynPreview');
       if (!box) {
