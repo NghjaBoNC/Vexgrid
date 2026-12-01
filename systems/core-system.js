@@ -199,6 +199,10 @@
 
     if (!eng.gameOver && (!eng.isOnline || eng.isHostNode)) {
       const cur = eng.currentPlayer;
+      if (cur && !cur.alive && getRealPlayers(eng).some(p => p.alive)) {
+        setTimeout(() => { if (!eng.gameOver && !eng._coreDraftLocked && eng.currentPlayer && !eng.currentPlayer.alive) eng.endTurn(); }, 200);
+        return;
+      }
       if (cur?.alive && cur.isBot && !eng.isBotActing && !eng.isResolving && typeof VexgridBot !== 'undefined') {
         setTimeout(() => {
           if (!eng.gameOver && !eng._coreDraftLocked && eng.currentPlayer?.id === cur.id && !eng.isBotActing && !eng.isResolving) {

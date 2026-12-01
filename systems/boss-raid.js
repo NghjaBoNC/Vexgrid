@@ -545,7 +545,12 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       repaint();
       if (!this.gameOver && this.currentPlayer && !this.currentPlayer.alive && this.players.some(p => p.alive)) {
         if (!this.isOnline || this.myPlayerIdx === this.turnIndex) {
-          setTimeout(() => { if (!this.gameOver && this.currentPlayer && !this.currentPlayer.alive) this.endTurn(); }, 320);
+          const skipDead = () => {
+            if (this.gameOver || !this.currentPlayer || this.currentPlayer.alive) return;
+            if (window.isVexCoreDraftPending?.(this)) { setTimeout(skipDead, 250); return; }
+            this.endTurn();
+          };
+          setTimeout(skipDead, 320);
         }
       }
       return res;
