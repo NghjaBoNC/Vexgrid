@@ -30,7 +30,7 @@ const VexgridBot = {
     if (!moves.length) return false;
 
     const curScore = this.evalCellSafety(eng, bot, bot.x, bot.y);
-    const enemy = findNearestEnemy(bot.x, bot.y, bot.id, eng.players);
+      const enemy = eng.players.filter(p => window.isVexEnemy ? window.isVexEnemy(eng, bot, p) : (p.alive && p.id !== bot.id)).sort((a,b) => (Math.abs(a.x-bot.x)+Math.abs(a.y-bot.y)) - (Math.abs(b.x-bot.x)+Math.abs(b.y-bot.y)))[0];
     const hasShortAtk = bot.hand.some(c => c.category === 'attack' && ['CROSS_1','BOX_3x3','RING_1'].includes(c.pattern));
 
     let bestMove = null, bestScore = curScore + (diff === 'NIGHTMARE' ? 5 : 12);
@@ -59,7 +59,7 @@ const VexgridBot = {
     if (terUnder?.type === 'OVERCHARGE') score += 28;
     if (terUnder?.type === 'CURSED') score -= 22;
 
-    const enemiesInZone = eng.players.filter(p => p.alive && p.id !== bot.id && zones.some(z => z.x === p.x && z.y === p.y));
+      const enemiesInZone = eng.players.filter(p => (window.isVexEnemy ? window.isVexEnemy(eng, bot, p) : (p.alive && p.id !== bot.id)) && zones.some(z => z.x === p.x && z.y === p.y));
     const selfInZone = zones.some(z => z.x === bot.x && z.y === bot.y);
     const friendlyCards = zones.filter(z => !(z.x === ox && z.y === oy) && eng.board[z.y][z.x]?.card?.ownerId === bot.id);
     const enemyCards = zones.filter(z => !(z.x === ox && z.y === oy) && eng.board[z.y][z.x]?.card && eng.board[z.y][z.x].card.ownerId !== bot.id);
@@ -67,7 +67,7 @@ const VexgridBot = {
     // 1. Nhóm gây sát thương & kết liễu
     if (card.category === 'attack' || ['EXECUTE','EXECUTE_ALL','VIPER_FANG','DETONATE_DOT','INFINITY_BLADE','ORBITAL_HIGH_HP','VEX_APOCALYPSE','NEEDLE_STORM'].includes(tp)) {
       const targetList = ['ORBITAL_HIGH_HP','VEX_APOCALYPSE'].includes(tp)
-        ? eng.players.filter(p => p.alive && p.id !== bot.id)
+          ? eng.players.filter(p => window.isVexEnemy ? window.isVexEnemy(eng, bot, p) : (p.alive && p.id !== bot.id))
         : enemiesInZone;
 
       if (!targetList.length && !['INFINITY_BLADE','APOCALYPSE'].includes(tp)) return -120;
@@ -82,7 +82,7 @@ const VexgridBot = {
         if (tp === 'DETONATE_DOT') score += ((e.poison || 0) + (e.burn || 0)) * 2.2;
         if (tp === 'SHATTER' && e.shield > 0) score += Math.min(e.shield, val) * 1.1;
       }
-      if (selfInZone && !['DRAIN','SHIELD_BURN','VOID_LIBRARY','POISON','BURN','DETONATE_DOT','PLAGUE_SPREAD','VENOM_SNARE','LEECH_POISON','BLACK_PLAGUE','EXECUTE','EXECUTE_ALL','VIPER_FANG','NEEDLE_STORM','CURSED_STATUE','EMP_STORM','TERRAIN_NUKE'].includes(tp)) {
+      if (!window.__vxBossActive if (selfInZoneif (selfInZone selfInZone && !['DRAIN','SHIELD_BURN','VOID_LIBRARY','POISON','BURN','DETONATE_DOT','PLAGUE_SPREAD','VENOM_SNARE','LEECH_POISON','BLACK_PLAGUE','EXECUTE','EXECUTE_ALL','VIPER_FANG','NEEDLE_STORM','CURSED_STATUE','EMP_STORM','TERRAIN_NUKE'].includes(tp)) {
         score -= 140;
       }
     }
@@ -129,7 +129,7 @@ const VexgridBot = {
 
     // 5. Bẫy kề cạnh (ON_ADJACENT)
     if (card.trigger === 'ON_ADJACENT') {
-      const nearE = findNearestEnemy(ox, oy, bot.id, eng.players);
+        const nearE = eng.players.filter(p => window.isVexEnemy ? window.isVexEnemy(eng, bot, p) : (p.alive && p.id !== bot.id)).sort((a,b) => (Math.abs(a.x-ox)+Math.abs(a.y-oy)) - (Math.abs(b.x-ox)+Math.abs(b.y-oy)))[0];
       const dist = nearE ? Math.abs(nearE.x - ox) + Math.abs(nearE.y - oy) : 4;
       score += (5 - dist) * 18 + friendlyCards.length * 20;
     }

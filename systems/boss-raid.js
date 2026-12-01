@@ -1,5 +1,10 @@
 (() => {
   const qs = new URLSearchParams(location.search);
+  window.isVexEnemy = (e, src, tgt) => {
+    if (!tgt || !tgt.alive) return false;
+    if (!window.__vxBossActive) return !src || tgt.id !== src.id;
+    return !!(src && (src.isBoss || src.isBossCore)) !== !!(tgt.isBoss || tgt.isBossCore);
+  };
   const isBossMode = qs.get('boss') === '1';
   window.__vxBossActive = isBossMode;
   if (!isBossMode) return;
@@ -554,6 +559,10 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   const _hit = VexgridEngine.prototype.applyDamageHit;
   VexgridEngine.prototype.applyDamageHit = function(p, rawDmg, mode = 'STANDARD', attacker, isThorns) {
     if (!window.__vxBossActive) return _hit.apply(this, arguments);
+    if (p && !p.isBoss && !p.isBossCore) {
+      const caster = attacker || this.currentPlayer;
+      if (caster && !caster.isBoss && !caster.isBossCore && caster.id !== p.id) return false;
+    }
     if (p?.isBoss) {
       const dmg = (!isThorns && window.applyVexOffensiveCores) ? window.applyVexOffensiveCores(this, p, rawDmg, attacker) : rawDmg;
       return BossRaid.damageBoss(this, dmg);

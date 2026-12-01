@@ -79,7 +79,7 @@
         if (eng.boss?.alive) pool.push(eng.boss);
         (eng.bossCores || []).forEach(c => { if (c.alive) pool.push(c); });
       }
-      const enemies = pool.filter(e => e.alive && e.id !== owner.id);
+      const enemies = pool.filter(e => e.alive && e.id !== owner.id && (!window.__vxBossActive || e.isBoss || e.isBossCore));
       if (enemies.length) {
         const hitInZone = enemies.filter(e => targets.some(t => Math.abs(t.x - e.x) + Math.abs(t.y - e.y) <= 1));
         const victs = hitInZone.length ? hitInZone : [enemies.sort((a, b) => (Math.abs(a.x - owner.x) + Math.abs(a.y - owner.y)) - (Math.abs(b.x - owner.x) + Math.abs(b.y - owner.y)))[0]];
