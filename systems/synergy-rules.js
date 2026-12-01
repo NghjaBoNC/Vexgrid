@@ -33,7 +33,7 @@ window.VexSynergyRules = (() => {
       let sp = 0; const lim = window.hasVexCore?.(owner, 'core_02') ? 2 : 1;
       for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) { const t = eng.board[y][x]?.terrain, tn = typeof t === 'object' ? (t.turns || 2) : 2; if (getTp(t).includes('LAVA') && tn > 1 && (card.pattern === 'FULL_5x5' || scope.has(`${x},${y}`))) neighbors(x, y).filter(([nx, ny]) => !eng.board[ny][nx]?.terrain).slice(0, lim).forEach(([nx, ny]) => { eng.board[ny][nx].terrain = { type: 'LAVA', turns: tn - 1, value: t?.value || 25, ownerId: owner?.id ?? 0 }; sp++; }); }
       if (sp) logs.push(`🔥🌪️ Hỏa Phong Bão: Gió thổi lửa lan sang ${sp} ô kề!`);
-      const p = terCells(['POIS']); if (p.length) { const pAmt = 12 + dotBonus; eng.players.forEach(pl => { if (pl.alive && pl.id !== owner.id && (!window.__vxBossActive || pl.isBoss || pl.isBossCore) && near(p, pl, 1)) pl.poison = (pl.poison || 0) + pAmt; }); logs.push(`🌪️+🧪 Bão Độc: +${pAmt} Độc lan tỏa!`); }
+      const p = terCells(['POIS']); if (p.length) { const pAmt = 12 + dotBonus; eng.players.forEach(pl => { if (pl.alive && pl.id !== owner.id && near(p, pl, 1)) pl.poison = (pl.poison || 0) + pAmt; }); logs.push(`🌪️+🧪 Bão Độc: +${pAmt} Độc lan tỏa!`); }
     }
     if (els.includes('LIGHTNING')) {
       const g = terCells(['GRAV','OVER']); if (g.length) { hitArea(g, 30, 'TRUE'); logs.push('⚡+🌀 Đoản Mạch: +30 sát thương chuẩn!'); }
