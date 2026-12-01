@@ -9,8 +9,8 @@
   window.__vxBossActive = isBossMode;
   if (!isBossMode) return;
 
-  const DIFF_MULT = { EASY: 1.125, NORMAL: 2.0, HARD: 4.5, NIGHTMARE: 10.0 };
-  const DIFF_DMG  = { EASY: 0.85, NORMAL: 1.15, HARD: 1.4, NIGHTMARE: 1.75 };
+  const DIFF_MULT = { EASY: 0.9, NORMAL: 1.4, HARD: 2.5, NIGHTMARE: 4.2 };
+  const DIFF_DMG  = { EASY: 0.7, NORMAL: 0.9, HARD: 1.05, NIGHTMARE: 1.25 };
   const bossDiff = (qs.get('bdiff') || localStorage.getItem('vx_boss_diff') || 'NORMAL').toUpperCase();
   const getChargeTurns = () => (bossDiff === 'HARD' || bossDiff === 'NIGHTMARE') ? 1 : 2;
   const getComboCycle = () => bossDiff === 'NORMAL' ? 3 : (bossDiff === 'HARD' ? 6 : (bossDiff === 'NIGHTMARE' ? 5 : 0));
@@ -85,8 +85,8 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{flex:1
     const maxHp = Math.max(300, Math.round(800 * P * M * (DIFF_MULT[bossDiff] || 2.0)));
     return {
       maxHp,
-      hitCap: Math.max(1, Math.floor(maxHp * 0.08)),
-      turnCap: Math.max(1, Math.floor(maxHp * 0.18)),
+      hitCap: Math.max(1, Math.floor(maxHp * 0.12)),
+      turnCap: Math.max(1, Math.floor(maxHp * 0.25)),
       dmgScale: Math.pow(HP / 500, 0.8) * (DIFF_DMG[bossDiff] || 1.15)
     };
   }
@@ -144,9 +144,11 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{flex:1
       const b = eng.boss;
       if (!b || !b.alive || rawDmg <= 0) return false;
       const remTurn = Math.max(0, b.turnCap - b.turnDmgTaken);
-      if (remTurn <= 0) { eng.ui?.showFloatFx?.(b.x, b.y, '🛡️ Trần 18% lượt!', '#38bdf8'); return false; }
+      if (remTurn <= 0) { eng.ui?.showFloatFx?.(b.x, b.y, '🛡️ Trần 25% lượt!', '#38bdf8'); return false; }
       let eff = Math.max(1, Math.round(rawDmg));
-      if (this.activeCores(eng).length > 0) eff = Math.max(1, Math.ceil(eff * 0.3));
+      b.vuln = Math.min(20, (b.vuln || 0) + 1);
+      eff = Math.round(eff * (1 + b.vuln * 0.05));
+      if (this.activeCores(eng).length > 0) eff = Math.max(1, Math.ceil(eff * 0.5));
       const actual = Math.min(eff, b.hitCap, remTurn);
       b.hp = Math.max(0, b.hp - actual);
       b.turnDmgTaken += actual;
@@ -163,7 +165,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{flex:1
       const b = eng.boss;
       b.phase = 2;
       const real = getCleanPlayers(eng);
-      const coreHp = Math.max(400, Math.round(b.maxHp * 0.35));
+      const coreHp = Math.max(250, Math.round(b.maxHp * 0.12));
       const corners = [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 0, y: 4 }, { x: 4, y: 4 }];
       eng.bossCores = corners.map((pt, i) => syncEntityProps({
         isBossCore: true, name: 'Lõi Hộ Vệ', color: '#c084fc', symbol: '💠',
@@ -217,7 +219,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{flex:1
           const all = [];
           for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) all.push({ x, y });
           all.sort(() => Math.random() - 0.5);
-          return { name: 'Mưa Thiên Thạch (18 Ô)', dmg: Math.round(100 * sc * p2), cells: all.slice(0, 18) };
+          return { name: 'Mưa Thiên Thạch (12 Ô)', dmg: Math.round(95 * sc * p2), cells: all.slice(0, 12) };
         }
       ];
       b.intent = patterns[Math.floor(Math.random() * patterns.length)]();
@@ -300,7 +302,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{flex:1
           for (const c of b.intent.cells) {
             const ally = real.find(p => p.alive && p.x === c.x && p.y === c.y);
             if (ally) this.damageAlly(eng, ally, b.intent.dmg, 'STANDARD');
-            if (eng.board[c.y]?.[c.x]?.card) eng.board[c.y][c.x].card = null;
+            const bc = eng.board[c.y]?.[c.x]?.card; if (bc) { bc.durability = (bc.durability || 1) - 1; if (bc.durability <= 0) eng.board[c.y][c.x].card = null; }
           }
         }
         if (bossDiff === 'NORMAL' && b.atkCount >= 3) {
@@ -372,7 +374,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{flex:1
       const cyc = getComboCycle();
       const atkTxt = cyc > 0 ? ` • ⚔️${b.atkCount || 0}/${cyc}` : '';
       const badge = cores > 0
-        ? `<span class="bh-tag p2">💠${cores} Lõi (-70%)${atkTxt}</span>`
+        ? `<span class="bh-tag p2">💠${cores} Lõi (-50%)${atkTxt}</span>`
         : `<span class="bh-tag">⏳${b.charge}v${atkTxt} • Trần ${b.turnDmgTaken}/${b.turnCap}</span>`;
       hud.innerHTML = `<div class="bh-row"><span>👹 P${b.phase} (${bossDiff}) • <b style="color:#fda4af">${b.hp}/${b.maxHp}</b></span>${badge}</div><div class="bh-tracks"><div class="bh-hp" style="width:${pct}%"></div><div class="bh-cap" style="width:${capPct}%"></div></div>`;
     },

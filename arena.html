@@ -187,28 +187,28 @@ body{background:#0f1016;color:#f1f5f9;font-family:system-ui,sans-serif;display:f
     </div>
     <div style="display:flex;gap:8px;margin-top:14px">
       <button type="button" class="btn" id="setRestartBtn" style="flex:1;background:#3b82f6;color:#fff;padding:9px" onclick="location.reload()">🔄 Chơi lại</button>
-      <button type="button" class="btn" style="flex:1;background:#334155;color:#fff;padding:9px" onclick="location.href='index.html?v=92'">🏠 Sảnh</button>
+      <button type="button" class="btn" style="flex:1;background:#334155;color:#fff;padding:9px" onclick="location.href='index.html?v=93'">🏠 Sảnh</button>
     </div>
     <button type="button" class="btn" style="width:100%;margin-top:8px;background:#1e293b;color:#94a3b8;padding:8px" onclick="setModal.classList.remove('show')">Đóng</button>
   </div>
 </div>
 
-<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html?v=92'">Sảnh</button></div></div>
+<div class="modal" id="modal"><div class="m-box"><h3 id="mTitle" style="margin-bottom:8px"></h3><p id="mSub" style="font-size:13px;color:#cbd5e1;margin-bottom:16px"></p><button class="btn" style="background:#3b82f6;color:#fff" onclick="location.reload()">Ván mới</button> <button class="btn" style="background:#334155;color:#fff;margin-left:6px" onclick="location.href='index.html?v=93'">Sảnh</button></div></div>
 <div class="modal" id="inspModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="m-box" id="inspBody"></div></div>
 
-<script src="config.js?v=92"></script>
-<script src="cards.js?v=92"></script>
-<script src="pack-assault.js?v=92"></script>
-<script src="pack-tactical.js?v=92"></script>
-<script src="pack-special.js?v=92"></script>
-<script src="pack-control.js?v=92"></script>
-<script src="pack-chaos.js?v=92"></script><script src="pack-terrain.js?v=92"></script><script src="pack-alchemy.js?v=92"></script><script src="pack-trickster.js?v=92"></script><script src="pack-omega.js?v=92"></script>
-<script src="events.js?v=92"></script>
-<script src="pawn-hex.js?v=92"></script>
-<script src="engine.js?v=92"></script>
-<script src="systems/boss-raid.js?v=92"></script>
-<script src="bot.js?v=92"></script>
-<script src="card-ui.js?v=92"></script>
+<script src="config.js?v=93"></script>
+<script src="cards.js?v=93"></script>
+<script src="pack-assault.js?v=93"></script>
+<script src="pack-tactical.js?v=93"></script>
+<script src="pack-special.js?v=93"></script>
+<script src="pack-control.js?v=93"></script>
+<script src="pack-chaos.js?v=93"></script><script src="pack-terrain.js?v=93"></script><script src="pack-alchemy.js?v=93"></script><script src="pack-trickster.js?v=93"></script><script src="pack-omega.js?v=93"></script>
+<script src="events.js?v=93"></script>
+<script src="pawn-hex.js?v=93"></script>
+<script src="engine.js?v=93"></script>
+<script src="systems/boss-raid.js?v=93"></script>
+<script src="bot.js?v=93"></script>
+<script src="card-ui.js?v=93"></script>
 <script>
 const qs = new URLSearchParams(location.search);
 const pCount = parseInt(qs.get('players')) || 2;
@@ -517,5 +517,5 @@ endBtn.onclick = () => {
 function drawAll() { drawPlayers(); drawBoard(); drawHand(); fitBoard(); }
 drawAll();
 </script>
-<script src="systems/cores-data.js?v=92"></script><script src="systems/core-system.js?v=92"></script><script src="systems/synergy-rules.js?v=92"></script><script src="systems/synergy-engine.js?v=92"></script><script src="systems/sfx-ui.js?v=92"></script><script src="fx-ui.js?v=92"></script><script src="systems/multi-p2p.js?v=92"></script></body>
+<script src="systems/cores-data.js?v=93"></script><script src="systems/core-system.js?v=93"></script><script src="systems/synergy-rules.js?v=93"></script><script src="systems/synergy-engine.js?v=93"></script><script src="systems/sfx-ui.js?v=93"></script><script src="fx-ui.js?v=93"></script><script src="systems/multi-p2p.js?v=93"></script></body>
 </html>
