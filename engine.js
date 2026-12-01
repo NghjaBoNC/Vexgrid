@@ -415,15 +415,15 @@ class VexgridEngine {
         let acted = false;
 
         if (tp === 'SHIELD') {
-          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.shield += val; acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${val} 🛡`, '#38bdf8'); } });
+          this.players.forEach(p => { if (p.alive p.alivep.alive (!window.__vxBossActive || p.isBoss || p.isBossCore) && targets.some(t => t.x === p.x && t.y === p.y)) { p.shield += val; acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${val} 🛡`, '#38bdf8'); } });
         } else if (tp === 'HEAL') {
-          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.hp = Math.min(p.maxHp, p.hp + val); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${val} 💚`, '#34d399'); } });
+          this.players.forEach(p => { if (p.alive p.alivep.alive (!window.__vxBossActive || p.isBoss || p.isBossCore) && targets.some(t => t.x === p.x && t.y === p.y)) { p.hp = Math.min(p.maxHp, p.hp + val); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${val} 💚`, '#34d399'); } });
         } else if (tp === 'SHIELD_HEAL') {
-          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.shield += val; p.hp = Math.min(p.maxHp, p.hp + val); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${val} 🔰`, '#2dd4bf'); } });
+          this.players.forEach(p => { if (p.alive p.alivep.alive (!window.__vxBossActive || p.isBoss || p.isBossCore) && targets.some(t => t.x === p.x && t.y === p.y)) { p.shield += val; p.hp = Math.min(p.maxHp, p.hp + val); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${val} 🔰`, '#2dd4bf'); } });
         } else if (tp === 'AEGIS') {
-          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.aegis += (c.effect.value || 1); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${c.effect.value||1} 💎`, '#7dd3fc'); } });
+          this.players.forEach(p => { if (p.alive p.alivep.alive (!window.__vxBossActive || p.isBoss || p.isBossCore) && targets.some(t => t.x === p.x && t.y === p.y)) { p.aegis += (c.effect.value || 1); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${c.effect.value||1} 💎`, '#7dd3fc'); } });
         } else if (tp === 'AEGIS_SHIELD') {
-          this.players.forEach(p => { if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { p.aegis += (c.effect.value || 1); p.shield += (c.effect.shield || 50); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${c.effect.value||1}💎 +${c.effect.shield||50}🛡`, '#7dd3fc'); } });
+          this.players.forEach(p => { if (p.alive p.alivep.alive (!window.__vxBossActive || p.isBoss || p.isBossCore) && targets.some(t => t.x === p.x && t.y === p.y)) { p.aegis += (c.effect.value || 1); p.shield += (c.effect.shield || 50); acted = true; this.ui.showFloatFx?.(p.x, p.y, `+${c.effect.value||1}💎 +${c.effect.shield||50}🛡`, '#7dd3fc'); } });
         } else if (tp === 'BUFF_DMG') {
           targets.forEach(t => { this.board[t.y][t.x].dmgBuff += val; if (this.board[t.y][t.x].card) { acted = true; this.ui.showFloatFx?.(t.x, t.y, `+${val} 🔥`, '#fb923c'); } });
         } else if (tp === 'PRESERVE_ZONE') {
@@ -473,7 +473,7 @@ class VexgridEngine {
         } else if (tp === 'MILL_DRAW') {
           this.players.forEach(p => {
               if (window.__vxBossActive && !p.isBoss && !p.isBossCore) return;
-            if (p.alive && p.id !== c.ownerId && targets.some(t => t.x === p.x && t.y === p.y)) {
+            if (p.alive && p.id !== c.ownerId p.id !== c.ownerIdp.id !== c.ownerId (!window.__vxBossActive || p.isBoss || p.isBossCore) && targets.some(t => t.x === p.x && t.y === p.y)) {
               for (let k=0; k<(c.effect.value||2); k++) if (p.hand.length) p.hand.splice(Math.floor(Math.random()*p.hand.length), 1);
               this.ui.showFloatFx?.(p.x, p.y, `-${c.effect.value||2} 🃏Hủy bài`, '#f87171');
             }
@@ -597,7 +597,7 @@ class VexgridEngine {
             const mx = 4 - cx, my = 4 - cy;
             if (this.board[my][mx].card) { this.board[my][mx].card = null; this.ui.showFloatFx?.(mx, my, '💥 Phá lõi!', '#f87171'); }
             this.players.forEach(p => {
-              if (p.alive && p.x === mx && p.y === my) { hitIds.push(p.id); this.applyDamageHit(p, val + buff, 'STANDARD'); }
+              if (p.alive p.alivep.alive (!window.__vxBossActive || p.isBoss || p.isBossCore) && p.x === mx && p.y === my) { hitIds.push(p.id); this.applyDamageHit(p, val + buff, 'STANDARD'); }
             });
           } else if (tp === 'APOCALYPSE') {
             const countByOwner = new Map();
@@ -611,7 +611,7 @@ class VexgridEngine {
             }
             this.players.forEach(p => {
               const cnt = countByOwner.get(p.id) || 0;
-              if (p.alive && cnt > 0) { hitIds.push(p.id); this.applyDamageHit(p, cnt * val, 'TRUE'); }
+              if (p.alive p.alivep.alive (!window.__vxBossActive || p.isBoss || p.isBossCore) && cnt > 0) { hitIds.push(p.id); this.applyDamageHit(p, cnt * val, 'TRUE'); }
             });
           } else if (tp === 'MULTI_HIT') {
             const hits = c.effect.hits || 3;
@@ -619,7 +619,7 @@ class VexgridEngine {
             for (let h = 0; h < hits; h++) {
               let anyHit = false;
               this.players.forEach(p => {
-                if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) {
+                if (p.alive p.alivep.alive (!window.__vxBossActive || p.isBoss || p.isBossCore) && targets.some(t => t.x === p.x && t.y === p.y)) {
                   anyHit = true;
                   if (!hitIds.includes(p.id)) hitIds.push(p.id);
                   this.applyDamageHit(p, val + (h === 0 ? buff : 0), mode);
@@ -635,13 +635,14 @@ class VexgridEngine {
               this.board[pick.y][pick.x].card = null;
               this.ui.showFloatFx?.(pick.x, pick.y, '🌑 Nuốt!', '#a855f7');
               this.players.forEach(p => {
-                if (p.alive && targets.some(t => t.x === p.x && t.y === p.y)) { hitIds.push(p.id); this.applyDamageHit(p, val + buff, 'STANDARD'); }
+                if (p.alive p.alivep.alive (!window.__vxBossActive || p.isBoss || p.isBossCore) && targets.some(t => t.x === p.x && t.y === p.y)) { hitIds.push(p.id); this.applyDamageHit(p, val + buff, 'STANDARD'); }
               });
             }
           } else {
             if (tp === 'VOID_LIBRARY' && owner && owner.alive) { this.drawCards(owner, c.effect.draw || 3); this.ui.showFloatFx?.(owner.x, owner.y, `+${c.effect.draw||3} 🃏Bài`, '#fde047'); }
             this.players.forEach(p => {
               if (!p.alive || !targets.some(t => t.x === p.x && t.y === p.y)) return;
+                if (window.__vxBossActive && !p.isBoss && !p.isBossCore) return;
               if (['DRAIN', 'SHIELD_BURN', 'SELF_DMG_NUKE', 'VOID_LIBRARY'].includes(tp) && p.id === c.ownerId) return;
               hitIds.push(p.id);
 
@@ -773,6 +774,7 @@ function applyNewCardLogic(eng, c, cx, cy, targets, owner, val, buff, mult) {
     if (tp === 'CURSED_STATUE') targets.forEach(t => { eng.board[t.y][t.x].terrain = { type: 'CURSED', turns: 3 + tBonus, value: 40, ownerId: c.ownerId }; });
     eng.players.forEach(p => {
       if (!p.alive || p.id === c.ownerId) return;
+      if (window.__vxBossActive && !p.isBoss && !p.isBossCore) return;
       if (window.__vxBossActive && !p.isBoss && !p.isBossCore) return;
       if (!['ORBITAL_HIGH_HP','VEX_APOCALYPSE'].includes(tp) && !targets.some(t => t.x===p.x && t.y===p.y)) return;
       if (tp === 'POISON' || tp === 'VENOM_SNARE') { eng.applyDamageHit(p, val + buff, 'STANDARD'); p.poison = (p.poison||0) + val + dotBonus; if (tp === 'VENOM_SNARE') p.movesLeft = 0; }
@@ -911,6 +913,7 @@ if (typeof VexgridEngine !== 'undefined') {
             if (!ter) continue;
             this.players.forEach(p => {
               if (window.__vxBossActive && !p.isBoss && !p.isBossCore && ['LAVA','CURSED','GRAVITY'].includes(ter.type)) return;
+              if (window.__vxBossActive && !p.isBoss && !p.isBossCore && ter.ownerId !== undefined) return;
               if (!p.alive || p.x !== x || p.y !== y || this.gameOver) return;
               if (ter.type === 'LAVA') {
                 const dmg = ter.value || 25;
