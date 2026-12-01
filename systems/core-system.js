@@ -30,6 +30,42 @@
   }
   window.applyVexCoreEquip = applyOnEquip;
 
+  window.applyVexOffensiveCores = (eng, p, rawDmg, attacker) => {
+    const caster = attacker || eng?.currentPlayer;
+    if (!caster || !p || caster.id === p.id || rawDmg <= 0) return rawDmg;
+    if (hasVexCore(caster, 'core_04')) rawDmg += 12;
+    if (hasVexCore(caster, 'core_07') && (Math.abs(caster.x - p.x) + Math.abs(caster.y - p.y)) >= 3) rawDmg = Math.round(rawDmg * 1.25);
+    if (hasVexCore(caster, 'core_12') && (eng?._resolveDepth || 1) > 1) rawDmg = Math.round(rawDmg * 1.2);
+    if (hasVexCore(caster, 'core_14') && caster.hp / caster.maxHp < 0.4) rawDmg = Math.round(rawDmg * 1.35);
+    if (hasVexCore(caster, 'core_17') && eng?.cardsPlayedThisTurn === 1) rawDmg += 20;
+    if (hasVexCore(caster, 'core_18') && eng?.board?.[p.y]?.[p.x]?.terrain?.type === 'CURSED') rawDmg = Math.round(rawDmg * 1.2);
+    return rawDmg;
+  };
+
+  window.applyVexSynergyCores = (eng, owner, targets = []) => {
+    if (!owner?.alive || !eng) return;
+    if (hasVexCore(owner, 'core_02')) {
+      owner.shield = (owner.shield || 0) + 15;
+    }
+    if (hasVexCore(owner, 'core_19')) {
+      owner.hp = Math.min(owner.maxHp || 100, (owner.hp || 0) + 25);
+      owner.shield = (owner.shield || 0) + 15;
+    }
+    if (hasVexCore(owner, 'core_06')) {
+      const pool = [...(eng.players || [])];
+      if (window.__vxBossActive) {
+        if (eng.boss?.alive) pool.push(eng.boss);
+        (eng.bossCores || []).forEach(c => { if (c.alive) pool.push(c); });
+      }
+      const enemies = pool.filter(e => e.alive && e.id !== owner.id);
+      if (enemies.length) {
+        const hitInZone = enemies.filter(e => targets.some(t => Math.abs(t.x - e.x) + Math.abs(t.y - e.y) <= 1));
+        const victs = hitInZone.length ? hitInZone : [enemies.sort((a, b) => (Math.abs(a.x - owner.x) + Math.abs(a.y - owner.y)) - (Math.abs(b.x - owner.x) + Math.abs(b.y - owner.y)))[0]];
+        victs.forEach(v => eng.applyDamageHit?.(v, 25, 'TRUE', owner, false));
+      }
+    }
+  };
+
   function renderCoreBar(eng) {
     ensurePlayerCores(eng);
     const me = eng?.players?.[eng?.myPlayerIdx ?? 0] || eng?.players?.find(p => !p.isBot) || eng?.players?.[0];
@@ -161,24 +197,28 @@
   window.triggerVexCoreDrafts = triggerCoreDrafts;
 
   if (typeof VexgridEngine !== 'undefined') {
+    const _rbCore = VexgridEngine.prototype.resolveBatch;
+    if (_rbCore) {
+      VexgridEngine.prototype.resolveBatch = async function(cards, depth, opts, visited) {
+        const prevDepth = this._resolveDepth || 1;
+        this._resolveDepth = depth || 1;
+        try { return await _rbCore.apply(this, arguments); }
+        finally { this._resolveDepth = prevDepth; }
+      };
+    }
+
     const _hit = VexgridEngine.prototype.applyDamageHit;
     if (_hit) {
       VexgridEngine.prototype.applyDamageHit = function(p, rawDmg, mode, attacker, isThorns) {
         const caster = attacker || this.currentPlayer;
         if (p && p.alive && rawDmg > 0) {
           if (hasVexCore(p, 'core_01') && mode === 'STANDARD' && this.board?.[p.y]?.[p.x]?.terrain?.type === 'LAVA' && !attacker) return false;
-          if (caster && caster.id !== p.id) {
-            if (hasVexCore(caster, 'core_04')) rawDmg += 12;
-            if (hasVexCore(caster, 'core_07') && (Math.abs(caster.x - p.x) + Math.abs(caster.y - p.y)) >= 3) rawDmg = Math.round(rawDmg * 1.25);
-            if (hasVexCore(caster, 'core_14') && caster.hp / caster.maxHp < 0.4) rawDmg = Math.round(rawDmg * 1.35);
-            if (hasVexCore(caster, 'core_17') && this.cardsPlayedThisTurn === 1) rawDmg += 20;
-            if (hasVexCore(caster, 'core_18') && this.board?.[p.y]?.[p.x]?.terrain?.type === 'CURSED') rawDmg = Math.round(rawDmg * 1.2);
-          }
+          if (!isThorns) rawDmg = window.applyVexOffensiveCores(this, p, rawDmg, caster);
           if (hasVexCore(p, 'core_16')) rawDmg = Math.max(1, rawDmg - Math.max(5, Math.round(rawDmg * 0.15)));
         }
         const ok = _hit.call(this, p, rawDmg, mode, attacker, isThorns);
         if (ok && p?.alive && !isThorns && caster && caster.id !== p.id && hasVexCore(p, 'core_13')) {
-          _hit.call(this, caster, 15, 'STANDARD', p, true);
+          this.applyDamageHit(caster, 15, 'STANDARD', p, true);
         }
         return ok;
       };
@@ -199,7 +239,7 @@
         triggerCoreDrafts(this);
       }
       const cur = this.currentPlayer;
-      if (cur?.alive && hasVexCore(cur, 'core_10') && !cur._c10TurnMark) {
+      if (cur?.alive && hasVexCore(cur, 'core_10') && cur._c10TurnMark !== `${this.round}.${this.turnIndex}`) {
         cur._c10TurnMark = `${this.round}.${this.turnIndex}`;
         cur.movesLeft = (cur.movesLeft || 0) + 1;
       }

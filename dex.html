@@ -88,11 +88,16 @@ const state = { group: 'ALL', trig: 'ALL', scope: 'ALL' };
 let filtered = [];
 
 function getPackFile(id) {
-  if (/^(as|tr)_/.test(id)) return 'pack-assault.js';
-  if (/^(tac|mov)_/.test(id)) return 'pack-tactical.js';
-  if (/^(def|sp)_/.test(id)) return 'pack-special.js';
-  if (/^(ag|mh|ec|dr)_/.test(id)) return 'pack-control.js';
-  if (/^(ds|sw)_/.test(id)) return 'pack-chaos.js';
+  if (!id) return 'cards.js';
+  if (id.startsWith('alc_')) return 'pack-alchemy.js';
+  if (id.startsWith('as_')) return 'pack-assault.js';
+  if (id.startsWith('ds_')) return 'pack-chaos.js';
+  if (id.startsWith('ag_')) return 'pack-control.js';
+  if (id.startsWith('omg_')) return 'pack-omega.js';
+  if (id.startsWith('def_')) return 'pack-special.js';
+  if (id.startsWith('tac_')) return 'pack-tactical.js';
+  if (id.startsWith('ter_')) return 'pack-terrain.js';
+  if (id.startsWith('trk_')) return 'pack-trickster.js';
   return 'cards.js';
 }
 

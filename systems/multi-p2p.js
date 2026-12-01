@@ -265,7 +265,7 @@
       <div class="vx-plist" id="vxSlotBox">${renderSlotList(lobbySlots, true)}</div>
       <div class="vx-nrow">
         <button type="button" class="vx-nbtn sec" id="vxAddBot" ${lobbySlots.length >= 4 ? 'disabled' : ''}>+ Thêm Bot</button>
-        <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=71'">← Sảnh</button>
+        <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=87'">← Sảnh</button>
       </div>
       <div class="vx-nrow">
         <button type="button" class="vx-nbtn ok" id="vxStartNet" ${canStart ? '' : 'disabled'}>⚔️ BẮT ĐẦU (${lobbySlots.length}/4)</button>
@@ -294,7 +294,7 @@
       document.getElementById('vxCopyCode').textContent = '✅ Đã copy mã!';
     };
     document.getElementById('vxCopyLink').onclick = () => {
-      const url = `${location.origin}${location.pathname}?v=71&online=join&room=${roomCode}`;
+      const url = `${location.origin}${location.pathname}?v=87&online=join&room=${roomCode}`;
       if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => prompt('Copy link mời:', url));
       else prompt('Copy link mời:', url);
       document.getElementById('vxCopyLink').textContent = '✅ Đã copy link!';
@@ -472,13 +472,13 @@
       ${connectedSlots ? `
         <div class="vx-ncode">${roomCode}</div>
         <div class="vx-plist" id="vxGuestSlotBox">${renderSlotList(connectedSlots, false)}</div>
-        <div class="vx-nrow"><button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=71'">← Rời phòng</button></div>
+        <div class="vx-nrow"><button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=87'">← Rời phòng</button></div>
       ` : `
         <div style="margin-top:8px">
           <input class="vx-ninp" id="vxRoomInp" maxlength="4" style="font:900 22px monospace;letter-spacing:5px;text-transform:uppercase" placeholder="MÃ PHÒNG" value="${preRoom}">
         </div>
         <div class="vx-nrow">
-          <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=71'">← Sảnh</button>
+          <button type="button" class="vx-nbtn sec" onclick="location.href='index.html?v=87'">← Sảnh</button>
           <button type="button" class="vx-nbtn pri" id="vxJoinBtn">🚀 KẾT NỐI</button>
         </div>
       `}

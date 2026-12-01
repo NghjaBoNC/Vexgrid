@@ -719,13 +719,17 @@ function getCardScope(c) {
 }
 function applyNewCardLogic(eng, c, cx, cy, targets, owner, val, buff, mult) {
   const tp = c.effect.type;
+  const tBonus = window.hasVexCore?.(owner, 'core_15') ? 1 : 0;
+  const lavaBonus = window.hasVexCore?.(owner, 'core_01') ? 15 : 0;
+  const dotBonus = window.hasVexCore?.(owner, 'core_08') ? 8 : 0;
   if (['SET_TERRAIN','SANCTUARY_AEGIS','CORE_REACTOR'].includes(tp)) {
     targets.forEach(t => {
       const tType = tp === 'SANCTUARY_AEGIS' ? 'SANCTUARY' : (tp === 'CORE_REACTOR' ? 'OVERCHARGE' : c.effect.terrain);
-      eng.board[t.y][t.x].terrain = { type: tType, turns: c.effect.turns || 3, value: val, ownerId: c.ownerId };
+      const tVal = tType === 'LAVA' ? (val + lavaBonus) : val;
+      eng.board[t.y][t.x].terrain = { type: tType, turns: (c.effect.turns || 3) + tBonus, value: tVal, ownerId: c.ownerId };
     });
     if (tp === 'SANCTUARY_AEGIS') eng.players.forEach(p => { if (p.alive && targets.some(t => t.x===p.x && t.y===p.y)) p.aegis++; });
-    if (tp === 'CORE_REACTOR') eng.players.forEach(p => { if (p.alive && targets.some(t => t.x===p.x && t.y===p.y)) { if (p.id === c.ownerId) p.shield += val; else p.burn = (p.burn||0) + 25; } });
+    if (tp === 'CORE_REACTOR') eng.players.forEach(p => { if (p.alive && targets.some(t => t.x===p.x && t.y===p.y)) { if (p.id === c.ownerId) p.shield += val; else p.burn = (p.burn||0) + 25 + dotBonus; } });
     eng.ui.showFloatFx?.(cx, cy, '🗺️ Địa hình!', '#f0abfc');
     return true;
   }
@@ -734,7 +738,7 @@ function applyNewCardLogic(eng, c, cx, cy, targets, owner, val, buff, mult) {
     targets.forEach(t => {
       if (eng.board[t.y][t.x].terrain) {
         cnt++;
-        eng.board[t.y][t.x].terrain = tp === 'CONVERT_SANCTUARY' ? { type: 'SANCTUARY', turns: 3, value: val, ownerId: c.ownerId } : null;
+        eng.board[t.y][t.x].terrain = tp === 'CONVERT_SANCTUARY' ? { type: 'SANCTUARY', turns: 3 + tBonus, value: val, ownerId: c.ownerId } : null;
       }
     });
     if (owner?.alive) {
@@ -764,19 +768,19 @@ function applyNewCardLogic(eng, c, cx, cy, targets, owner, val, buff, mult) {
     return true;
   }
   if (['POISON','BURN','DETONATE_DOT','PLAGUE_SPREAD','VENOM_SNARE','LEECH_POISON','BLACK_PLAGUE','EXECUTE','EXECUTE_ALL','VIPER_FANG','NEEDLE_STORM','TERRAIN_NUKE','EMP_STORM','INFINITY_BLADE','ORBITAL_HIGH_HP','VEX_APOCALYPSE','ENEMY_HAND_NUKE','NIGHTMARE_HAND','DETONATE_TERRAIN','URANIUM_BLAST','CURSED_STATUE','SINGULARITY','PULL_TERRAIN','DECOY_BLAST','GAMBLE_BOX'].includes(tp)) {
-    if (tp === 'URANIUM_BLAST') targets.forEach(t => { eng.board[t.y][t.x].terrain = { type: 'LAVA', turns: 3, value: 35, ownerId: c.ownerId }; });
-    if (tp === 'CURSED_STATUE') targets.forEach(t => { eng.board[t.y][t.x].terrain = { type: 'CURSED', turns: 3, value: 40, ownerId: c.ownerId }; });
+    if (tp === 'URANIUM_BLAST') targets.forEach(t => { eng.board[t.y][t.x].terrain = { type: 'LAVA', turns: 3 + tBonus, value: 35 + lavaBonus, ownerId: c.ownerId }; });
+    if (tp === 'CURSED_STATUE') targets.forEach(t => { eng.board[t.y][t.x].terrain = { type: 'CURSED', turns: 3 + tBonus, value: 40, ownerId: c.ownerId }; });
     eng.players.forEach(p => {
       if (!p.alive || p.id === c.ownerId) return;
       if (!['ORBITAL_HIGH_HP','VEX_APOCALYPSE'].includes(tp) && !targets.some(t => t.x===p.x && t.y===p.y)) return;
-      if (tp === 'POISON' || tp === 'VENOM_SNARE') { eng.applyDamageHit(p, val + buff, 'STANDARD'); p.poison = (p.poison||0) + val; if (tp === 'VENOM_SNARE') p.movesLeft = 0; }
-      else if (tp === 'BURN') { eng.applyDamageHit(p, val + buff, 'STANDARD'); p.burn = (p.burn||0) + val; }
-      else if (tp === 'PLAGUE_SPREAD') { eng.applyDamageHit(p, val + buff, 'TRUE'); p.poison = (p.poison||0) + val; }
-      else if (tp === 'BLACK_PLAGUE') { p.poison = (p.poison||0) + val; p.burn = (p.burn||0) + val; eng.ui.showFloatFx?.(p.x, p.y, `☠️🔥 +${val}`, '#a3e635'); }
+      if (tp === 'POISON' || tp === 'VENOM_SNARE') { eng.applyDamageHit(p, val + buff, 'STANDARD'); p.poison = (p.poison||0) + val + dotBonus; if (tp === 'VENOM_SNARE') p.movesLeft = 0; }
+      else if (tp === 'BURN') { eng.applyDamageHit(p, val + buff, 'STANDARD'); p.burn = (p.burn||0) + val + dotBonus; }
+      else if (tp === 'PLAGUE_SPREAD') { eng.applyDamageHit(p, val + buff, 'TRUE'); p.poison = (p.poison||0) + val + dotBonus; }
+      else if (tp === 'BLACK_PLAGUE') { const tot = val + dotBonus; p.poison = (p.poison||0) + tot; p.burn = (p.burn||0) + tot; eng.ui.showFloatFx?.(p.x, p.y, `☠️🔥 +${tot}`, '#a3e635'); }
       else if (tp === 'DETONATE_DOT') { const d = ((p.poison||0) + (p.burn||0)) * (c.effect.value || 2); p.poison = 0; p.burn = 0; eng.applyDamageHit(p, Math.max(30, d) + buff, 'TRUE'); }
-      else if (tp === 'LEECH_POISON') { p.poison = (p.poison||0) + val; if (owner?.alive) owner.hp = Math.min(owner.maxHp, owner.hp + p.poison); }
+      else if (tp === 'LEECH_POISON') { p.poison = (p.poison||0) + val + dotBonus; if (owner?.alive) owner.hp = Math.min(owner.maxHp, owner.hp + p.poison); }
       else if (tp === 'EXECUTE' || tp === 'EXECUTE_ALL') eng.applyDamageHit(p, p.hp <= (c.effect.thresh || 120) ? 9999 : (val + buff), 'TRUE');
-      else if (tp === 'VIPER_FANG') { eng.applyDamageHit(p, val + Math.round(p.maxHp * 0.12) + buff, 'TRUE'); p.poison = (p.poison||0) + 25; }
+      else if (tp === 'VIPER_FANG') { eng.applyDamageHit(p, val + Math.round(p.maxHp * 0.12) + buff, 'TRUE'); p.poison = (p.poison||0) + 25 + dotBonus; }
       else if (tp === 'INFINITY_BLADE') { eng.applyDamageHit(p, val + buff, 'STANDARD'); c.effect.value += 15; }
       else eng.applyDamageHit(p, val + buff, 'TRUE');
     });

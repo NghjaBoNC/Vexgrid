@@ -297,19 +297,9 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
       setTimeout(() => toast.remove(), 2400);
     },
     damageAlly(eng, p, rawDmg) {
-      if (!p.alive || rawDmg <= 0) return;
-      if (p.aegis > 0) {
-        p.aegis--;
-        eng.ui?.showFloatFx?.(p.x, p.y, '💎 Chặn 100%!', '#7dd3fc');
-        return;
-      }
-      let dmg = rawDmg;
-      const abs = Math.min(p.shield || 0, dmg);
-      p.shield = (p.shield || 0) - abs;
-      dmg -= abs;
-      eng.ui?.showFloatFx?.(p.x, p.y, `-${rawDmg} 💥`, '#f87171');
-      if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
-      if (p.hp === 0) {
+      if (!p?.alive || rawDmg <= 0) return false;
+      const ok = eng.applyDamageHit(p, rawDmg, 'STANDARD', eng.boss, false);
+      if (ok && p.hp === 0) {
         p.alive = false;
         const hasTeam = eng.players.some(a => a.id !== p.id && (a.alive || a.downed));
         if (hasTeam) {
@@ -321,6 +311,7 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
           this.triggerDeathFx(eng, p);
         }
       }
+      return ok;
     },
     checkRevives(eng) {
       const downedList = eng.players.filter(p => p.downed && !p.alive);
@@ -536,11 +527,17 @@ body.boss-mode #pBar>*,body.boss-mode .p-list>*,body.boss-mode .players>*{
   };
 
   const _hit = VexgridEngine.prototype.applyDamageHit;
-  VexgridEngine.prototype.applyDamageHit = function(p, rawDmg, mode = 'STANDARD') {
+  VexgridEngine.prototype.applyDamageHit = function(p, rawDmg, mode = 'STANDARD', attacker, isThorns) {
     if (!window.__vxBossActive) return _hit.apply(this, arguments);
-    if (p?.isBoss) return BossRaid.damageBoss(this, rawDmg);
-    if (p?.isBossCore) return BossRaid.damageCore(this, p, rawDmg);
-    return false;
+    if (p?.isBoss) {
+      const dmg = (!isThorns && window.applyVexOffensiveCores) ? window.applyVexOffensiveCores(this, p, rawDmg, attacker) : rawDmg;
+      return BossRaid.damageBoss(this, dmg);
+    }
+    if (p?.isBossCore) {
+      const dmg = (!isThorns && window.applyVexOffensiveCores) ? window.applyVexOffensiveCores(this, p, rawDmg, attacker) : rawDmg;
+      return BossRaid.damageCore(this, p, dmg);
+    }
+    return _hit.apply(this, arguments);
   };
 
   const _rb = VexgridEngine.prototype.resolveBatch;
