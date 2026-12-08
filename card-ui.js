@@ -5,17 +5,24 @@ function isSpecialCard(c) {
 (() => {
   const st = document.createElement('style');
   st.textContent = `
-    .h-card{background:linear-gradient(175deg,#1b2438 0%,#0f1422 100%)!important;border-width:1.5px!important;box-shadow:0 5px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15)!important;border-radius:12px!important;position:relative;overflow:hidden}
-    .h-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(255,255,255,.08),transparent 65%);pointer-events:none}
-    .h-card.is-sp{background:linear-gradient(175deg,#28183b 0%,#120f24 100%)!important}
-    .h-card.vx-syn-ready{box-shadow:0 0 16px rgba(251,146,60,.65),0 0 0 1.5px #fb923c!important}
-    .hc-art{background:radial-gradient(circle at 28% 50%,rgba(56,189,248,.14),rgba(8,12,22,.88))!important;border:1px solid rgba(148,163,184,.18)!important;border-radius:9px!important;padding:4px 6px!important}
-    .hc-emblem{display:inline-flex!important;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.12)}
-    .vx-svg-ico{width:21px;height:21px;filter:drop-shadow(0 0 5px currentColor)}
+    .h-card{--c-tint:#38bdf8;background:linear-gradient(168deg,rgba(26,36,56,.92) 0%,rgba(11,15,26,.98) 100%)!important;border-width:1.5px!important;box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.18)!important;border-radius:14px!important;position:relative;overflow:hidden}
+    .h-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% -10%,color-mix(in srgb,var(--c-tint) 32%,transparent),transparent 68%);pointer-events:none}
+    .h-card.is-sp{background:linear-gradient(168deg,rgba(48,22,74,.94) 0%,rgba(14,11,28,.98) 100%)!important}
+    .h-card.vx-syn-ready{box-shadow:0 0 18px rgba(251,146,60,.65),0 0 0 1.5px #fb923c!important}
+    .hc-stage{position:relative;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 3px;margin:2px 0;z-index:2}
+    .hc-orb{position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:radial-gradient(circle,color-mix(in srgb,var(--c-tint) 24%,rgba(15,23,42,.6)),rgba(9,13,22,.4));border:1px solid color-mix(in srgb,var(--c-tint) 38%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--c-tint) 26%,transparent)}
+    .vx-svg-ico{width:23px;height:23px;filter:drop-shadow(0 0 6px currentColor)}
+    .mini-radar{display:grid;grid-template-columns:repeat(5,4px);grid-template-rows:repeat(5,4px);gap:1.5px;padding:3px;background:rgba(7,10,18,.78);border-radius:6px;border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+    .mini-radar span{width:4px;height:4px;border-radius:1px;display:block}
+    .scope-tag{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 5px;border-radius:7px;font-size:10px;font-weight:800;line-height:1.1;border:1px solid;backdrop-filter:blur(4px)}
+    .scope-tag small{font-size:6.8px;letter-spacing:.2px;margin-top:1px}
+    .scope-tag.norm{background:rgba(56,189,248,.14);color:#7dd3fc;border-color:rgba(56,189,248,.45)}
+    .scope-tag.sp{background:rgba(232,121,249,.18);color:#f5d0fe;border-color:rgba(232,121,249,.5)}
     .bc-icon{display:flex!important;align-items:center;justify-content:center;margin:1px auto}
-    .bc-icon .vx-svg-ico{width:16px;height:16px}
-    .b-card{background:linear-gradient(165deg,#1d263b,#101524)!important;border-radius:8px!important;box-shadow:0 3px 9px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14)!important}
-    .vx-syn-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:900;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;padding:0 5px;border-radius:999px;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
+    .bc-icon .vx-svg-ico{width:17px;height:17px}
+    .b-card{--c-tint:#38bdf8;background:linear-gradient(165deg,rgba(26,36,56,.94),rgba(11,16,28,.98))!important;border-radius:9px!important;box-shadow:0 4px 10px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.16)!important}
+    .b-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-tint) 25%,transparent),transparent 70%);pointer-events:none}
+    .vx-syn-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:8.5px;font-weight:900;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;padding:0 5px;border-radius:999px;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.65);pointer-events:none;white-space:nowrap}
   `;
   document.head.appendChild(st);
 })();
@@ -153,9 +160,9 @@ const CardUI = {
     const hitSet = new Set(cells.map(p => `${p.x},${p.y}`)), tp = c.effect?.type;
     let html = '';
     for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
-      let bg = '#1e2233';
-      if (tp === 'MIRROR_STRIKE') bg = (x===2&&y===2) ? '#94a3b8' : ((x===4&&y===4) ? zoneColor : '#1e2233');
-      else if (tp === 'SWAP_MIRROR') bg = (x===2&&y===2) ? '#94a3b8' : (((x===2&&y===1)||(x===2&&y===3)) ? zoneColor : '#1e2233');
+      let bg = 'rgba(30,41,59,.75)';
+      if (tp === 'MIRROR_STRIKE') bg = (x===2&&y===2) ? '#94a3b8' : ((x===4&&y===4) ? zoneColor : bg);
+      else if (tp === 'SWAP_MIRROR') bg = (x===2&&y===2) ? '#94a3b8' : (((x===2&&y===1)||(x===2&&y===3)) ? zoneColor : bg);
       else if (hitSet.has(`${x},${y}`)) bg = zoneColor;
       else if (x === 2 && y === 2) bg = '#64748b';
       html += `<span style="background:${bg}"></span>`;
@@ -164,24 +171,26 @@ const CardUI = {
   },
   renderHandCard(c, idx, isSel) {
     const sp = isSpecialCard(c), rColor = (typeof RARITY_META !== 'undefined' && RARITY_META[c.rarity]?.color) || '#94a3b8';
+    const tint = this._getTint(c);
     const trigMap = { ON_PLACE: '⚡Đặt', ON_ADJACENT: '🧲Cạnh', ON_TURN_END: '⏳Vòng' };
     const dur = c.durability === Infinity ? '∞' : c.durability;
     const badge = this.getSynBadge(c);
-    return `<div class="h-card ${isSel ? 'sel' : ''} ${sp ? 'is-sp' : ''} ${badge ? 'vx-syn-ready' : ''}" style="border-color:${rColor}" onclick="pick(${idx})">
+    return `<div class="h-card ${isSel ? 'sel' : ''} ${sp ? 'is-sp' : ''} ${badge ? 'vx-syn-ready' : ''}" style="--c-tint:${tint};border-color:${rColor}" onclick="pick(${idx})">
       ${badge ? `<span class="vx-syn-tag">${badge}</span>` : ''}
       <div class="hc-top"><span class="hc-trig">${trigMap[c.trigger] || ''}</span><span class="hc-dur">⚡${dur}</span></div>
-      <div class="hc-art ${sp ? 'sp-art' : 'norm-art'}"><span class="hc-emblem ${sp ? 'sp-ico' : 'norm-ico'}">${this.getIcon(c)}</span>${this.getRadarHtml(c)}</div>
+      <div class="hc-stage"><span class="hc-orb">${this.getIcon(c)}</span>${this.getRadarHtml(c)}</div>
       <div class="hc-name" style="color:${rColor}">${c.name}</div>
       <div class="hc-bot"><span class="hc-stat" style="color:${rColor};border-color:${rColor}">${this.getStatText(c)}</span><span class="hc-tier">T${c.priority}</span></div>
     </div>`;
   },
   renderBoardCard(c, isActivating) {
     const sp = isSpecialCard(c), rColor = (typeof RARITY_META !== 'undefined' && RARITY_META[c.rarity]?.color) || '#fff';
+    const tint = this._getTint(c);
     const trigMap = { ON_PLACE: '⚡', ON_ADJACENT: '🧲', ON_TURN_END: '⏳' };
     const dur = c.durability === Infinity ? '∞' : c.durability;
-    return `<div class="b-card ${isActivating ? 'activating' : ''} ${sp ? 'sp-board' : ''}" style="border-color:${rColor}">
+    return `<div class="b-card ${isActivating ? 'activating' : ''} ${sp ? 'sp-board' : ''}" style="--c-tint:${tint};border-color:${rColor}">
       <span class="bc-trig">${trigMap[c.trigger] || ''}</span>
-      <div class="bc-icon ${sp ? 'sp-ico' : 'norm-ico'}">${this.getIcon(c)}</div>
+      <div class="bc-icon">${this.getIcon(c)}</div>
       <b style="color:${rColor}">${c.name}</b>
       <div class="bc-foot"><span>${this.getStatText(c)}</span><span>⚡${dur}</span></div>
     </div>`;
