@@ -5,24 +5,22 @@ function isSpecialCard(c) {
 (() => {
   const st = document.createElement('style');
   st.textContent = `
-    .h-card{--c-tint:#38bdf8;background:linear-gradient(165deg,color-mix(in srgb,var(--c-tint) 26%,#1a2744) 0%,#0b101e 72%)!important;border:1.5px solid color-mix(in srgb,var(--c-tint) 75%,#fff)!important;box-shadow:0 6px 18px rgba(0,0,0,.65),0 0 12px color-mix(in srgb,var(--c-tint) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.28)!important;border-radius:15px!important;position:relative;overflow:hidden}
-    .h-card::before{content:"";position:absolute;top:-18px;left:50%;width:95px;height:95px;transform:translateX(-50%);background:radial-gradient(circle,color-mix(in srgb,var(--c-tint) 38%,transparent),transparent 70%);pointer-events:none}
-    .h-card::after{content:"";position:absolute;bottom:0;left:14%;right:14%;height:2px;background:var(--c-tint);box-shadow:0 0 8px var(--c-tint);border-radius:99px;opacity:.85}
-    .h-card.is-sp{background:linear-gradient(165deg,color-mix(in srgb,var(--c-tint) 32%,#2d1647) 0%,#100c20 74%)!important}
-    .h-card.vx-syn-ready{box-shadow:0 0 18px rgba(251,146,60,.75),0 0 0 1.5px #fb923c!important}
-    .hc-mid{position:relative;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 2px;margin:1px 0;z-index:2}
-    .hc-orb{position:relative;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c-tint) 34%,rgba(255,255,255,.12)),rgba(10,15,28,.55));border:1px solid color-mix(in srgb,var(--c-tint) 55%,rgba(255,255,255,.2));box-shadow:0 4px 12px rgba(0,0,0,.45),0 0 14px color-mix(in srgb,var(--c-tint) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.25)}
-    .vx-svg-ico{width:24px;height:24px;filter:drop-shadow(0 0 7px currentColor)}
-    .mini-radar{display:grid;grid-template-columns:repeat(5,4px);grid-template-rows:repeat(5,4px);gap:1.5px;padding:3px;background:rgba(6,10,20,.65);backdrop-filter:blur(4px);border-radius:7px;border:1px solid rgba(255,255,255,.14)}
-    .mini-radar span{width:4px;height:4px;border-radius:1px;display:block}
-    .scope-tag{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 5px;border-radius:8px;font-size:10px;font-weight:800;line-height:1.1;border:1px solid;backdrop-filter:blur(4px)}
-    .scope-tag small{font-size:6.8px;letter-spacing:.2px;margin-top:1px}
-    .scope-tag.norm{background:rgba(56,189,248,.18);color:#bae6fd;border-color:rgba(56,189,248,.55)}
+    .h-card{--c-tint:#38bdf8;background:linear-gradient(170deg,color-mix(in srgb,var(--c-tint) 32%,#16213e) 0%,#090d18 68%)!important;border:1px solid color-mix(in srgb,var(--c-tint) 65%,rgba(255,255,255,.25))!important;box-shadow:0 8px 20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)!important}
+    .h-card::before{content:"";position:absolute;top:16%;left:50%;width:76px;height:76px;transform:translateX(-50%);background:radial-gradient(circle,color-mix(in srgb,var(--c-tint) 48%,transparent),transparent 70%);pointer-events:none}
+    .h-card.is-sp{background:linear-gradient(170deg,color-mix(in srgb,var(--c-tint) 38%,#2a1442) 0%,#0d091a 70%)!important}
+    .h-card.vx-syn-ready{box-shadow:0 0 18px rgba(251,146,60,.8),0 0 0 1.5px #fb923c!important}
+    .hc-hero{position:relative;flex:1;display:flex;align-items:center;justify-content:center;z-index:2;margin:-2px 0}
+    .hc-hero .vx-svg-ico{width:38px;height:38px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.65)) drop-shadow(0 0 10px currentColor)}
+    .hc-dur-pip{position:absolute;bottom:0;right:2px;font-size:8.5px;font-weight:900;color:#fde047;background:rgba(6,10,20,.72);padding:0 4px;border-radius:5px}
+    .mini-radar{display:grid;grid-template-columns:repeat(5,3.2px);grid-template-rows:repeat(5,3.2px);gap:1px;padding:2px;background:rgba(4,7,15,.72);border-radius:5px;border:1px solid rgba(255,255,255,.12)}
+    .mini-radar span{width:3.2px;height:3.2px;border-radius:.8px;display:block}
+    .scope-tag{padding:1.5px 4px;border-radius:5px;font-size:8px;font-weight:900;line-height:1;border:1px solid}
+    .scope-tag.norm{background:rgba(56,189,248,.18);color:#bae6fd;border-color:rgba(56,189,248,.5)}
     .scope-tag.sp{background:rgba(232,121,249,.22);color:#fae8ff;border-color:rgba(232,121,249,.6)}
     .bc-icon{display:flex!important;align-items:center;justify-content:center;margin:1px auto}
-    .bc-icon .vx-svg-ico{width:17px;height:17px}
-    .b-card{--c-tint:#38bdf8;background:linear-gradient(160deg,color-mix(in srgb,var(--c-tint) 24%,#1d2b4a),#0c1222 78%)!important;border-radius:10px!important;box-shadow:0 4px 12px rgba(0,0,0,.65),0 0 10px color-mix(in srgb,var(--c-tint) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.22)!important}
-    .vx-syn-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:8.5px;font-weight:900;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;padding:0 5px;border-radius:999px;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.65);pointer-events:none;white-space:nowrap}
+    .bc-icon .vx-svg-ico{width:19px;height:19px;filter:drop-shadow(0 0 6px currentColor)}
+    .b-card{--c-tint:#38bdf8;background:linear-gradient(165deg,color-mix(in srgb,var(--c-tint) 28%,#182442),#0a0f1d 76%)!important;box-shadow:0 4px 12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.2)!important}
+    .vx-syn-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:900;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;padding:0 5px;border-radius:999px;z-index:5;pointer-events:none;white-space:nowrap}
   `;
   document.head.appendChild(st);
 })();
@@ -72,7 +70,6 @@ const CardUI = {
     if (/rút|bài|sao|trộm|thẻ|sách|ảo thuật/.test(nm)) return 'cards';
     if (/vương miện|hoàng kim|bất tử|omega|thần/.test(nm)) return 'crown';
     if (/địa|đền|trạm|mạch|vùng|lãnh địa/.test(nm)) return 'terrain';
-
     const fb = {
       DAMAGE:'blade', PIERCE:'spear', SHATTER:'hammer', PERCENT_DMG:'skull', DRAIN:'skull', SHIELD_BURN:'flame',
       KNOCKBACK:'wind', PULL:'vortex', MULTI_HIT:'arrow', SELF_DMG_NUKE:'bomb', HAND_NUKE:'cards', VOID_LIBRARY:'vortex',
@@ -101,16 +98,12 @@ const CardUI = {
   },
   _getTint(c) {
     const els = window.VexSynergyRules?.getElements?.(c) || [];
-    if (els.length && window.VexSynergyRules?.META?.[els[0]]?.color) {
-      return window.VexSynergyRules.META[els[0]].color;
-    }
+    if (els.length && window.VexSynergyRules?.META?.[els[0]]?.color) return window.VexSynergyRules.META[els[0]].color;
     return (typeof RARITY_META !== 'undefined' && RARITY_META[c?.rarity]?.color) || '#38bdf8';
   },
   getIcon(c) {
-    const key = this._pickKey(c);
-    const [d, isFill] = this._PATHS[key] || this._PATHS.bolt;
-    const clr = this._getTint(c);
-    return `<svg class="vx-svg-ico" style="color:${clr}" viewBox="0 0 24 24" ${isFill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}><path d="${d}"/></svg>`;
+    const [d, isFill] = this._PATHS[this._pickKey(c)] || this._PATHS.bolt;
+    return `<svg class="vx-svg-ico" style="color:${this._getTint(c)}" viewBox="0 0 24 24" ${isFill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'}><path d="${d}"/></svg>`;
   },
   getSynBadge(c) {
     if (typeof eng === 'undefined' || !window.VexSynergyRules?.getReadyCombos) return '';
@@ -132,15 +125,15 @@ const CardUI = {
     if (['HEAL','EAT_CARDS_HEAL','HARVEST_TERRAIN','TIME_REWIND'].includes(tp)) return `+${e.value}💚`;
     if (['AEGIS','AEGIS_SHIELD','CONVERT_SHIELD_AEGIS','PHANTOM_CLOAK','IMMORTAL_RELIC','ANTIMATTER_SHIELD'].includes(tp)) return `+${e.value || 1}💎`;
     if (['BUFF_DMG','ETERNAL_CORE','UPGRADE_CARD','GOLDEN_MORPH','CORE_REACTOR'].includes(tp)) return `+${e.value}🔥`;
-    if (tp === 'POISON' || tp === 'VENOM_SNARE' || tp === 'PLAGUE_SPREAD' || tp === 'LEECH_POISON' || tp === 'BLACK_PLAGUE') return `+${e.value}☠️`;
+    if (['POISON','VENOM_SNARE','PLAGUE_SPREAD','LEECH_POISON','BLACK_PLAGUE'].includes(tp)) return `+${e.value}☠️`;
     if (tp === 'BURN') return `+${e.value}🔥`;
-    if (tp === 'REGEN' || tp === 'PHOENIX_BREW' || tp === 'MUTAGEN' || tp === 'RANDOM_BREW') return `+${e.value}🌿`;
-    if (tp === 'THORNS' || tp === 'THORNS_SHIELD') return `+${e.value}🌵`;
+    if (['REGEN','PHOENIX_BREW','MUTAGEN','RANDOM_BREW'].includes(tp)) return `+${e.value}🌿`;
+    if (['THORNS','THORNS_SHIELD'].includes(tp)) return `+${e.value}🌵`;
     if (tp === 'DETONATE_DOT') return 'Nổ Độc×2';
-    if (tp === 'SET_TERRAIN' || tp === 'SANCTUARY_AEGIS' || tp === 'GENESIS_FIELD' || tp === 'CONVERT_SANCTUARY') return 'Địa hình';
+    if (['SET_TERRAIN','SANCTUARY_AEGIS','GENESIS_FIELD','CONVERT_SANCTUARY'].includes(tp)) return 'Địa hình';
     if (tp === 'PRESERVE_ZONE') return 'BấtTửBền';
     if (tp === 'RECHARGE') return `+${e.value || 1}⚡`;
-    if (tp === 'DASH' || tp === 'TELEPORT_STEP') return `+${e.value || 1}🏃`;
+    if (['DASH','TELEPORT_STEP'].includes(tp)) return `+${e.value || 1}🏃`;
     if (['DRAW','DRAW_PLAY','TRICK_DRAW','CLEAR_TERRAIN'].includes(tp)) return `+${e.value || 1}🃏`;
     if (tp === 'FILL_HAND') return 'Đầy🃏';
     if (['STEAL_CARD','CLONE_HAND','GRAND_TRICK'].includes(tp)) return 'Trộm/Sao';
@@ -153,14 +146,14 @@ const CardUI = {
   getRadarHtml(c) {
     const sp = isSpecialCard(c), zoneColor = sp ? '#e879f9' : '#38bdf8';
     const scope = typeof getCardScope === 'function' ? getCardScope(c) : { type: 'POSITIONAL' };
-    if (scope.type === 'RANDOM') return `<div class="scope-tag ${sp ? 'sp' : 'norm'}">❓<small>RANDOM</small></div>`;
-    if (scope.type === 'SELF_BUFF') return `<div class="scope-tag ${sp ? 'sp' : 'norm'}">👤<small>TỰ BUFF</small></div>`;
-    if (scope.type === 'GLOBAL') return `<div class="scope-tag ${sp ? 'sp' : 'norm'}">🌐<small>TOÀN SÂN</small></div>`;
+    if (scope.type === 'RANDOM') return `<span class="scope-tag ${sp ? 'sp' : 'norm'}">RND</span>`;
+    if (scope.type === 'SELF_BUFF') return `<span class="scope-tag ${sp ? 'sp' : 'norm'}">BUFF</span>`;
+    if (scope.type === 'GLOBAL') return `<span class="scope-tag ${sp ? 'sp' : 'norm'}">ALL</span>`;
     const cells = typeof getTargetCells === 'function' ? getTargetCells(2, 2, c.pattern) : [{ x: 2, y: 2 }];
     const hitSet = new Set(cells.map(p => `${p.x},${p.y}`)), tp = c.effect?.type;
     let html = '';
     for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
-      let bg = 'rgba(30,41,59,.75)';
+      let bg = 'rgba(255,255,255,.1)';
       if (tp === 'MIRROR_STRIKE') bg = (x===2&&y===2) ? '#94a3b8' : ((x===4&&y===4) ? zoneColor : bg);
       else if (tp === 'SWAP_MIRROR') bg = (x===2&&y===2) ? '#94a3b8' : (((x===2&&y===1)||(x===2&&y===3)) ? zoneColor : bg);
       else if (hitSet.has(`${x},${y}`)) bg = zoneColor;
@@ -177,8 +170,8 @@ const CardUI = {
     const badge = this.getSynBadge(c);
     return `<div class="h-card ${isSel ? 'sel' : ''} ${sp ? 'is-sp' : ''} ${badge ? 'vx-syn-ready' : ''}" style="--c-tint:${tint};border-color:${rColor}" onclick="pick(${idx})">
       ${badge ? `<span class="vx-syn-tag">${badge}</span>` : ''}
-      <div class="hc-top"><span class="hc-trig">${trigMap[c.trigger] || ''}</span><span class="hc-dur">⚡${dur}</span></div>
-      <div class="hc-mid"><span class="hc-orb">${this.getIcon(c)}</span>${this.getRadarHtml(c)}</div>
+      <div class="hc-top"><span class="hc-trig">${trigMap[c.trigger] || ''}</span>${this.getRadarHtml(c)}</div>
+      <div class="hc-hero">${this.getIcon(c)}<span class="hc-dur-pip">⚡${dur}</span></div>
       <div class="hc-name" style="color:${rColor}">${c.name}</div>
       <div class="hc-bot"><span class="hc-stat" style="color:${rColor}">${this.getStatText(c)}</span><span class="hc-tier">T${c.priority}</span></div>
     </div>`;
