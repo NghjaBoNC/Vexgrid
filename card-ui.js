@@ -5,23 +5,23 @@ function isSpecialCard(c) {
 (() => {
   const st = document.createElement('style');
   st.textContent = `
-    .h-card{--c-tint:#38bdf8;background:linear-gradient(168deg,rgba(26,36,56,.92) 0%,rgba(11,15,26,.98) 100%)!important;border-width:1.5px!important;box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.18)!important;border-radius:14px!important;position:relative;overflow:hidden}
-    .h-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% -10%,color-mix(in srgb,var(--c-tint) 32%,transparent),transparent 68%);pointer-events:none}
-    .h-card.is-sp{background:linear-gradient(168deg,rgba(48,22,74,.94) 0%,rgba(14,11,28,.98) 100%)!important}
-    .h-card.vx-syn-ready{box-shadow:0 0 18px rgba(251,146,60,.65),0 0 0 1.5px #fb923c!important}
-    .hc-stage{position:relative;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 3px;margin:2px 0;z-index:2}
-    .hc-orb{position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:radial-gradient(circle,color-mix(in srgb,var(--c-tint) 24%,rgba(15,23,42,.6)),rgba(9,13,22,.4));border:1px solid color-mix(in srgb,var(--c-tint) 38%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--c-tint) 26%,transparent)}
-    .vx-svg-ico{width:23px;height:23px;filter:drop-shadow(0 0 6px currentColor)}
-    .mini-radar{display:grid;grid-template-columns:repeat(5,4px);grid-template-rows:repeat(5,4px);gap:1.5px;padding:3px;background:rgba(7,10,18,.78);border-radius:6px;border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+    .h-card{--c-tint:#38bdf8;background:linear-gradient(165deg,color-mix(in srgb,var(--c-tint) 26%,#1a2744) 0%,#0b101e 72%)!important;border:1.5px solid color-mix(in srgb,var(--c-tint) 75%,#fff)!important;box-shadow:0 6px 18px rgba(0,0,0,.65),0 0 12px color-mix(in srgb,var(--c-tint) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.28)!important;border-radius:15px!important;position:relative;overflow:hidden}
+    .h-card::before{content:"";position:absolute;top:-18px;left:50%;width:95px;height:95px;transform:translateX(-50%);background:radial-gradient(circle,color-mix(in srgb,var(--c-tint) 38%,transparent),transparent 70%);pointer-events:none}
+    .h-card::after{content:"";position:absolute;bottom:0;left:14%;right:14%;height:2px;background:var(--c-tint);box-shadow:0 0 8px var(--c-tint);border-radius:99px;opacity:.85}
+    .h-card.is-sp{background:linear-gradient(165deg,color-mix(in srgb,var(--c-tint) 32%,#2d1647) 0%,#100c20 74%)!important}
+    .h-card.vx-syn-ready{box-shadow:0 0 18px rgba(251,146,60,.75),0 0 0 1.5px #fb923c!important}
+    .hc-mid{position:relative;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 2px;margin:1px 0;z-index:2}
+    .hc-orb{position:relative;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c-tint) 34%,rgba(255,255,255,.12)),rgba(10,15,28,.55));border:1px solid color-mix(in srgb,var(--c-tint) 55%,rgba(255,255,255,.2));box-shadow:0 4px 12px rgba(0,0,0,.45),0 0 14px color-mix(in srgb,var(--c-tint) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.25)}
+    .vx-svg-ico{width:24px;height:24px;filter:drop-shadow(0 0 7px currentColor)}
+    .mini-radar{display:grid;grid-template-columns:repeat(5,4px);grid-template-rows:repeat(5,4px);gap:1.5px;padding:3px;background:rgba(6,10,20,.65);backdrop-filter:blur(4px);border-radius:7px;border:1px solid rgba(255,255,255,.14)}
     .mini-radar span{width:4px;height:4px;border-radius:1px;display:block}
-    .scope-tag{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 5px;border-radius:7px;font-size:10px;font-weight:800;line-height:1.1;border:1px solid;backdrop-filter:blur(4px)}
+    .scope-tag{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 5px;border-radius:8px;font-size:10px;font-weight:800;line-height:1.1;border:1px solid;backdrop-filter:blur(4px)}
     .scope-tag small{font-size:6.8px;letter-spacing:.2px;margin-top:1px}
-    .scope-tag.norm{background:rgba(56,189,248,.14);color:#7dd3fc;border-color:rgba(56,189,248,.45)}
-    .scope-tag.sp{background:rgba(232,121,249,.18);color:#f5d0fe;border-color:rgba(232,121,249,.5)}
+    .scope-tag.norm{background:rgba(56,189,248,.18);color:#bae6fd;border-color:rgba(56,189,248,.55)}
+    .scope-tag.sp{background:rgba(232,121,249,.22);color:#fae8ff;border-color:rgba(232,121,249,.6)}
     .bc-icon{display:flex!important;align-items:center;justify-content:center;margin:1px auto}
     .bc-icon .vx-svg-ico{width:17px;height:17px}
-    .b-card{--c-tint:#38bdf8;background:linear-gradient(165deg,rgba(26,36,56,.94),rgba(11,16,28,.98))!important;border-radius:9px!important;box-shadow:0 4px 10px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.16)!important}
-    .b-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-tint) 25%,transparent),transparent 70%);pointer-events:none}
+    .b-card{--c-tint:#38bdf8;background:linear-gradient(160deg,color-mix(in srgb,var(--c-tint) 24%,#1d2b4a),#0c1222 78%)!important;border-radius:10px!important;box-shadow:0 4px 12px rgba(0,0,0,.65),0 0 10px color-mix(in srgb,var(--c-tint) 22%,transparent),inset 0 1px 0 rgba(255,255,255,.22)!important}
     .vx-syn-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:8.5px;font-weight:900;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;padding:0 5px;border-radius:999px;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.65);pointer-events:none;white-space:nowrap}
   `;
   document.head.appendChild(st);
@@ -178,9 +178,9 @@ const CardUI = {
     return `<div class="h-card ${isSel ? 'sel' : ''} ${sp ? 'is-sp' : ''} ${badge ? 'vx-syn-ready' : ''}" style="--c-tint:${tint};border-color:${rColor}" onclick="pick(${idx})">
       ${badge ? `<span class="vx-syn-tag">${badge}</span>` : ''}
       <div class="hc-top"><span class="hc-trig">${trigMap[c.trigger] || ''}</span><span class="hc-dur">⚡${dur}</span></div>
-      <div class="hc-stage"><span class="hc-orb">${this.getIcon(c)}</span>${this.getRadarHtml(c)}</div>
+      <div class="hc-mid"><span class="hc-orb">${this.getIcon(c)}</span>${this.getRadarHtml(c)}</div>
       <div class="hc-name" style="color:${rColor}">${c.name}</div>
-      <div class="hc-bot"><span class="hc-stat" style="color:${rColor};border-color:${rColor}">${this.getStatText(c)}</span><span class="hc-tier">T${c.priority}</span></div>
+      <div class="hc-bot"><span class="hc-stat" style="color:${rColor}">${this.getStatText(c)}</span><span class="hc-tier">T${c.priority}</span></div>
     </div>`;
   },
   renderBoardCard(c, isActivating) {
