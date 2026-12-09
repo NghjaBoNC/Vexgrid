@@ -54,7 +54,7 @@ window.fitBoard = function() {
   const wrap = document.getElementById('boardWrap');
   const box = document.getElementById('boardBox');
   if (!wrap || !box) return;
-  const maxW = wrap.clientWidth - 12;
+  const maxW = wrap.clientWidth - 16;
   const maxH = wrap.clientHeight - 8;
   const cap = innerWidth >= 768 ? 500 : 440;
   const sz = Math.max(200, Math.floor(Math.min(maxW, maxH, cap)));
