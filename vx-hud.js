@@ -35,14 +35,31 @@ window.drawPlayers = function() {
   const me = window.getLocalVexPlayer ? window.getLocalVexPlayer(eng) : eng.players[0];
   pGrid.innerHTML = eng.players.map(p => {
     const pct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
-    const sideCls = (me && p.id === me.id) ? 'is-me' : 'is-opp';
-    const mv = p.movesLeft > 0 ? ` <small style="color:#34D399">🏃${p.movesLeft}</small>` : '';
+    const isMe = !!(me && p.id === me.id);
+    const sideCls = isMe ? 'is-me' : 'is-opp';
+    const isTurn = p.id === eng.currentPlayer.id;
+    const roleTxt = !p.alive ? 'Đã hạ gục' : (isTurn ? '● Đang hành động' : (isMe ? 'Bạn' : 'Đối thủ'));
+    const mv = p.movesLeft > 0 ? `<span class="stat-badge stat-mov">🏃${p.movesLeft}</span>` : '';
     const shd = p.shield ? `<span class="stat-badge stat-shd">+${p.shield}🛡</span>` : '';
     const aeg = p.aegis ? `<span class="stat-badge stat-aeg">💎${p.aegis}</span>` : '';
-    return `<div class="p-box ${sideCls} ${p.id===eng.currentPlayer.id?'act':''} ${!p.alive?'dead':''}">
-      <div class="p-row"><span class="p-name">${p.symbol} ${p.name}${p.isBot?' 🤖':''}${mv}</span><span class="p-stats">${p.hp}HP${shd}${aeg}</span></div>
-      <div class="hp-bg"><div class="hp-ghost" style="width:${pct}%"></div><div class="hp-bar" style="width:${pct}%"></div></div></div>`;
+    return `<div class="p-box ${sideCls} ${isTurn?'act':''} ${!p.alive?'dead':''}">
+      <div class="p-top-line"><span class="p-name">${p.symbol} ${p.name}${p.isBot?' 🤖':''}</span><span class="p-hp-val">${p.hp}<small>HP</small></span></div>
+      <div class="hp-bg"><div class="hp-ghost" style="width:${pct}%"></div><div class="hp-bar" style="width:${pct}%"></div></div>
+      <div class="p-bot-line"><span class="p-role">${roleTxt}</span><span class="p-badges">${mv}${shd}${aeg}</span></div>
+    </div>`;
   }).join('');
+};
+
+window.fitBoard = function() {
+  const wrap = document.getElementById('boardWrap');
+  const box = document.getElementById('boardBox');
+  if (!wrap || !box) return;
+  const maxW = wrap.clientWidth - 12;
+  const maxH = wrap.clientHeight - 8;
+  const cap = innerWidth >= 768 ? 500 : 440;
+  const sz = Math.max(200, Math.floor(Math.min(maxW, maxH, cap)));
+  box.style.width = sz + 'px';
+  box.style.height = sz + 'px';
 };
 
 if (typeof drawAll === 'function') drawAll();
