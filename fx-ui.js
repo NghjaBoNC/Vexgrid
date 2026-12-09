@@ -63,14 +63,16 @@
   document.body.appendChild(cv);
   const ctx = cv.getContext('2d');
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  const pts = [], rings = [], squares = [], slashes = [], bolts = [], spirals = [], runes = [], floats = [];
-  let fxRunning = false, cachedBoardEl = null, cellMetrics = null, lastShakeAt = 0;
+  const pts = [], rings = [], squares = [], slashes = [], bolts = [], spirals = [], runes = [], floats = [], sweeps = [];
+  let fxRunning = false, cachedBoardEl = null, cellMetrics = null, boardRect = null, lastShakeAt = 0;
 
   const getBoardEl = () => (cachedBoardEl && cachedBoardEl.isConnected) ? cachedBoardEl : (cachedBoardEl = document.getElementById('board'));
 
   function refreshCellMetrics() {
     const bEl = getBoardEl();
     if (!bEl || bEl.children.length < 25) return null;
+    const br = bEl.getBoundingClientRect();
+    boardRect = { left: br.left, top: br.top, width: br.width, height: br.height, cx: br.left + br.width * 0.5, cy: br.top + br.height * 0.5 };
     const arr = new Array(25);
     for (let i = 0; i < 25; i++) {
       const r = bEl.children[i].getBoundingClientRect();
@@ -85,9 +87,13 @@
     cv.height = Math.floor(innerHeight * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cellMetrics = null;
+    boardRect = null;
   };
   rsz();
-  addEventListener('resize', rsz); if (typeof ResizeObserver !== 'undefined' && getBoardEl()) new ResizeObserver(() => { cellMetrics = null; }).observe(getBoardEl());
+  addEventListener('resize', rsz);
+  if (typeof ResizeObserver !== 'undefined' && getBoardEl()) {
+    new ResizeObserver(() => { cellMetrics = null; boardRect = null; }).observe(getBoardEl());
+  }
 
   function triggerScreenShake() {
     const now = performance.now();
@@ -111,6 +117,16 @@
     fxRunning = true;
     requestAnimationFrame(loop);
   }
+
+  function spawnGlobalSweep(color = '#A66CFF') {
+    if (!boardRect) refreshCellMetrics();
+    if (!boardRect) return;
+    sweeps.push({ ...boardRect, prog: 0, a: 1, c: color });
+    rings.push({ x: boardRect.cx, y: boardRect.cy, rad: boardRect.width * 0.08, max: boardRect.width * 0.68, a: 0.9, delay: 0, c: color });
+    if (sweeps.length > 4) sweeps.shift();
+    wakeFxLoop();
+  }
+
   function pickCardFxStyle(c) {
     if (!c) return { style: 'SQUARE_PULSE', color: '#42CFFF' };
     const tp = c.effect?.type || '';
@@ -126,26 +142,29 @@
 
   function getCellPos(x, y) {
     const m = cellMetrics || refreshCellMetrics();
-    return m ? m[y * 5 + x] : null;
+    if (!m) return null;
+    const xi = Number(x), yi = Number(y);
+    if (!Number.isFinite(xi) || !Number.isFinite(yi) || xi < 0 || xi > 4 || yi < 0 || yi > 4) return m[12];
+    return m[yi * 5 + xi] || m[12];
   }
 
-  function spawnRichFx(x, y, style = 'SQUARE_PULSE', color = '#42CFFF') {
+  function spawnRichFx(x, y, style = 'SQUARE_PULSE', color = '#42CFFF', lite = false) {
     const pos = getCellPos(x, y);
     if (!pos) return;
     const { cx, cy, w } = pos;
     if (style === 'SQUARE_PULSE') {
-      squares.push({ x: cx, y: cy, sz: w * 0.28, max: w * 1.02, a: 1, rot: 0, c: color });
-      for (let i = 0; i < 4; i++) { const ang = (Math.PI / 2) * i; pts.push({ x: cx, y: cy, vx: Math.cos(ang) * 2.1, vy: Math.sin(ang) * 2.1, a: 1, sz: 2.6, c: color, shape: 'sq' }); }
+      squares.push({ x: cx, y: cy, sz: w * 0.28, max: w * 0.98, a: lite ? 0.72 : 1, rot: 0, c: color });
+      if (!lite) for (let i = 0; i < 4; i++) { const ang = (Math.PI / 2) * i; pts.push({ x: cx, y: cy, vx: Math.cos(ang) * 2.1, vy: Math.sin(ang) * 2.1, a: 1, sz: 2.6, c: color, shape: 'sq' }); }
     } else if (style === 'RIPPLE_WAVE') {
       rings.push({ x: cx, y: cy, rad: w * 0.12, max: w * 0.9, a: 1, delay: 0, c: color });
-      rings.push({ x: cx, y: cy, rad: w * 0.08, max: w * 0.72, a: 0.8, delay: 5, c: '#a7f3d0' });
-      for (let i = 0; i < 5; i++) pts.push({ x: cx + (Math.random() - .5) * w * .45, y: cy, vx: (Math.random() - .5) * .5, vy: -1.1 - Math.random() * 1.1, a: 1, sz: 2.6, c: color });
+      if (!lite) rings.push({ x: cx, y: cy, rad: w * 0.08, max: w * 0.72, a: 0.8, delay: 5, c: '#a7f3d0' });
+      for (let i = 0; i < (lite ? 2 : 5); i++) pts.push({ x: cx + (Math.random() - .5) * w * .45, y: cy, vx: (Math.random() - .5) * .5, vy: -1.1 - Math.random() * 1.1, a: 1, sz: 2.6, c: color });
     } else if (style === 'CROSS_SLASH') {
       slashes.push({ x: cx, y: cy, len: w * 0.86, ang: -0.785, a: 1, c: color });
       slashes.push({ x: cx, y: cy, len: w * 0.86, ang: 0.785, a: 1, c: '#ffffff' });
-      for (let i = 0; i < 6; i++) { const ang = Math.random() * 6.28, spd = 2.1 + Math.random() * 2.8; pts.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, a: 1, sz: 2.4, c: i % 2 ? '#F5B94D' : color }); }
+      for (let i = 0; i < (lite ? 3 : 6); i++) { const ang = Math.random() * 6.28, spd = 2.1 + Math.random() * 2.8; pts.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, a: 1, sz: 2.4, c: i % 2 ? '#F5B94D' : color }); }
     } else if (style === 'LIGHTNING_ARC') {
-      for (let b = 0; b < 3; b++) {
+      for (let b = 0; b < (lite ? 2 : 3); b++) {
         const baseAng = (Math.PI * 2 / 3) * b + (Math.random() - .5) * 0.5, segs = [{ x: cx, y: cy }];
         for (let s = 1; s <= 3; s++) { const dist = (w * 0.45) * (s / 3), jit = (Math.random() - .5) * 10; segs.push({ x: cx + Math.cos(baseAng) * dist - Math.sin(baseAng) * jit, y: cy + Math.sin(baseAng) * dist + Math.cos(baseAng) * jit }); }
         bolts.push({ segs, a: 1, c: b === 0 ? '#ffffff' : color });
@@ -157,18 +176,19 @@
       runes.push({ x: cx, y: cy, rad: w * 0.22, max: w * 0.6, rot: 0, a: 1, c: color });
     } else if (style === 'FIRE_NOVA') {
       rings.push({ x: cx, y: cy, rad: w * 0.12, max: w * 0.88, a: 1, delay: 0, c: '#f97316' });
-      for (let i = 0; i < 8; i++) { const ang = Math.random() * 6.28, spd = 1.4 + Math.random() * 2.2; pts.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.7, a: 1, sz: 3, c: i % 3 === 0 ? '#F5B94D' : '#fb923c' }); }
+      for (let i = 0; i < (lite ? 3 : 8); i++) { const ang = Math.random() * 6.28, spd = 1.4 + Math.random() * 2.2; pts.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.7, a: 1, sz: 3, c: i % 3 === 0 ? '#F5B94D' : '#fb923c' }); }
     }
-    if (pts.length > 65) pts.splice(0, pts.length - 65);
-    if (rings.length > 16) rings.splice(0, rings.length - 16);
-    if (squares.length > 16) squares.splice(0, squares.length - 16);
+    if (pts.length > 110) pts.splice(0, pts.length - 110);
+    if (rings.length > 36) rings.splice(0, rings.length - 36);
+    if (squares.length > 36) squares.splice(0, squares.length - 36);
     wakeFxLoop();
   }
 
   function spawnCanvasFloat(x, y, text, color) {
     const pos = getCellPos(x, y);
     if (!pos) return;
-    const sameCellCount = floats.filter(f => f.cellKey === `${x},${y}` && f.a > 0.55).length;
+    const key = `${x},${y}`;
+    const sameCellCount = floats.filter(f => f.cellKey === key && f.a > 0.55).length;
     floats.push({
       x: pos.cx,
       y: pos.cy - 6 - sameCellCount * 15,
@@ -176,9 +196,9 @@
       text: String(text),
       color: color || '#DDE8F5',
       a: 1,
-      cellKey: `${x},${y}`
+      cellKey: key
     });
-    if (floats.length > 14) floats.shift();
+    if (floats.length > 32) floats.shift();
     wakeFxLoop();
   }
 
@@ -219,17 +239,37 @@
   }
 
   function loop() {
-    if (!pts.length && !rings.length && !squares.length && !slashes.length && !bolts.length && !spirals.length && !runes.length && !floats.length) {
+    if (!sweeps.length && !pts.length && !rings.length && !squares.length && !slashes.length && !bolts.length && !spirals.length && !runes.length && !floats.length) {
       ctx.clearRect(0, 0, innerWidth, innerHeight);
       fxRunning = false;
       return;
     }
     ctx.clearRect(0, 0, innerWidth, innerHeight);
 
+    for (let i = sweeps.length - 1; i >= 0; i--) {
+      const sw = sweeps[i];
+      sw.prog += 0.055;
+      sw.a -= 0.032;
+      if (sw.a <= 0) { sweeps.splice(i, 1); continue; }
+      const scanY = sw.top + sw.height * Math.min(1, sw.prog);
+      ctx.save();
+      ctx.globalAlpha = sw.a * 0.22;
+      ctx.fillStyle = sw.c;
+      ctx.fillRect(sw.left, sw.top, sw.width, sw.height);
+      ctx.globalAlpha = sw.a;
+      ctx.strokeStyle = sw.c;
+      ctx.lineWidth = 2.6;
+      ctx.strokeRect(sw.left, sw.top, sw.width, sw.height);
+      ctx.beginPath();
+      ctx.moveTo(sw.left, scanY);
+      ctx.lineTo(sw.left + sw.width, scanY);
+      ctx.stroke();
+      ctx.restore();
+    }
     for (let i = squares.length - 1; i >= 0; i--) {
       const q = squares[i]; q.sz += (q.max - q.sz) * 0.24; q.a -= 0.042;
       if (q.a <= 0) { squares.splice(i, 1); continue; }
-      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.globalAlpha = q.a; ctx.strokeStyle = q.c; ctx.lineWidth = 2.4;
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.globalAlpha = q.a; ctx.strokeStyle = q.c; ctx.lineWidth = 2.2;
       ctx.strokeRect(-q.sz / 2, -q.sz / 2, q.sz, q.sz); ctx.restore();
     }
     for (let i = rings.length - 1; i >= 0; i--) {
@@ -331,6 +371,8 @@
     const origDraw = window.drawBoard;
     window.drawBoard = function() {
       const r = origDraw.apply(this, arguments);
+      cellMetrics = null;
+      boardRect = null;
       paintBoardEnhancements();
       return r;
     };
@@ -360,7 +402,13 @@
       if (eng.ui.highlightActiveZone) {
         const _haz = eng.ui.highlightActiveZone;
         eng.ui.highlightActiveZone = async function(cs, srcs = []) {
-          (cs || []).forEach(c => spawnRichFx(c.x, c.y, 'SQUARE_PULSE', '#42CFFF'));
+          const list = cs || [];
+          if (list.length >= 15) {
+            spawnGlobalSweep('#A66CFF');
+            list.forEach(c => spawnRichFx(c.x, c.y, 'SQUARE_PULSE', '#42CFFF', true));
+          } else {
+            list.forEach(c => spawnRichFx(c.x, c.y, 'SQUARE_PULSE', '#42CFFF'));
+          }
           (srcs || []).forEach(s => spawnRichFx(s.x, s.y, 'RUNE_HEX', '#F5B94D'));
           return await _haz.apply(this, arguments);
         };
@@ -374,6 +422,8 @@
       const cardObj = this.currentPlayer?.hand?.[idx] ? { ...this.currentPlayer.hand[idx] } : null;
       const ok = await _origPlaceFx.apply(this, arguments);
       if (ok && cardObj && cardObj.durability === 1) {
+        const scope = typeof getCardScope === 'function' ? getCardScope(cardObj) : null;
+        if (scope?.type === 'GLOBAL') spawnGlobalSweep('#A66CFF');
         const fx = pickCardFxStyle(cardObj);
         spawnRichFx(x, y, fx.style, fx.color);
         window.VexSfx?.play(fx.style);
