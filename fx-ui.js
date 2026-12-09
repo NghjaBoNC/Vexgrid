@@ -1,7 +1,7 @@
 (() => {
   const st = document.createElement('style');
   st.textContent = `
-    #vxFx{position:fixed;inset:0;pointer-events:none;z-index:85}
+    #vxFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:85}
     #fxLayer{display:none!important}
     .top,.p-box,.desc-bar,.modal,.vx-drawer{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
     #vxVignette{position:fixed;inset:0;pointer-events:none;z-index:84;opacity:0;transition:opacity .26s ease-out}
@@ -87,7 +87,7 @@
     cellMetrics = null;
   };
   rsz();
-  addEventListener('resize', rsz);
+  addEventListener('resize', rsz); if (typeof ResizeObserver !== 'undefined' && getBoardEl()) new ResizeObserver(() => { cellMetrics = null; }).observe(getBoardEl());
 
   function triggerScreenShake() {
     const now = performance.now();
