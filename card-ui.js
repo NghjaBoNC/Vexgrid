@@ -5,22 +5,35 @@ function isSpecialCard(c) {
 (() => {
   const st = document.createElement('style');
   st.textContent = `
-    .h-card{--c-tint:#38bdf8;background:linear-gradient(170deg,color-mix(in srgb,var(--c-tint) 32%,#16213e) 0%,#090d18 68%)!important;border:1px solid color-mix(in srgb,var(--c-tint) 65%,rgba(255,255,255,.25))!important;box-shadow:0 8px 20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)!important}
-    .h-card::before{content:"";position:absolute;top:16%;left:50%;width:76px;height:76px;transform:translateX(-50%);background:radial-gradient(circle,color-mix(in srgb,var(--c-tint) 48%,transparent),transparent 70%);pointer-events:none}
-    .h-card.is-sp{background:linear-gradient(170deg,color-mix(in srgb,var(--c-tint) 38%,#2a1442) 0%,#0d091a 70%)!important}
-    .h-card.vx-syn-ready{box-shadow:0 0 18px rgba(251,146,60,.8),0 0 0 1.5px #fb923c!important}
-    .hc-hero{position:relative;flex:1;display:flex;align-items:center;justify-content:center;z-index:2;margin:-2px 0}
-    .hc-hero .vx-svg-ico{width:38px;height:38px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.65)) drop-shadow(0 0 10px currentColor)}
-    .hc-dur-pip{position:absolute;bottom:0;right:2px;font-size:8.5px;font-weight:900;color:#fde047;background:rgba(6,10,20,.72);padding:0 4px;border-radius:5px}
-    .mini-radar{display:grid;grid-template-columns:repeat(5,3.2px);grid-template-rows:repeat(5,3.2px);gap:1px;padding:2px;background:rgba(4,7,15,.72);border-radius:5px;border:1px solid rgba(255,255,255,.12)}
-    .mini-radar span{width:3.2px;height:3.2px;border-radius:.8px;display:block}
-    .scope-tag{padding:1.5px 4px;border-radius:5px;font-size:8px;font-weight:900;line-height:1;border:1px solid}
+    .h-card{--c-tint:#38bdf8;flex:0 0 108px!important;height:144px!important;padding:5px!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:2px!important;overflow:hidden!important;background:linear-gradient(170deg,color-mix(in srgb,var(--c-tint) 28%,#16213e) 0%,#090d18 72%)!important;border:1.5px solid color-mix(in srgb,var(--c-tint) 65%,rgba(255,255,255,.22))!important;box-shadow:0 6px 14px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.18)!important}
+    @media(min-width:768px){.h-card{flex:0 0 120px!important;height:156px!important;padding:6px!important}}
+    .h-card::before{content:"";position:absolute;top:24%;left:36%;width:64px;height:64px;transform:translateX(-50%);background:radial-gradient(circle,color-mix(in srgb,var(--c-tint) 42%,transparent),transparent 70%);pointer-events:none}
+    .h-card.is-sp{background:linear-gradient(170deg,color-mix(in srgb,var(--c-tint) 34%,#2a1442) 0%,#0d091a 74%)!important}
+    .h-card.vx-syn-ready{box-shadow:0 0 14px rgba(251,146,60,.75),0 0 0 1.5px #fb923c!important}
+    .hc-head{display:flex;align-items:center;justify-content:space-between;gap:2px;width:100%;z-index:2;flex-shrink:0}
+    .hc-el{display:inline-flex;align-items:center;gap:2px;padding:1px 4px;border-radius:4px;font-size:8px;font-weight:900;line-height:1.1;background:rgba(6,10,20,.78);border:1px solid currentColor;white-space:nowrap;max-width:54px;overflow:hidden;text-overflow:ellipsis}
+    .hc-trig{padding:1px 4px;border-radius:4px;font-size:8px;font-weight:900;line-height:1.1;background:rgba(15,23,42,.88);color:#e2e8f0;border:1px solid rgba(148,163,184,.38);white-space:nowrap}
+    .hc-trig.t-place{color:#fde047;border-color:rgba(250,204,21,.45)}
+    .hc-trig.t-adj{color:#38bdf8;border-color:rgba(56,189,248,.45)}
+    .hc-trig.t-end{color:#c084fc;border-color:rgba(192,132,252,.45)}
+    .vx-syn-bar{width:100%;text-align:center;font-size:8px;font-weight:900;line-height:1.25;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;padding:1px 4px;border-radius:4px;z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+    .hc-mid{position:relative;flex:1;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 2px;z-index:2;min-height:0}
+    .hc-ico-box{flex:1;display:flex;align-items:center;justify-content:center;min-width:0}
+    .hc-ico-box .vx-svg-ico{width:34px;height:34px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.65))}
+    .hc-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:3px;flex-shrink:0}
+    .hc-dur-pip{font-size:8.5px;font-weight:900;line-height:1.1;color:#fde047;background:rgba(6,10,20,.85);border:1px solid rgba(250,204,21,.4);padding:1px 4px;border-radius:4px;white-space:nowrap}
+    .mini-radar{display:grid;grid-template-columns:repeat(5,3.8px);grid-template-rows:repeat(5,3.8px);gap:1px;padding:2px;background:rgba(4,7,15,.85);border-radius:4px;border:1px solid rgba(255,255,255,.16)}
+    .mini-radar span{width:3.8px;height:3.8px;border-radius:.8px;display:block}
+    .scope-tag{padding:2px 4px;border-radius:4px;font-size:7.5px;font-weight:900;line-height:1.1;border:1px solid;white-space:nowrap}
     .scope-tag.norm{background:rgba(56,189,248,.18);color:#bae6fd;border-color:rgba(56,189,248,.5)}
     .scope-tag.sp{background:rgba(232,121,249,.22);color:#fae8ff;border-color:rgba(232,121,249,.6)}
+    .hc-name{font-size:10px!important;font-weight:800!important;line-height:1.12!important;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;z-index:2;flex-shrink:0;min-height:22px}
+    .hc-bot{display:flex;align-items:center;justify-content:space-between;gap:2px;padding-top:2px;border-top:1px solid rgba(255,255,255,.1);z-index:2;flex-shrink:0}
+    .hc-stat{font-size:9px;font-weight:900;padding:1px 4px;border-radius:4px;background:rgba(6,10,20,.82);border:1px solid rgba(255,255,255,.14);white-space:nowrap}
+    .hc-tier{font-size:8.5px;font-weight:900;color:#94a3b8;white-space:nowrap}
     .bc-icon{display:flex!important;align-items:center;justify-content:center;margin:1px auto}
-    .bc-icon .vx-svg-ico{width:19px;height:19px;filter:drop-shadow(0 0 6px currentColor)}
-    .b-card{--c-tint:#38bdf8;background:linear-gradient(165deg,color-mix(in srgb,var(--c-tint) 28%,#182442),#0a0f1d 76%)!important;box-shadow:0 4px 12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.2)!important}
-    .vx-syn-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:8px;font-weight:900;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;padding:0 5px;border-radius:999px;z-index:5;pointer-events:none;white-space:nowrap}
+    .bc-icon .vx-svg-ico{width:19px;height:19px}
+    .b-card{--c-tint:#38bdf8;background:linear-gradient(165deg,color-mix(in srgb,var(--c-tint) 28%,#182442),#0a0f1d 76%)!important;box-shadow:0 4px 10px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.18)!important}
   `;
   document.head.appendChild(st);
 })();
@@ -47,6 +60,20 @@ const CardUI = {
     crown: ['M3 18h18l-2-10-4 4-3-6-3 6-4-4-2 10z', 1],
     terrain: ['M3 19l6-10 4 6 3-4 5 8H3z', 1],
     eye: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 0]
+  },
+  _EL_FALLBACK: {
+    FIRE: { icon: '🔥', name: 'Hỏa', color: '#fb923c' },
+    WATER: { icon: '💧', name: 'Thủy', color: '#38bdf8' },
+    LIGHTNING: { icon: '⚡', name: 'Lôi', color: '#facc15' },
+    WIND: { icon: '🌪️', name: 'Phong', color: '#5eead4' },
+    EARTH: { icon: '🪨', name: 'Thổ', color: '#d97706' },
+    ICE: { icon: '❄️', name: 'Băng', color: '#7dd3fc' },
+    HOLY: { icon: '✨', name: 'Thánh', color: '#34d399' },
+    SHADOW: { icon: '🌑', name: 'Ám', color: '#c084fc' },
+    VOID: { icon: '🌀', name: 'Hư Vô', color: '#a855f7' },
+    POISON: { icon: '☠️', name: 'Độc', color: '#4ade80' },
+    TECH: { icon: '⚙️', name: 'Cơ', color: '#94a3b8' },
+    ARCANE: { icon: '🔮', name: 'Bí', color: '#e879f9' }
   },
   _pickKey(c) {
     const nm = (c?.name || '').toLowerCase();
@@ -95,6 +122,26 @@ const CardUI = {
       BLOOD_PACT:'skull', IMMORTAL_RELIC:'crown', EMP_STORM:'bolt', INFINITY_BLADE:'blade', VEX_APOCALYPSE:'crown'
     };
     return fb[tp] || 'bolt';
+  },
+  _getElementInfo(c) {
+    const els = window.VexSynergyRules?.getElements?.(c) || [];
+    if (!els.length) {
+      const catMap = {
+        attack: { icon: '⚔️', name: 'Công', color: '#f87171' },
+        defense: { icon: '🛡️', name: 'Thủ', color: '#38bdf8' },
+        utility: { icon: '🔧', name: 'Hỗ trợ', color: '#a78bfa' },
+        trap: { icon: '🪤', name: 'Bẫy', color: '#fbbf24' }
+      };
+      return catMap[c?.category] || { icon: '❖', name: 'Thẻ', color: '#94a3b8' };
+    }
+    const meta = window.VexSynergyRules?.META || {};
+    const fbFirst = this._EL_FALLBACK[els[0]] || { icon: '❖', name: els[0], color: '#38bdf8' };
+    const first = meta[els[0]] || fbFirst;
+    const icon = els.map(k => (meta[k]?.icon || this._EL_FALLBACK[k]?.icon || '')).join('');
+    const name = els.length > 1
+      ? els.map(k => (this._EL_FALLBACK[k]?.name || meta[k]?.name || k)).join('+')
+      : (this._EL_FALLBACK[els[0]]?.name || meta[els[0]]?.name || els[0]);
+    return { icon: icon || fbFirst.icon, name, color: first.color || fbFirst.color };
   },
   _getTint(c) {
     const els = window.VexSynergyRules?.getElements?.(c) || [];
@@ -146,18 +193,18 @@ const CardUI = {
   getRadarHtml(c) {
     const sp = isSpecialCard(c), zoneColor = sp ? '#e879f9' : '#38bdf8';
     const scope = typeof getCardScope === 'function' ? getCardScope(c) : { type: 'POSITIONAL' };
-    if (scope.type === 'RANDOM') return `<span class="scope-tag ${sp ? 'sp' : 'norm'}">RND</span>`;
-    if (scope.type === 'SELF_BUFF') return `<span class="scope-tag ${sp ? 'sp' : 'norm'}">BUFF</span>`;
-    if (scope.type === 'GLOBAL') return `<span class="scope-tag ${sp ? 'sp' : 'norm'}">ALL</span>`;
+    if (scope.type === 'RANDOM') return `<span class="scope-tag ${sp ? 'sp' : 'norm'}">🎲Ngẫu</span>`;
+    if (scope.type === 'SELF_BUFF') return `<span class="scope-tag ${sp ? 'sp' : 'norm'}">🧘Thân</span>`;
+    if (scope.type === 'GLOBAL') return `<span class="scope-tag ${sp ? 'sp' : 'norm'}">🌐Toàn</span>`;
     const cells = typeof getTargetCells === 'function' ? getTargetCells(2, 2, c.pattern) : [{ x: 2, y: 2 }];
     const hitSet = new Set(cells.map(p => `${p.x},${p.y}`)), tp = c.effect?.type;
     let html = '';
     for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
       let bg = 'rgba(255,255,255,.1)';
-      if (tp === 'MIRROR_STRIKE') bg = (x===2&&y===2) ? '#94a3b8' : ((x===4&&y===4) ? zoneColor : bg);
-      else if (tp === 'SWAP_MIRROR') bg = (x===2&&y===2) ? '#94a3b8' : (((x===2&&y===1)||(x===2&&y===3)) ? zoneColor : bg);
-      else if (hitSet.has(`${x},${y}`)) bg = zoneColor;
-      else if (x === 2 && y === 2) bg = '#64748b';
+      if (tp === 'MIRROR_STRIKE') bg = (x===2&&y===2) ? '#fde047' : ((x===4&&y===4) ? zoneColor : bg);
+      else if (tp === 'SWAP_MIRROR') bg = (x===2&&y===2) ? '#fde047' : (((x===2&&y===1)||(x===2&&y===3)) ? zoneColor : bg);
+      else if (hitSet.has(`${x},${y}`)) bg = (x===2&&y===2) ? '#ffffff' : zoneColor;
+      else if (x === 2 && y === 2) bg = '#fde047';
       html += `<span style="background:${bg}"></span>`;
     }
     return `<div class="mini-radar">${html}</div>`;
@@ -165,13 +212,28 @@ const CardUI = {
   renderHandCard(c, idx, isSel) {
     const sp = isSpecialCard(c), rColor = (typeof RARITY_META !== 'undefined' && RARITY_META[c.rarity]?.color) || '#94a3b8';
     const tint = this._getTint(c);
-    const trigMap = { ON_PLACE: '⚡Đặt', ON_ADJACENT: '🧲Cạnh', ON_TURN_END: '⏳Vòng' };
+    const elInfo = this._getElementInfo(c);
+    const trigMap = {
+      ON_PLACE: ['⚡Đặt', 't-place'],
+      ON_ADJACENT: ['🧲Cạnh', 't-adj'],
+      ON_TURN_END: ['⏳Vòng', 't-end']
+    };
+    const [tLabel, tCls] = trigMap[c.trigger] || ['', ''];
     const dur = c.durability === Infinity ? '∞' : c.durability;
     const badge = this.getSynBadge(c);
     return `<div class="h-card ${isSel ? 'sel' : ''} ${sp ? 'is-sp' : ''} ${badge ? 'vx-syn-ready' : ''}" style="--c-tint:${tint};border-color:${rColor}" onclick="pick(${idx})">
-      ${badge ? `<span class="vx-syn-tag">${badge}</span>` : ''}
-      <div class="hc-top"><span class="hc-trig">${trigMap[c.trigger] || ''}</span>${this.getRadarHtml(c)}</div>
-      <div class="hc-hero">${this.getIcon(c)}<span class="hc-dur-pip">⚡${dur}</span></div>
+      <div class="hc-head">
+        <span class="hc-el" style="color:${elInfo.color}">${elInfo.icon}${elInfo.name}</span>
+        ${tLabel ? `<span class="hc-trig ${tCls}">${tLabel}</span>` : ''}
+      </div>
+      ${badge ? `<div class="vx-syn-bar">${badge}</div>` : ''}
+      <div class="hc-mid">
+        <div class="hc-ico-box">${this.getIcon(c)}</div>
+        <div class="hc-side">
+          ${this.getRadarHtml(c)}
+          <span class="hc-dur-pip">⚡${dur}</span>
+        </div>
+      </div>
       <div class="hc-name" style="color:${rColor}">${c.name}</div>
       <div class="hc-bot"><span class="hc-stat" style="color:${rColor}">${this.getStatText(c)}</span><span class="hc-tier">T${c.priority}</span></div>
     </div>`;
